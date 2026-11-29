@@ -1,23 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  Sparkles, 
-  ArrowRight, 
-  Star, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Scissors, 
-  Calendar, 
-  Clock, 
-  User, 
-  Check, 
-  ChevronRight, 
+import {
+  Sparkles,
+  ArrowRight,
+  Star,
+  Phone,
+  Mail,
+  MapPin,
+  Scissors,
+  Calendar,
+  Clock,
+  User,
+  Check,
+  ChevronRight,
   ChevronLeft,
-  Instagram, 
-  Facebook, 
-  Youtube, 
+  Instagram,
+  Facebook,
+  Youtube,
   AlertCircle,
   Gem,
   Heart,
@@ -36,8 +36,8 @@ interface SectionRendererProps {
   isSelected?: boolean;
   onSelect?: () => void;
   siteTheme?: any;
-  siteData?: { 
-    products?: any[]; 
+  siteData?: {
+    products?: any[];
     services?: any[];
     teamMembers?: any[];
     openingHours?: any[];
@@ -108,63 +108,63 @@ export default function SectionRenderer({
 
   // Exact 6 services from mockup with local folder photos
   const servicesList = (siteData?.services && siteData.services.length > 0) ? siteData.services : [
-    { 
-      id: 'srv-1', 
-      title: 'Coupe Femme', 
-      price_starting_at: 45, 
-      duration: '45 min', 
-      duration_minutes: 45, 
-      category_name: 'Femme', 
+    {
+      id: 'srv-1',
+      title: 'Coupe Femme',
+      price_starting_at: 45,
+      duration: '45 min',
+      duration_minutes: 45,
+      category_name: 'Femme',
       description: 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.',
       image_url: '/images/services/coupe-femme.png'
     },
-    { 
-      id: 'srv-2', 
-      title: 'Coupe Homme', 
-      price_starting_at: 35, 
-      duration: '35 min', 
-      duration_minutes: 35, 
-      category_name: 'Homme', 
+    {
+      id: 'srv-2',
+      title: 'Coupe Homme',
+      price_starting_at: 35,
+      duration: '35 min',
+      duration_minutes: 35,
+      category_name: 'Homme',
       description: 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.',
       image_url: '/images/services/coupe-homme.png'
     },
-    { 
-      id: 'srv-3', 
-      title: 'Coupe Enfant', 
-      price_starting_at: 25, 
-      duration: '30 min', 
-      duration_minutes: 30, 
-      category_name: 'Enfant', 
+    {
+      id: 'srv-3',
+      title: 'Coupe Enfant',
+      price_starting_at: 25,
+      duration: '30 min',
+      duration_minutes: 30,
+      category_name: 'Enfant',
       description: 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.',
       image_url: '/images/services/coupe-enfant.png'
     },
-    { 
-      id: 'srv-4', 
-      title: 'Coiffure de Mariée', 
-      price_starting_at: 80, 
-      duration: '1h 30 min', 
-      duration_minutes: 90, 
-      category_name: 'Mariage', 
+    {
+      id: 'srv-4',
+      title: 'Coiffure de Mariée',
+      price_starting_at: 80,
+      duration: '1h 30 min',
+      duration_minutes: 90,
+      category_name: 'Mariage',
       description: 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.',
       image_url: '/images/services/coiffure-de-mariee.png'
     },
-    { 
-      id: 'srv-5', 
-      title: 'Coloration', 
-      price_starting_at: 60, 
-      duration: '1h 00 min', 
-      duration_minutes: 60, 
-      category_name: 'Couleur', 
+    {
+      id: 'srv-5',
+      title: 'Coloration',
+      price_starting_at: 60,
+      duration: '1h 00 min',
+      duration_minutes: 60,
+      category_name: 'Couleur',
       description: 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.',
       image_url: '/images/services/coloration.png'
     },
-    { 
-      id: 'srv-6', 
-      title: 'Balayage', 
-      price_starting_at: 70, 
-      duration: '1h 15 min', 
-      duration_minutes: 75, 
-      category_name: 'Éclaircissement', 
+    {
+      id: 'srv-6',
+      title: 'Balayage',
+      price_starting_at: 70,
+      duration: '1h 15 min',
+      duration_minutes: 75,
+      category_name: 'Éclaircissement',
       description: 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.',
       image_url: '/images/services/balayage.png'
     }
@@ -172,33 +172,33 @@ export default function SectionRenderer({
 
   // Exact 4 team members from mockup with fallback
   const teamList = (siteData?.teamMembers && siteData.teamMembers.length > 0) ? siteData.teamMembers : [
-    { 
-      id: 'team-1', 
-      name: 'Sophie Martin', 
-      role: 'Coiffeuse Styliste', 
-      avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80', 
-      specialties: ['Coupe Stylisée', 'Brushing Glamour', 'Diagnostic'] 
+    {
+      id: 'team-1',
+      name: 'Sophie Martin',
+      role: 'Coiffeuse Styliste',
+      avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80',
+      specialties: ['Coupe Stylisée', 'Brushing Glamour', 'Diagnostic']
     },
-    { 
-      id: 'team-2', 
-      name: 'Julien Dubois', 
-      role: 'Coloriste Expert', 
-      avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', 
-      specialties: ['Coloration', 'Nuances', 'Soins Profonds'] 
+    {
+      id: 'team-2',
+      name: 'Julien Dubois',
+      role: 'Coloriste Expert',
+      avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80',
+      specialties: ['Coloration', 'Nuances', 'Soins Profonds']
     },
-    { 
-      id: 'team-3', 
-      name: 'Claire Bernard', 
-      role: 'Spécialiste Balayage', 
-      avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80', 
-      specialties: ['Balayage Californien', 'Ombré Hair', 'Éclaircissement'] 
+    {
+      id: 'team-3',
+      name: 'Claire Bernard',
+      role: 'Spécialiste Balayage',
+      avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80',
+      specialties: ['Balayage Californien', 'Ombré Hair', 'Éclaircissement']
     },
-    { 
-      id: 'team-4', 
-      name: 'Thomas Petit', 
-      role: 'Barbier', 
-      avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', 
-      specialties: ['Taille Barbe', 'Rasoir Coupe-Chou', 'Dégradé Homme'] 
+    {
+      id: 'team-4',
+      name: 'Thomas Petit',
+      role: 'Barbier',
+      avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80',
+      specialties: ['Taille Barbe', 'Rasoir Coupe-Chou', 'Dégradé Homme']
     }
   ];
 
@@ -214,29 +214,29 @@ export default function SectionRenderer({
 
   // Mockup verified reviews with fallback
   const reviewsItems = (siteData?.reviews && siteData.reviews.length > 0) ? siteData.reviews : (settings.items || [
-    { 
-      author: 'Marie D.', 
+    {
+      author: 'Marie D.',
       author_name: 'Marie D.',
-      role: 'Cliente fidèle', 
-      content: 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', 
-      rating: 5, 
-      avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80' 
+      role: 'Cliente fidèle',
+      content: 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.',
+      rating: 5,
+      avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'
     },
-    { 
-      author: 'Thomas R.', 
+    {
+      author: 'Thomas R.',
       author_name: 'Thomas R.',
-      role: 'Client régulier', 
-      content: 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', 
-      rating: 5, 
-      avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' 
+      role: 'Client régulier',
+      content: 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !',
+      rating: 5,
+      avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'
     },
-    { 
-      author: 'Isabelle L.', 
+    {
+      author: 'Isabelle L.',
       author_name: 'Isabelle L.',
-      role: 'Nouvelle cliente', 
-      content: 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', 
-      rating: 5, 
-      avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80' 
+      role: 'Nouvelle cliente',
+      content: 'Le meilleur salon de la ville. Merci pour votre professionnalisme.',
+      rating: 5,
+      avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80'
     }
   ]);
 
@@ -276,28 +276,23 @@ export default function SectionRenderer({
   };
 
   // Wrapper for selection outline in editor
-  const wrapperClass = isEditor 
-    ? `relative transition-all cursor-pointer group ${
-        isSelected 
-          ? 'ring-4 ring-blue-500 ring-offset-2 z-10' 
-          : 'hover:ring-2 hover:ring-blue-300 hover:ring-offset-1'
-      } ${section.is_hidden ? 'opacity-40' : ''}`
+  const wrapperClass = isEditor
+    ? `relative transition-all cursor-pointer group ${isSelected
+      ? 'ring-4 ring-blue-500 ring-offset-2 z-10'
+      : 'hover:ring-2 hover:ring-blue-300 hover:ring-offset-1'
+    } ${section.is_hidden ? 'opacity-40' : ''}`
     : 'relative';
 
   return (
-    <div 
+    <div
       onClick={isEditor ? onSelect : undefined}
       className={wrapperClass}
     >
-      {/* Editor Badge overlay on hover/select */}
-      {isEditor && (
-        <div className={`absolute top-2 left-2 z-30 px-2.5 py-1 rounded-md text-[11px] font-bold shadow-md transition-opacity ${
-          isSelected 
-            ? 'bg-blue-600 text-white' 
-            : 'bg-stone-900/80 text-stone-200 opacity-0 group-hover:opacity-100'
-        }`}>
+      {/* Editor Badge overlay on hover only when not selected to avoid duplicate overlapping badges */}
+      {isEditor && !isSelected && (
+        <div className="absolute top-2 left-2 z-30 px-2.5 py-1 rounded-md text-[11px] font-bold shadow-md transition-opacity bg-stone-900/80 text-stone-200 opacity-0 group-hover:opacity-100 pointer-events-none">
           {section.name || section.type}
-          {section.is_hidden && ' (Masqué)'}
+          {Boolean(section.is_hidden) ? ' (Masqué)' : null}
         </div>
       )}
 
@@ -311,14 +306,14 @@ export default function SectionRenderer({
             <div className="max-w-7xl mx-auto flex items-center justify-between">
               {/* Coordonnées rapides */}
               <div className="flex items-center gap-4 sm:gap-6">
-                <a 
+                <a
                   href={`tel:${settings.phone || '+1 555 123 4567'}`}
                   className="flex items-center gap-1.5 hover:text-amber-300 transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5 text-amber-400" />
                   <span className="font-medium text-[11px] sm:text-xs">{settings.phone || '+1 555 123 4567'}</span>
                 </a>
-                <a 
+                <a
                   href={`mailto:${settings.email || 'contact@hairstudio.com'}`}
                   className="hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors"
                 >
@@ -348,7 +343,7 @@ export default function SectionRenderer({
           {/* Main Navbar */}
           <div className="bg-white border-b border-stone-100 shadow-sm">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-              
+
               {/* Brand Logo avec emblème silhouette dorée */}
               <div className="flex items-center gap-3">
                 <HairStudioLogo className="w-10 h-10 flex-shrink-0" color={primaryColor} />
@@ -383,11 +378,10 @@ export default function SectionRenderer({
                         if (target) target.scrollIntoView({ behavior: 'smooth' });
                       }
                     }}
-                    className={`transition-colors cursor-pointer ${
-                      idx === 0 
-                        ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5' 
+                    className={`transition-colors cursor-pointer ${idx === 0
+                        ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5'
                         : 'hover:text-amber-600'
-                    }`}
+                      }`}
                   >
                     {link.label}
                   </a>
@@ -419,50 +413,57 @@ export default function SectionRenderer({
         const heroSlides = [
           {
             id: 'slide-1',
-            titlePrefix: settings.titlePrefix || 'Révélez votre',
-            titleAccent: settings.titleAccent || 'beauté',
-            subtitle: settings.subtitle || 'Un salon de coiffure d’exception pour sublimer votre style.',
-            ctaPrimaryText: settings.ctaPrimaryText || 'Prendre rendez-vous',
-            ctaPrimaryLink: settings.ctaPrimaryLink || '/reservation',
-            imageUrl: settings.slide1ImageUrl || settings.heroImageUrl || '/images/slides/slide-1.png'
+            titlePrefix: settings.titlePrefix !== undefined ? settings.titlePrefix : (settings.title || 'Révélez votre'),
+            titleAccent: settings.titleAccent !== undefined ? settings.titleAccent : 'beauté',
+            subtitle: settings.subtitle !== undefined ? settings.subtitle : 'Un salon de coiffure d’exception pour sublimer votre style.',
+            ctaPrimaryText: settings.ctaPrimaryText !== undefined ? settings.ctaPrimaryText : 'Prendre rendez-vous',
+            ctaPrimaryLink: settings.ctaPrimaryLink !== undefined ? settings.ctaPrimaryLink : '/reservation',
+            bgImageUrl: settings.slide1BgImageUrl !== undefined ? settings.slide1BgImageUrl : (settings.bgImageUrl || ''),
+            imageUrl: settings.slide1ImageUrl !== undefined ? settings.slide1ImageUrl : (settings.heroImageUrl || '/images/slides/slide-1.png')
           },
           ...(isCarouselEnabled ? [{
             id: 'slide-2',
-            titlePrefix: settings.slide2TitlePrefix || 'L’Excellence du Soin',
-            titleAccent: settings.slide2TitleAccent || '& de l’Élégance',
-            subtitle: settings.slide2Subtitle || 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
-            ctaPrimaryText: settings.slide2CtaText || 'Découvrir nos rituels',
-            ctaPrimaryLink: settings.slide2CtaLink || '#prestations',
-            imageUrl: settings.slide2ImageUrl || '/images/slides/slide-2.png'
+            titlePrefix: settings.slide2TitlePrefix !== undefined ? settings.slide2TitlePrefix : 'L’Excellence du Soin',
+            titleAccent: settings.slide2TitleAccent !== undefined ? settings.slide2TitleAccent : '& de l’Élégance',
+            subtitle: settings.slide2Subtitle !== undefined ? settings.slide2Subtitle : 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
+            ctaPrimaryText: settings.slide2CtaText !== undefined ? settings.slide2CtaText : 'Découvrir nos rituels',
+            ctaPrimaryLink: settings.slide2CtaLink !== undefined ? settings.slide2CtaLink : '#prestations',
+            bgImageUrl: settings.slide2BgImageUrl !== undefined ? settings.slide2BgImageUrl : (settings.bgImageUrl || ''),
+            imageUrl: settings.slide2ImageUrl !== undefined ? settings.slide2ImageUrl : '/images/slides/slide-2.png'
           }] : [])
         ];
 
         const currentSlide = heroSlides[activeHeroSlide % heroSlides.length] || heroSlides[0];
 
-        // Détection de l'image d'arrière-plan du Hero (BG)
-        const hasBgImage = Boolean(settings.bgImageUrl && settings.bgImageUrl.trim() !== '' && settings.bgImageUrl !== '/images/slides/slide-1.png');
+        // Règle stricte demandée par l'utilisateur: si une case n'est pas remplie, elle ne doit rien afficher
+        const hasTitlePrefix = Boolean(currentSlide.titlePrefix && currentSlide.titlePrefix.trim() !== '');
+        const hasTitleAccent = Boolean(currentSlide.titleAccent && currentSlide.titleAccent.trim() !== '');
+        const hasTitle = hasTitlePrefix || hasTitleAccent;
+        const hasSubtitle = Boolean(currentSlide.subtitle && currentSlide.subtitle.trim() !== '');
+        const hasButton = Boolean(currentSlide.ctaPrimaryText && currentSlide.ctaPrimaryText.trim() !== '');
+        const hasCardImage = Boolean(currentSlide.imageUrl && currentSlide.imageUrl.trim() !== '');
+        const hasBgImage = Boolean(currentSlide.bgImageUrl && currentSlide.bgImageUrl.trim() !== '' && currentSlide.bgImageUrl !== '/images/slides/slide-1.png');
         const bgOverlayOpacity = settings.overlayOpacity !== undefined ? settings.overlayOpacity : 45;
 
         return (
-          <section 
-            className={`relative overflow-hidden ${
-              hasBgImage ? 'bg-stone-950' : 'bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]'
-            }`}
+          <section
+            className={`relative overflow-hidden ${hasBgImage ? 'bg-stone-950' : 'bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]'
+              }`}
             style={{
               paddingTop: styles.paddingTop || '60px',
               paddingBottom: styles.paddingBottom || '60px'
             }}
           >
-            {/* Image d'arrière-plan BG du Hero si définie */}
+            {/* Image d'arrière-plan BG du Slide si définie */}
             {hasBgImage && (
               <>
                 <img
-                  src={settings.bgImageUrl}
+                  src={currentSlide.bgImageUrl}
                   alt="Hero Background"
                   className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
                 />
                 {/* Voile sombre d'assombrissement avec opacité personnalisable */}
-                <div 
+                <div
                   className="absolute inset-0 bg-stone-950 pointer-events-none transition-opacity"
                   style={{ opacity: bgOverlayOpacity / 100 }}
                 />
@@ -474,8 +475,8 @@ export default function SectionRenderer({
             {/* Flèches de navigation (affichées uniquement si le mode 2 slides est activé) */}
             {heroSlides.length > 1 && (
               <>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setActiveHeroSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1));
@@ -485,8 +486,8 @@ export default function SectionRenderer({
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setActiveHeroSlide((prev) => (prev === heroSlides.length - 1 ? 0 : prev + 1));
@@ -500,64 +501,73 @@ export default function SectionRenderer({
             )}
 
             <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                
+              <div className={`grid grid-cols-1 ${hasCardImage ? 'lg:grid-cols-12 gap-8 lg:gap-12' : 'max-w-3xl'} items-center`}>
+
                 {/* Colonne Gauche : Titre Playfair avec accentuation dorée */}
-                <div className="lg:col-span-6 space-y-6 text-left pl-6 sm:pl-8">
-                  <div className="space-y-1">
-                    <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight leading-[1.15] ${
-                      hasBgImage ? 'text-white' : 'text-stone-900'
-                    }`}>
-                      {currentSlide.titlePrefix}
-                    </h1>
-                    <h1 
-                      className="text-4xl sm:text-5xl lg:text-6xl font-serif italic font-bold tracking-tight leading-[1.15]"
-                      style={{ color: primaryColor }}
-                    >
-                      {currentSlide.titleAccent}
-                    </h1>
-                  </div>
+                <div className={`${hasCardImage ? 'lg:col-span-6' : 'w-full'} space-y-6 text-left pl-6 sm:pl-8`}>
+                  {hasTitle && (
+                    <div className="space-y-1">
+                      {hasTitlePrefix && (
+                        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight leading-[1.15] ${hasBgImage ? 'text-white' : 'text-stone-900'
+                          }`}>
+                          {currentSlide.titlePrefix}
+                        </h1>
+                      )}
+                      {hasTitleAccent && (
+                        <h1
+                          className="text-4xl sm:text-5xl lg:text-6xl font-serif italic font-bold tracking-tight leading-[1.15]"
+                          style={{ color: primaryColor }}
+                        >
+                          {currentSlide.titleAccent}
+                        </h1>
+                      )}
+                    </div>
+                  )}
 
-                  <p className={`text-base sm:text-lg max-w-lg font-normal leading-relaxed ${
-                    hasBgImage ? 'text-stone-200' : 'text-stone-600'
-                  }`}>
-                    {currentSlide.subtitle}
-                  </p>
+                  {hasSubtitle && (
+                    <p className={`text-base sm:text-lg max-w-lg font-normal leading-relaxed ${hasBgImage ? 'text-stone-200' : 'text-stone-600'
+                      }`}>
+                      {currentSlide.subtitle}
+                    </p>
+                  )}
 
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (currentSlide.ctaPrimaryLink?.startsWith('#')) {
-                          const target = document.getElementById(currentSlide.ctaPrimaryLink.replace('#', ''));
-                          if (target) target.scrollIntoView({ behavior: 'smooth' });
-                        } else {
-                          scrollToBooking();
-                        }
-                      }}
-                      className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm text-stone-900 shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5 cursor-pointer"
-                      style={{ backgroundColor: primaryColor }}
-                    >
-                      <span>{currentSlide.ctaPrimaryText}</span>
-                      <ArrowRight className="w-4 h-4 text-stone-900" />
-                    </button>
-                  </div>
+                  {hasButton && (
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (currentSlide.ctaPrimaryLink?.startsWith('#')) {
+                            const target = document.getElementById(currentSlide.ctaPrimaryLink.replace('#', ''));
+                            if (target) target.scrollIntoView({ behavior: 'smooth' });
+                          } else {
+                            scrollToBooking();
+                          }
+                        }}
+                        className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm text-stone-900 shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5 cursor-pointer"
+                        style={{ backgroundColor: primaryColor }}
+                      >
+                        <span>{currentSlide.ctaPrimaryText}</span>
+                        <ArrowRight className="w-4 h-4 text-stone-900" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Colonne Droite : Visuel HD du Slide actif */}
-                <div className="lg:col-span-6 flex justify-center items-center pr-6 sm:pr-8">
-                  <div className={`relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl ${
-                    hasBgImage ? 'border-4 border-white/20 bg-stone-900/40 backdrop-blur-xs' : 'border-4 border-white/80 bg-stone-100'
-                  }`}>
-                    <img
-                      key={currentSlide.imageUrl}
-                      src={currentSlide.imageUrl}
-                      alt={`${currentSlide.titlePrefix} ${currentSlide.titleAccent}`}
-                      className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-900/25 via-transparent to-transparent pointer-events-none" />
+                {/* Colonne Droite : Visuel HD du Slide actif (affiché uniquement si hasCardImage est vrai) */}
+                {hasCardImage && (
+                  <div className="lg:col-span-6 flex justify-center items-center pr-6 sm:pr-8">
+                    <div className={`relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl ${hasBgImage ? 'border-4 border-white/20 bg-stone-900/40 backdrop-blur-xs' : 'border-4 border-white/80 bg-stone-100'
+                      }`}>
+                      <img
+                        key={currentSlide.imageUrl}
+                        src={currentSlide.imageUrl}
+                        alt={`${currentSlide.titlePrefix || ''} ${currentSlide.titleAccent || ''}`}
+                        className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-stone-900/25 via-transparent to-transparent pointer-events-none" />
+                    </div>
                   </div>
-                </div>
+                )}
 
               </div>
 
@@ -574,9 +584,8 @@ export default function SectionRenderer({
                           e.stopPropagation();
                           setActiveHeroSlide(sIdx);
                         }}
-                        className={`h-2 rounded-full transition-all cursor-pointer ${
-                          isActive ? 'w-8 bg-amber-600' : 'w-2.5 bg-stone-300 hover:bg-stone-400'
-                        }`}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${isActive ? 'w-8 bg-amber-600' : 'w-2.5 bg-stone-300 hover:bg-stone-400'
+                          }`}
                         style={{ backgroundColor: isActive ? primaryColor : undefined }}
                         aria-label={`Slide ${sIdx + 1}`}
                       />
@@ -594,13 +603,13 @@ export default function SectionRenderer({
           03. NOS PRESTATIONS — GRILLE 6 CARTES EN 1 SEULE LIGNE DESKTOP
           ========================================================================= */}
       {section.type === 'services_featured' && (
-        <section 
+        <section
           id="prestations"
-          className="py-16 sm:py-20 bg-white" 
+          className="py-16 sm:py-20 bg-white"
           style={{ backgroundColor: styles.bgColor || '#ffffff' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            
+
             {/* Header centré avec tirets décoratifs dorés */}
             <div className="text-center max-w-2xl mx-auto space-y-1.5">
               <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
@@ -651,54 +660,64 @@ export default function SectionRenderer({
           04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (3 COLONNES)
           ========================================================================= */}
       {section.type === 'presentation' && (
-        <section 
+        <section
           className="py-16 sm:py-20"
           style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              
-              {/* Colonne 1 : Photo intérieure salon de coiffure avec miroirs ronds rétroéclairés */}
-              <div className="lg:col-span-5">
-                <div className="rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80">
-                  <img
-                    src={settings.imageUrl || 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80'}
-                    alt="Salon de coiffure intérieur chic"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-                  />
+
+              {/* Colonne 1 : Photo intérieure salon de coiffure si définie */}
+              {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
+                <div className="lg:col-span-5">
+                  <div className="rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80">
+                    <img
+                      src={settings.imageUrl}
+                      alt="Salon de coiffure intérieur chic"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Colonne 2 : Texte et bouton En savoir plus */}
-              <div className="lg:col-span-4 space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
-                  {settings.tagline || '- À propos de nous'}
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight leading-snug">
-                  {settings.heading || 'Une passion, un savoir-faire'}
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
-                  {settings.description || 'HairStudio est un salon de coiffure moderne, où la beauté et le bien-être sont au cœur de notre métier. Notre équipe de professionnels met son expertise à votre service pour vous offrir une coiffure qui vous ressemble.'}
-                </p>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => scrollToBooking()}
-                    className="px-6 py-2.5 rounded-full text-xs font-bold text-stone-900 shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    <span>{settings.buttonText || 'En savoir plus'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+              <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim()) ? 'lg:col-span-4' : 'lg:col-span-8'} space-y-4`}>
+                {Boolean(settings.tagline && settings.tagline.trim()) && (
+                  <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
+                    {settings.tagline}
+                  </div>
+                )}
+                {Boolean(settings.heading && settings.heading.trim()) && (
+                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight leading-snug">
+                    {settings.heading}
+                  </h2>
+                )}
+                {Boolean(settings.description && settings.description.trim()) && (
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
+                    {settings.description}
+                  </p>
+                )}
+                {Boolean((settings.buttonText || settings.ctaPrimaryText) && (settings.buttonText || settings.ctaPrimaryText).trim()) && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => scrollToBooking()}
+                      className="px-6 py-2.5 rounded-full text-xs font-bold text-stone-900 shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <span>{settings.buttonText || settings.ctaPrimaryText}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Colonne 3 : Les 3 badges ronds dorés verticaux */}
               <div className="lg:col-span-3 space-y-5 pl-0 lg:pl-2">
-                
+
                 {/* Badge 1 : Qualité premium */}
                 <div className="flex items-center gap-3.5 p-2 rounded-2xl transition-colors hover:bg-stone-50">
-                  <div 
+                  <div
                     className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
                     style={{ borderColor: primaryColor, color: primaryColor }}
                   >
@@ -712,7 +731,7 @@ export default function SectionRenderer({
 
                 {/* Badge 2 : Équipe experte */}
                 <div className="flex items-center gap-3.5 p-2 rounded-2xl transition-colors hover:bg-stone-50">
-                  <div 
+                  <div
                     className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
                     style={{ borderColor: primaryColor, color: primaryColor }}
                   >
@@ -726,7 +745,7 @@ export default function SectionRenderer({
 
                 {/* Badge 3 : Satisfaction garantie */}
                 <div className="flex items-center gap-3.5 p-2 rounded-2xl transition-colors hover:bg-stone-50">
-                  <div 
+                  <div
                     className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
                     style={{ borderColor: primaryColor, color: primaryColor }}
                   >
@@ -749,14 +768,14 @@ export default function SectionRenderer({
           05. NOTRE ÉQUIPE (8 COLS AVEC 4 AVATARS + 4 COLS ENCARDRÉ DÉDIÉ)
           ========================================================================= */}
       {section.type === 'team' && (
-        <section 
+        <section
           id="equipe"
-          className="py-16 sm:py-20 bg-white" 
+          className="py-16 sm:py-20 bg-white"
           style={{ backgroundColor: styles.bgColor || '#ffffff' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              
+
               {/* Côté Gauche : 4 Coiffeurs circulaires */}
               <div className="lg:col-span-8 flex flex-col justify-between">
                 <div className="text-center space-y-1.5 mb-8">
@@ -772,8 +791,8 @@ export default function SectionRenderer({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {teamList.slice(0, 4).map((m: any, idx: number) => (
-                    <div 
-                      key={m.id || idx} 
+                    <div
+                      key={m.id || idx}
                       onClick={() => {
                         setSelectedStaff(m);
                         scrollToBooking();
@@ -832,13 +851,13 @@ export default function SectionRenderer({
           06. NOTRE GALERIE — CARROUSEL 6 PHOTOS AVEC CHEVRONS ET POINTS
           ========================================================================= */}
       {section.type === 'gallery' && (
-        <section 
+        <section
           id="galerie"
           className="py-16 sm:py-20"
           style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            
+
             {/* Header centré avec tirets décoratifs */}
             <div className="text-center max-w-2xl mx-auto space-y-1.5">
               <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
@@ -853,15 +872,15 @@ export default function SectionRenderer({
 
             {/* Rangée de 6 photos avec chevrons latéraux */}
             <div className="relative">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 aria-label="Previous"
                 className="absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white shadow-md border border-stone-200 hover:bg-stone-50 flex items-center justify-center text-stone-700"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 aria-label="Next"
                 className="absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white shadow-md border border-stone-200 hover:bg-stone-50 flex items-center justify-center text-stone-700"
               >
@@ -900,13 +919,13 @@ export default function SectionRenderer({
           07. TÉMOIGNAGES CLIENTS (3 CARTES AVEC ÉTOILES D'OR)
           ========================================================================= */}
       {section.type === 'testimonials' && (
-        <section 
+        <section
           id="avis"
-          className="py-16 sm:py-20 bg-white" 
+          className="py-16 sm:py-20 bg-white"
           style={{ backgroundColor: styles.bgColor || '#ffffff' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            
+
             <div className="text-center max-w-2xl mx-auto">
               <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
                 <span className="text-stone-300 font-light">—</span>
@@ -917,8 +936,8 @@ export default function SectionRenderer({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {reviewsItems.slice(0, 3).map((rev: any, idx: number) => (
-                <div 
-                  key={idx} 
+                <div
+                  key={idx}
                   className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm flex items-start gap-4 hover:shadow-md transition-shadow"
                 >
                   {/* Avatar rond */}
@@ -956,45 +975,55 @@ export default function SectionRenderer({
           08. CALL TO ACTION / BANNIÈRE SOMBRE PRE-FOOTER
           ========================================================================= */}
       {section.type === 'cta_banner' && (
-        <section 
+        <section
           className="relative overflow-hidden bg-[#121214] text-white py-12 sm:py-16"
           style={{ backgroundColor: styles.bgColor || '#121214' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-10">
-              
-              {/* Photo mannequin de gauche */}
-              <div className="w-32 h-32 sm:w-44 sm:h-44 rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 border border-white/10">
-                <img
-                  src={settings.imageUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80'}
-                  alt="Modèle coiffure prestige"
-                  className="w-full h-full object-cover"
-                />
-              </div>
 
-              {/* Texte central */}
-              <div className="text-center md:text-left space-y-2 flex-1">
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight">
-                  {settings.title || 'Prenez rendez-vous dès aujourd’hui'}
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-300">
-                  {settings.subtitle || 'Offrez-vous une expérience beauté unique.'}
-                </p>
-              </div>
+              {/* Photo mannequin de gauche si définie */}
+              {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
+                <div className="w-32 h-32 sm:w-44 sm:h-44 rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 border border-white/10">
+                  <img
+                    src={settings.imageUrl}
+                    alt="Modèle coiffure prestige"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
 
-              {/* Bouton pilule dorée */}
-              <div className="flex-shrink-0">
-                <button
-                  type="button"
-                  onClick={() => scrollToBooking()}
-                  className="px-7 py-3 rounded-full text-stone-950 font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  <Calendar className="w-4 h-4 text-stone-950" />
-                  <span>{settings.buttonText || 'Réserver maintenant'}</span>
-                  <ArrowRight className="w-4 h-4 text-stone-950" />
-                </button>
-              </div>
+              {/* Texte central si défini */}
+              {(Boolean(settings.title && settings.title.trim()) || Boolean(settings.subtitle && settings.subtitle.trim())) && (
+                <div className="text-center md:text-left space-y-2 flex-1">
+                  {Boolean(settings.title && settings.title.trim()) && (
+                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight">
+                      {settings.title}
+                    </h2>
+                  )}
+                  {Boolean(settings.subtitle && settings.subtitle.trim()) && (
+                    <p className="text-xs sm:text-sm text-stone-300">
+                      {settings.subtitle}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Bouton pilule dorée si défini */}
+              {Boolean((settings.buttonText || settings.ctaPrimaryText) && (settings.buttonText || settings.ctaPrimaryText).trim()) && (
+                <div className="flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => scrollToBooking()}
+                    className="px-7 py-3 rounded-full text-stone-950 font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    <Calendar className="w-4 h-4 text-stone-950" />
+                    <span>{settings.buttonText || settings.ctaPrimaryText}</span>
+                    <ArrowRight className="w-4 h-4 text-stone-950" />
+                  </button>
+                </div>
+              )}
 
             </div>
           </div>
@@ -1005,15 +1034,15 @@ export default function SectionRenderer({
           09. FOOTER LUXE SOMBRE DU SALON DE COIFFURE
           ========================================================================= */}
       {(section.type === 'footer' || section.type === 'salon_footer') && (
-        <footer 
+        <footer
           id="contact"
           className="bg-[#121214] text-stone-400 text-xs border-t border-stone-800"
           style={{ backgroundColor: styles.bgColor || '#121214' }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 space-y-12">
-            
+
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 text-left items-start">
-              
+
               {/* Col 1 : Logo & Silhouette */}
               <div className="md:col-span-4 space-y-3">
                 <div className="flex items-center gap-3">
@@ -1085,13 +1114,13 @@ export default function SectionRenderer({
           10. MODULE INTERACTIF DE RÉSERVATION EN TEMPS RÉEL (7 ÉTAPES)
           ========================================================================= */}
       {section.type === 'booking_engine' && (
-        <section 
+        <section
           id="reservation-flow"
-          className="py-14 sm:py-20" 
+          className="py-14 sm:py-20"
           style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
         >
           <div className="max-w-4xl mx-auto px-4 sm:px-6">
-            
+
             <div className="text-center max-w-xl mx-auto mb-10 space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
                 <Clock className="w-3.5 h-3.5 text-amber-700" />
@@ -1107,7 +1136,7 @@ export default function SectionRenderer({
 
             {/* Carte interactive */}
             <div className="bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden">
-              
+
               {/* Stepper bar */}
               <div className="p-4 sm:p-5 bg-stone-900 text-white flex items-center justify-between text-xs border-b border-stone-800">
                 <div className="flex items-center gap-2">
@@ -1130,7 +1159,7 @@ export default function SectionRenderer({
 
               {/* Step Content */}
               <div className="p-6 sm:p-8">
-                
+
                 {/* STEP 1: SELECT SERVICE */}
                 {bookingStep === 1 && (
                   <div className="space-y-4">
@@ -1143,11 +1172,10 @@ export default function SectionRenderer({
                             setSelectedService(srv);
                             setBookingStep(2);
                           }}
-                          className={`p-4 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between ${
-                            selectedService?.id === srv.id
+                          className={`p-4 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between ${selectedService?.id === srv.id
                               ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20'
                               : 'border-stone-200 hover:border-amber-400 hover:bg-stone-50'
-                          }`}
+                            }`}
                         >
                           <div className="space-y-1">
                             <span className="text-[10px] font-bold uppercase text-amber-700 bg-amber-100/60 px-2 py-0.5 rounded-full">
@@ -1187,11 +1215,10 @@ export default function SectionRenderer({
                           setSelectedStaff({ id: 'any', name: 'Peu importe / Premier disponible' });
                           setBookingStep(3);
                         }}
-                        className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 ${
-                          selectedStaff?.id === 'any'
+                        className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 ${selectedStaff?.id === 'any'
                             ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20'
                             : 'border-stone-200 hover:bg-stone-50'
-                        }`}
+                          }`}
                       >
                         <div className="w-12 h-12 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center mx-auto">
                           <User className="w-5 h-5" />
@@ -1207,11 +1234,10 @@ export default function SectionRenderer({
                             setSelectedStaff(tm);
                             setBookingStep(3);
                           }}
-                          className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 ${
-                            selectedStaff?.id === tm.id
+                          className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 ${selectedStaff?.id === tm.id
                               ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20'
                               : 'border-stone-200 hover:bg-stone-50'
-                          }`}
+                            }`}
                         >
                           <img
                             src={tm.avatar_url}
@@ -1257,11 +1283,10 @@ export default function SectionRenderer({
                               key={slot}
                               type="button"
                               onClick={() => setSelectedSlot(slot)}
-                              className={`py-2 px-1 text-xs font-mono font-bold rounded-xl border transition-all ${
-                                selectedSlot === slot
+                              className={`py-2 px-1 text-xs font-mono font-bold rounded-xl border transition-all ${selectedSlot === slot
                                   ? 'bg-stone-900 text-white border-stone-900 shadow-sm'
                                   : 'bg-stone-50 text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-white'
-                              }`}
+                                }`}
                             >
                               {slot}
                             </button>

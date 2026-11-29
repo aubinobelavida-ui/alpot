@@ -78,10 +78,14 @@ export default function ImageFrameControl({
 
   return (
     <div className="space-y-2">
-      {/* Label and optional description */}
+      {/* Label avec stylo pour favoriser la modification */}
       <div className="flex items-center justify-between">
-        <label className="text-[11px] font-bold text-stone-800 tracking-tight block">
-          {label}
+        <label 
+          onClick={() => setIsEditing(!isEditing)}
+          className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 tracking-tight group cursor-pointer"
+        >
+          <span>{label}</span>
+          <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
         </label>
         {hasImage && (
           <span className="text-[10px] text-emerald-600 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">

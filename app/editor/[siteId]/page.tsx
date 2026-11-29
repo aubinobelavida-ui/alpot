@@ -46,10 +46,12 @@ import {
   PlusCircle,
   CheckCircle,
   ShieldCheck,
-  Star
+  Star,
+  Pencil
 } from 'lucide-react';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import ImageFrameControl from '@/components/editor/ImageFrameControl';
+import ButtonLinkControl from '@/components/editor/ButtonLinkControl';
 
 type ActiveNavTab = 'layouts' | 'pages' | 'theme' | 'salon' | 'settings';
 
@@ -1216,8 +1218,7 @@ function VisualEditorContent() {
                       {selectedSection.type === 'hero' && (
                         <div className="pt-2 border-t border-slate-200/80">
                           <ImageFrameControl
-                            label="Image d'Arrière-Plan (BG du Hero)"
-                            description="Ajoutez ou modifiez la photo de fond du hero"
+                            label="Image Background"
                             value={selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || '')}
                             onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
                             aspectRatio="video"
@@ -1338,194 +1339,223 @@ function VisualEditorContent() {
                           </p>
                         </div>
 
-                        {/* Image d'Arrière-Plan (BG du Hero) - Requête utilisateur: "définir l'image du BG et l'image du Hero" */}
-                        <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
-                          <ImageFrameControl
-                            label="Image de Fond (BG du Hero)"
-                            description="Photo d'arrière-plan du salon avec voile sombre harmonieux"
-                            value={selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || '')}
-                            onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
-                            aspectRatio="video"
-                            placeholderText="Entrez l'URL de l'image de fond (ex: https://...)"
-                            quickOptions={[
-                              { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
-                              { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
-                              { label: 'Salon Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' },
-                              { label: 'Atelier Cuir & Bois', url: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1920&q=80' }
-                            ]}
-                          />
-
-                          {/* Contrôle de l'opacité du voile d'assombrissement si une image BG est active */}
-                          {Boolean(selectedSection.settings?.bgImageUrl && selectedSection.settings?.bgImageUrl !== '/images/slides/slide-1.png') && (
-                            <div className="pt-2 border-t border-stone-200/80 space-y-1">
-                              <div className="flex justify-between text-stone-600 text-[11px] font-semibold">
-                                <span>Filtre d'assombrissement (Overlay)</span>
-                                <span className="font-mono">{selectedSection.settings?.overlayOpacity ?? 45} %</span>
-                              </div>
-                              <input
-                                type="range"
-                                min="0"
-                                max="90"
-                                value={selectedSection.settings?.overlayOpacity ?? 45}
-                                onChange={(e) => updateSelectedSetting('overlayOpacity', parseInt(e.target.value))}
-                                className="w-full cursor-pointer accent-amber-600"
-                              />
-                            </div>
-                          )}
-                        </div>
-
                         {/* Slide 1 Configuration */}
-                        <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                        <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                           <div className="flex items-center justify-between border-b border-stone-200 pb-2">
                             <span className="text-xs font-bold text-stone-900">Slide 1</span>
                             <span className="text-[10px] uppercase font-bold text-stone-400">Principal</span>
                           </div>
 
+                          {/* Titre */}
                           <div>
-                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Texte normal)</label>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Titre</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
                             <input
                               type="text"
-                              value={selectedSection.settings?.titlePrefix ?? selectedSection.settings?.title ?? 'Révélez votre'}
+                              value={selectedSection.settings?.titlePrefix !== undefined ? selectedSection.settings.titlePrefix : (selectedSection.settings?.title || '')}
                               onChange={(e) => updateSelectedSetting('titlePrefix', e.target.value)}
-                              placeholder="Révélez votre"
-                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold"
+                              placeholder="Titre..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
                             />
                           </div>
 
+                          {/* Titre custom */}
                           <div>
-                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Mot en or italique)</label>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Titre custom</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
                             <input
                               type="text"
-                              value={selectedSection.settings?.titleAccent ?? 'beauté'}
+                              value={selectedSection.settings?.titleAccent !== undefined ? selectedSection.settings.titleAccent : ''}
                               onChange={(e) => updateSelectedSetting('titleAccent', e.target.value)}
-                              placeholder="beauté"
+                              placeholder="Titre custom (doré / italique)..."
                               className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-serif italic text-amber-700 font-bold"
                             />
                           </div>
 
+                          {/* Sous-titre */}
                           <div>
-                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre / Accroche</label>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Sous-titre</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
                             <textarea
                               rows={2}
-                              value={selectedSection.settings?.subtitle ?? 'Un salon de coiffure d’exception pour sublimer votre style.'}
+                              value={selectedSection.settings?.subtitle !== undefined ? selectedSection.settings.subtitle : ''}
                               onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
-                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                              placeholder="Sous-titre..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
                             />
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="block text-[10px] font-bold text-stone-700 mb-1">Texte Bouton</label>
-                              <input
-                                type="text"
-                                value={selectedSection.settings?.ctaPrimaryText ?? 'Prendre rendez-vous'}
-                                onChange={(e) => updateSelectedSetting('ctaPrimaryText', e.target.value)}
-                                className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[10px] font-bold text-stone-700 mb-1">Lien Bouton</label>
-                              <input
-                                type="text"
-                                value={selectedSection.settings?.ctaPrimaryLink ?? '/reservation'}
-                                onChange={(e) => updateSelectedSetting('ctaPrimaryLink', e.target.value)}
-                                className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-mono outline-none"
-                              />
-                            </div>
+                          {/* Bouton avec popover de linking et validation Entrée */}
+                          <ButtonLinkControl
+                            label="Bouton"
+                            buttonText={selectedSection.settings?.ctaPrimaryText !== undefined ? selectedSection.settings.ctaPrimaryText : ''}
+                            buttonLink={selectedSection.settings?.ctaPrimaryLink !== undefined ? selectedSection.settings.ctaPrimaryLink : ''}
+                            onTextChange={(text) => updateSelectedSetting('ctaPrimaryText', text)}
+                            onLinkChange={(link) => updateSelectedSetting('ctaPrimaryLink', link)}
+                            placeholderText="Texte du bouton..."
+                            placeholderLink="/reservation"
+                          />
+
+                          {/* Image Background du Slide 1 */}
+                          <div className="space-y-2 pt-1 border-t border-stone-200/60">
+                            <ImageFrameControl
+                              label="Image Background"
+                              value={selectedSection.settings?.slide1BgImageUrl !== undefined ? selectedSection.settings.slide1BgImageUrl : (selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || ''))}
+                              onChange={(url) => {
+                                updateSelectedSetting('slide1BgImageUrl', url);
+                                updateSelectedSetting('bgImageUrl', url);
+                              }}
+                              aspectRatio="video"
+                              placeholderText="URL de l'image d'arrière-plan (ex: https://...)"
+                              quickOptions={[
+                                { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                                { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                                { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                              ]}
+                            />
+
+                            {/* Filtre assombrissant si Image Background active */}
+                            {Boolean(selectedSection.settings?.bgImageUrl && selectedSection.settings?.bgImageUrl !== '/images/slides/slide-1.png') && (
+                              <div className="pt-1.5 border-t border-stone-200/80 space-y-1">
+                                <div className="flex justify-between text-stone-600 text-[10px] font-semibold">
+                                  <span>Filtre d'assombrissement</span>
+                                  <span className="font-mono">{selectedSection.settings?.overlayOpacity ?? 45} %</span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min="0"
+                                  max="90"
+                                  value={selectedSection.settings?.overlayOpacity ?? 45}
+                                  onChange={(e) => updateSelectedSetting('overlayOpacity', parseInt(e.target.value))}
+                                  className="w-full cursor-pointer accent-amber-600"
+                                />
+                              </div>
+                            )}
                           </div>
 
-                          {/* Image Slide 1 avec Frame et actions hover (stylo / corbeille) */}
-                          <ImageFrameControl
-                            label="Image du Hero — Slide 1 (Mannequin / Modèle)"
-                            description="Visuel principal affiché dans le cadre arrondi à droite"
-                            value={selectedSection.settings?.slide1ImageUrl || selectedSection.settings?.heroImageUrl || '/images/slides/slide-1.png'}
-                            onChange={(url) => updateSelectedSetting('slide1ImageUrl', url)}
-                            aspectRatio="portrait"
-                            quickOptions={[
-                              { label: 'Slide 1 (Blonde)', url: '/images/slides/slide-1.png' },
-                              { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' },
-                              { label: 'Coupe Femme', url: '/images/services/coupe-femme.png' },
-                              { label: 'Balayage Lumineux', url: '/images/services/balayage.png' },
-                              { label: 'Coupe Homme', url: '/images/services/coupe-homme.png' }
-                            ]}
-                          />
+                          {/* Image Hero du Slide 1 */}
+                          <div className="pt-1 border-t border-stone-200/60">
+                            <ImageFrameControl
+                              label="Image Hero"
+                              value={selectedSection.settings?.slide1ImageUrl !== undefined ? selectedSection.settings.slide1ImageUrl : (selectedSection.settings?.heroImageUrl || '')}
+                              onChange={(url) => {
+                                updateSelectedSetting('slide1ImageUrl', url);
+                                updateSelectedSetting('heroImageUrl', url);
+                              }}
+                              aspectRatio="portrait"
+                              placeholderText="URL du visuel (ex: /images/slides/slide-1.png)"
+                              quickOptions={[
+                                { label: 'Slide 1 (Blonde)', url: '/images/slides/slide-1.png' },
+                                { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' },
+                                { label: 'Coupe Femme', url: '/images/services/coupe-femme.png' },
+                                { label: 'Balayage', url: '/images/services/balayage.png' }
+                              ]}
+                            />
+                          </div>
                         </div>
 
                         {/* Slide 2 Configuration (activé si enableCarousel !== false) */}
                         {selectedSection.settings?.enableCarousel !== false && (
-                          <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                          <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                             <div className="flex items-center justify-between border-b border-stone-200 pb-2">
                               <span className="text-xs font-bold text-stone-900">Slide 2</span>
                               <span className="text-[10px] uppercase font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Carrousel</span>
                             </div>
 
+                            {/* Titre */}
                             <div>
-                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Texte normal)</label>
+                              <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                <span>Titre</span>
+                                <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                              </label>
                               <input
                                 type="text"
-                                value={selectedSection.settings?.slide2TitlePrefix ?? 'L’Excellence du Soin'}
+                                value={selectedSection.settings?.slide2TitlePrefix !== undefined ? selectedSection.settings.slide2TitlePrefix : ''}
                                 onChange={(e) => updateSelectedSetting('slide2TitlePrefix', e.target.value)}
-                                placeholder="L’Excellence du Soin"
-                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold"
+                                placeholder="Titre..."
+                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
                               />
                             </div>
 
+                            {/* Titre custom */}
                             <div>
-                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Mot en or italique)</label>
+                              <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                <span>Titre custom</span>
+                                <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                              </label>
                               <input
                                 type="text"
-                                value={selectedSection.settings?.slide2TitleAccent ?? '& de l’Élégance'}
+                                value={selectedSection.settings?.slide2TitleAccent !== undefined ? selectedSection.settings.slide2TitleAccent : ''}
                                 onChange={(e) => updateSelectedSetting('slide2TitleAccent', e.target.value)}
-                                placeholder="& de l’Élégance"
+                                placeholder="Titre custom (doré / italique)..."
                                 className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-serif italic text-amber-700 font-bold"
                               />
                             </div>
 
+                            {/* Sous-titre */}
                             <div>
-                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre / Accroche</label>
+                              <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                <span>Sous-titre</span>
+                                <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                              </label>
                               <textarea
                                 rows={2}
-                                value={selectedSection.settings?.slide2Subtitle ?? 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.'}
+                                value={selectedSection.settings?.slide2Subtitle !== undefined ? selectedSection.settings.slide2Subtitle : ''}
                                 onChange={(e) => updateSelectedSetting('slide2Subtitle', e.target.value)}
-                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                placeholder="Sous-titre..."
+                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
                               />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label className="block text-[10px] font-bold text-stone-700 mb-1">Texte Bouton</label>
-                                <input
-                                  type="text"
-                                  value={selectedSection.settings?.slide2CtaText ?? 'Découvrir nos rituels'}
-                                  onChange={(e) => updateSelectedSetting('slide2CtaText', e.target.value)}
-                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none"
-                                />
-                              </div>
-                              <div>
-                                <label className="block text-[10px] font-bold text-stone-700 mb-1">Lien Bouton</label>
-                                <input
-                                  type="text"
-                                  value={selectedSection.settings?.slide2CtaLink ?? '#prestations'}
-                                  onChange={(e) => updateSelectedSetting('slide2CtaLink', e.target.value)}
-                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-mono outline-none"
-                                />
-                              </div>
+                            {/* Bouton avec popover de linking et validation Entrée */}
+                            <ButtonLinkControl
+                              label="Bouton"
+                              buttonText={selectedSection.settings?.slide2CtaText !== undefined ? selectedSection.settings.slide2CtaText : ''}
+                              buttonLink={selectedSection.settings?.slide2CtaLink !== undefined ? selectedSection.settings.slide2CtaLink : ''}
+                              onTextChange={(text) => updateSelectedSetting('slide2CtaText', text)}
+                              onLinkChange={(link) => updateSelectedSetting('slide2CtaLink', link)}
+                              placeholderText="Texte du bouton..."
+                              placeholderLink="#prestations"
+                            />
+
+                            {/* Image Background du Slide 2 */}
+                            <div className="space-y-2 pt-1 border-t border-stone-200/60">
+                              <ImageFrameControl
+                                label="Image Background"
+                                value={selectedSection.settings?.slide2BgImageUrl || ''}
+                                onChange={(url) => updateSelectedSetting('slide2BgImageUrl', url)}
+                                aspectRatio="video"
+                                placeholderText="URL de l'image d'arrière-plan (ex: https://...)"
+                                quickOptions={[
+                                  { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                                  { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                                  { label: 'Atelier Moderne', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                                ]}
+                              />
                             </div>
 
-                            {/* Image Slide 2 avec Frame et actions hover (stylo / corbeille) */}
-                            <ImageFrameControl
-                              label="Image du Hero — Slide 2 (Mannequin / Modèle)"
-                              description="Visuel affiché dans le cadre arrondi pour le 2ème slide"
-                              value={selectedSection.settings?.slide2ImageUrl || '/images/slides/slide-2.png'}
-                              onChange={(url) => updateSelectedSetting('slide2ImageUrl', url)}
-                              aspectRatio="portrait"
-                              quickOptions={[
-                                { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' },
-                                { label: 'Slide 1 (Blonde)', url: '/images/slides/slide-1.png' },
-                                { label: 'Coiffure de Mariée', url: '/images/services/coiffure-de-mariee.png' },
-                                { label: 'Coloration Prestige', url: '/images/services/coloration.png' }
-                              ]}
-                            />
+                            {/* Image Hero du Slide 2 */}
+                            <div className="pt-1 border-t border-stone-200/60">
+                              <ImageFrameControl
+                                label="Image Hero"
+                                value={selectedSection.settings?.slide2ImageUrl !== undefined ? selectedSection.settings.slide2ImageUrl : ''}
+                                onChange={(url) => updateSelectedSetting('slide2ImageUrl', url)}
+                                aspectRatio="portrait"
+                                placeholderText="URL du visuel (ex: /images/slides/slide-2.png)"
+                                quickOptions={[
+                                  { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' },
+                                  { label: 'Slide 1 (Blonde)', url: '/images/slides/slide-1.png' },
+                                  { label: 'Coiffure de Mariée', url: '/images/services/coiffure-de-mariee.png' },
+                                  { label: 'Coloration', url: '/images/services/coloration.png' }
+                                ]}
+                              />
+                            </div>
                           </div>
                         )}
                       </div>
@@ -1533,117 +1563,141 @@ function VisualEditorContent() {
                       <>
                         {selectedSection.settings?.title !== undefined && (
                           <div>
-                            <label className="block font-bold text-slate-700 mb-1">Titre Principal</label>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Titre</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
                             <textarea
                               rows={2}
                               value={selectedSection.settings.title || ''}
                               onChange={(e) => updateSelectedSetting('title', e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                              placeholder="Titre..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500 text-stone-900"
                             />
                           </div>
                         )}
 
-                    {selectedSection.settings?.heading !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Titre de la Section</label>
-                        <input
-                          type="text"
-                          value={selectedSection.settings.heading || ''}
-                          onChange={(e) => updateSelectedSetting('heading', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    )}
+                        {selectedSection.settings?.heading !== undefined && (
+                          <div>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Titre</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
+                            <input
+                              type="text"
+                              value={selectedSection.settings.heading || ''}
+                              onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                              placeholder="Titre de la section..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500 text-stone-900"
+                            />
+                          </div>
+                        )}
 
-                    {selectedSection.settings?.tagline !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Sur-titre (Tagline)</label>
-                        <input
-                          type="text"
-                          value={selectedSection.settings.tagline || ''}
-                          onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono uppercase outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    )}
+                        {selectedSection.settings?.tagline !== undefined && (
+                          <div>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Sur-titre</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
+                            <input
+                              type="text"
+                              value={selectedSection.settings.tagline || ''}
+                              onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                              placeholder="Sur-titre..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono uppercase outline-none focus:border-amber-500 text-stone-600"
+                            />
+                          </div>
+                        )}
 
-                    {selectedSection.settings?.subtitle !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Sous-titre / Accroche</label>
-                        <textarea
-                          rows={3}
-                          value={selectedSection.settings.subtitle || ''}
-                          onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    )}
+                        {selectedSection.settings?.subtitle !== undefined && (
+                          <div>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Sous-titre</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
+                            <textarea
+                              rows={2}
+                              value={selectedSection.settings.subtitle || ''}
+                              onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                              placeholder="Sous-titre..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
+                            />
+                          </div>
+                        )}
 
-                    {selectedSection.settings?.description !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Description Détaillée</label>
-                        <textarea
-                          rows={3}
-                          value={selectedSection.settings.description || ''}
-                          onChange={(e) => updateSelectedSetting('description', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    )}
+                        {selectedSection.settings?.description !== undefined && (
+                          <div>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                              <span>Description</span>
+                              <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={selectedSection.settings.description || ''}
+                              onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                              placeholder="Description..."
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
+                            />
+                          </div>
+                        )}
 
-                    {/* CTA Buttons */}
-                    {selectedSection.settings?.ctaPrimaryText !== undefined && (
-                      <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                        <span className="font-bold text-slate-800 block text-xs">Bouton Principal</span>
-                        <input
-                          type="text"
-                          placeholder="Texte du bouton"
-                          value={selectedSection.settings.ctaPrimaryText || ''}
-                          onChange={(e) => updateSelectedSetting('ctaPrimaryText', e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs outline-none"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Lien (ex: #reservation)"
-                          value={selectedSection.settings.ctaPrimaryLink || ''}
-                          onChange={(e) => updateSelectedSetting('ctaPrimaryLink', e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono outline-none"
-                        />
-                      </div>
-                    )}
+                        {/* Bouton d'action avec popover de linking et validation Entrée */}
+                        {(selectedSection.settings?.ctaPrimaryText !== undefined || selectedSection.settings?.buttonText !== undefined) && (
+                          <ButtonLinkControl
+                            label="Bouton"
+                            buttonText={selectedSection.settings.ctaPrimaryText !== undefined ? selectedSection.settings.ctaPrimaryText : (selectedSection.settings.buttonText || '')}
+                            buttonLink={selectedSection.settings.ctaPrimaryLink !== undefined ? selectedSection.settings.ctaPrimaryLink : (selectedSection.settings.buttonLink || '')}
+                            onTextChange={(text) => {
+                              if (selectedSection.settings?.ctaPrimaryText !== undefined) {
+                                updateSelectedSetting('ctaPrimaryText', text);
+                              } else {
+                                updateSelectedSetting('buttonText', text);
+                              }
+                            }}
+                            onLinkChange={(link) => {
+                              if (selectedSection.settings?.ctaPrimaryLink !== undefined) {
+                                updateSelectedSetting('ctaPrimaryLink', link);
+                              } else {
+                                updateSelectedSetting('buttonLink', link);
+                              }
+                            }}
+                            placeholderText="Texte du bouton..."
+                            placeholderLink="#reservation"
+                          />
+                        )}
 
-                    {/* Image d'Arrière-Plan (BG) pour sections générales */}
-                    {selectedSection.settings?.bgImageUrl !== undefined && (
-                      <ImageFrameControl
-                        label="Image d'Arrière-Plan (BG)"
-                        description="Photo de fond pour cette section"
-                        value={selectedSection.settings.bgImageUrl || ''}
-                        onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
-                        aspectRatio="video"
-                        quickOptions={[
-                          { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
-                          { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
-                          { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
-                        ]}
-                      />
-                    )}
+                        {/* Image d'Arrière-Plan (BG) pour sections générales */}
+                        {selectedSection.settings?.bgImageUrl !== undefined && (
+                          <ImageFrameControl
+                            label="Image Background"
+                            value={selectedSection.settings.bgImageUrl || ''}
+                            onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
+                            aspectRatio="video"
+                            placeholderText="URL de l'image de fond (ex: https://...)"
+                            quickOptions={[
+                              { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                            ]}
+                          />
+                        )}
 
-                    {/* Image d'Illustration pour sections générales (Présentation, etc.) */}
-                    {selectedSection.settings?.imageUrl !== undefined && (
-                      <ImageFrameControl
-                        label="Image d'Illustration"
-                        description="Image principale illustrant la section"
-                        value={selectedSection.settings.imageUrl || ''}
-                        onChange={(url) => updateSelectedSetting('imageUrl', url)}
-                        aspectRatio="video"
-                        quickOptions={[
-                          { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
-                          { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
-                          { label: 'Slide 1', url: '/images/slides/slide-1.png' },
-                          { label: 'Slide 2', url: '/images/slides/slide-2.png' }
-                        ]}
-                      />
-                    )}
+                        {/* Image Hero pour sections générales (Présentation, etc.) */}
+                        {selectedSection.settings?.imageUrl !== undefined && (
+                          <ImageFrameControl
+                            label="Image Hero"
+                            value={selectedSection.settings.imageUrl || ''}
+                            onChange={(url) => updateSelectedSetting('imageUrl', url)}
+                            aspectRatio="video"
+                            placeholderText="URL de l'image d'illustration (ex: https://...)"
+                            quickOptions={[
+                              { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
+                              { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
+                              { label: 'Slide 1', url: '/images/slides/slide-1.png' },
+                              { label: 'Slide 2', url: '/images/slides/slide-2.png' }
+                            ]}
+                          />
+                        )}
                       </>
                     )}
                   </>
