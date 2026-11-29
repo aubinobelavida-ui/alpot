@@ -390,4 +390,129 @@ db.prepare(`
   )
 `).run(salonSiteId);
 
-console.log('✓ Site "site-hairstudio-demo" prêt avec 4 pages, 9 blocs, réservations et coiffeurs !');
+// 8. Provision Paid Hair Salon Theme for bojejea@gmail.com
+console.log('--- Attribution du thème Salon de Coiffure PAYÉ au compte bojejea@gmail.com ---');
+
+const hashDemo = '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'; // 'password'
+const bojejeaUserId = 'user-bojejea-1';
+
+// Create or update user bojejea@gmail.com
+db.prepare(`
+  INSERT OR REPLACE INTO users (id, email, password_hash, full_name, role)
+  VALUES (?, 'bojejea@gmail.com', ?, 'Bojejea', 'CLIENT')
+`).run(bojejeaUserId, hashDemo);
+
+const orderIdBojejea = 'ord-bojejea-baron-paid';
+const orderItemIdBojejea = 'item-bojejea-baron-paid';
+const bojejeaSiteId = 'site-bojejea-baron';
+
+// Create Order with status PAID
+db.prepare(`
+  INSERT OR REPLACE INTO orders (
+    id, user_id, total_amount, currency, status, payment_gateway, payment_intent_id, promo_code
+  ) VALUES (
+    ?, ?, 199.00, 'EUR', 'PAID', 'stripe_confirmed', 'pi_bojejea_baron_confirmed', 'OFFICIAL'
+  )
+`).run(orderIdBojejea, bojejeaUserId);
+
+db.prepare(`
+  INSERT OR REPLACE INTO order_items (
+    id, order_id, template_id, unit_price
+  ) VALUES (
+    ?, ?, 'tpl-luxe-barber', 199.00
+  )
+`).run(orderItemIdBojejea, orderIdBojejea);
+
+// Create Site Instance for bojejea@gmail.com
+db.prepare(`
+  INSERT OR REPLACE INTO site_instances (
+    id, user_id, template_id, order_item_id, name, subdomain_slug, status, type,
+    global_theme_json, seo_meta_json, company_info_json
+  ) VALUES (
+    ?, ?, 'tpl-luxe-barber', ?, 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception', 'baron-coiffure-bojejea', 'CONFIGURING', 'SERVICE_SHOWCASE',
+    ?, ?, ?
+  )
+`).run(
+  bojejeaSiteId,
+  bojejeaUserId,
+  orderItemIdBojejea,
+  JSON.stringify({
+    primaryColor: '#c5a880',
+    secondaryColor: '#0f172a',
+    accentColor: '#d97706',
+    fontFamily: 'Playfair Display',
+    bodyFont: 'Inter',
+    buttonStyle: 'rounded-xl',
+    borderRadius: '12px',
+    currency: 'EUR',
+    languages: ['fr', 'en'],
+    timezone: 'Europe/Paris'
+  }),
+  JSON.stringify({
+    title: 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception',
+    description: 'Prenez rendez-vous en ligne chez L’Atelier BARON. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
+  }),
+  JSON.stringify({
+    phone: '01 42 68 00 00',
+    email: 'bojejea@gmail.com',
+    address: '18 Rue Royale, 75008 Paris',
+    instagram: 'https://instagram.com/latelierbaron'
+  })
+);
+
+// Clone 4 Pages for bojejea@gmail.com
+let bPageOrd = 0;
+for (const p of salonPages) {
+  const pageId = `page-${bojejeaSiteId}-${p.slug || 'home'}`;
+  db.prepare(`
+    INSERT OR REPLACE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+    VALUES (?, ?, ?, ?, ?, ?, 1)
+  `).run(pageId, bojejeaSiteId, p.slug, p.title, p.is_home, bPageOrd++);
+
+  let sOrder = 0;
+  for (const s of p.sections) {
+    db.prepare(`
+      INSERT OR REPLACE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+      VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(
+      `sec-${pageId}-${sOrder}`,
+      pageId,
+      bojejeaSiteId,
+      s.type,
+      s.name,
+      sOrder++,
+      JSON.stringify(s.settings || {}),
+      JSON.stringify(s.styles || {})
+    );
+  }
+}
+
+// Seed Services for bojejea
+db.prepare(`
+  INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+  VALUES
+  ('srv-boj-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
+  ('srv-boj-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
+  ('srv-boj-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
+  ('srv-boj-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
+  ('srv-boj-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
+`).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+
+// Seed Team for bojejea
+db.prepare(`
+  INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
+  VALUES
+  ('team-boj-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
+  ('team-boj-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
+  ('team-boj-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
+`).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+
+// Seed Opening Hours for bojejea
+for (const h of salonHours) {
+  db.prepare(`
+    INSERT OR REPLACE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(`hour-${bojejeaSiteId}-${h.day}`, bojejeaSiteId, h.day, h.is_open, h.open, h.close, h.order);
+}
+
+console.log('✓ Thème Salon de Coiffure (BARON) avec statut PAYÉ attribué avec succès à bojejea@gmail.com !');
