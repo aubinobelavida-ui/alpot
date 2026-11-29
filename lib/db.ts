@@ -915,23 +915,25 @@ function seedInitialData(db: DatabaseSync) {
 
   // Seed Hair Salon Services
   db.prepare(`
-    INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+    INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
     VALUES
-    ('srv-baron-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
-    ('srv-baron-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
-    ('srv-baron-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
-    ('srv-baron-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
-    ('srv-baron-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
-  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+    ('srv-baron-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'),
+    ('srv-baron-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'),
+    ('srv-baron-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'),
+    ('srv-baron-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'),
+    ('srv-baron-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'),
+    ('srv-baron-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80')
+  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
 
   // Seed Hair Salon Team Members
   db.prepare(`
     INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
     VALUES
-    ('team-baron-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
-    ('team-baron-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
-    ('team-baron-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
-  `).run(salonSiteId, salonSiteId, salonSiteId);
+    ('team-baron-1', ?, 'Sophie Martin', 'Coiffeuse Styliste', 'Spécialiste des coupes modernes et du coiffage structuré.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80', '["Coupe Stylisée", "Brushing Glamour", "Diagnostic"]', 1, 1),
+    ('team-baron-2', ?, 'Julien Dubois', 'Coloriste Expert', 'Maître des patines subtiles et des reflets éclatants.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Coloration", "Nuances", "Soins Profonds"]', 1, 2),
+    ('team-baron-3', ?, 'Claire Bernard', 'Spécialiste Balayage', 'Experte du balayage californien et des nuances lumineuses.', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80', '["Balayage Californien", "Ombré Hair", "Éclaircissement"]', 1, 3),
+    ('team-baron-4', ?, 'Thomas Petit', 'Barbier', 'Précision du rasoir traditionnel et entretien des barbes.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Taille Barbe", "Rasoir Coupe-Chou", "Dégradé Homme"]', 1, 4)
+  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId);
 
   // Seed Opening Hours
   const salonHours = [
@@ -954,19 +956,21 @@ function seedInitialData(db: DatabaseSync) {
   db.prepare(`
     INSERT OR REPLACE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
     VALUES
-    ('gal-1', ?, 'Dégradé Ciseaux & Barbe Structurée', 'Coupes Homme', 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80', 1),
-    ('gal-2', ?, 'Rasage Traditionnel à l’Ancienne', 'Barbier & Rituels', 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80', 2),
-    ('gal-3', ?, 'Coupe Texturée & Finition Mate', 'Coupes Homme', 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80', 3),
-    ('gal-4', ?, 'Fauteuils Cuir & Ambiance Privative', 'Le Salon', 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80', 4)
-  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+    ('gal-1', ?, 'Coupe Pixie Blonde', 'Coupe Femme', 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80', 1),
+    ('gal-2', ?, 'Portrait Wavy Brunette', 'Coiffage Stylé', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', 2),
+    ('gal-3', ?, 'Chignon Mariée Bijou', 'Mariée Prestige', 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80', 3),
+    ('gal-4', ?, 'Dégradé Ciseaux & Barbe', 'Coupe Homme', 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80', 4),
+    ('gal-5', ?, 'Ondulations Châtain Caramel', 'Coloration', 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80', 5),
+    ('gal-6', ?, 'Carré Plongeant Texturé', 'Coupe Tendance', 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80', 6)
+  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
 
   // Seed Verified Reviews
   db.prepare(`
     INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
     VALUES
-    ('rev-1', ?, 'Julien B.', 5, 'Le rituel serviette chaude et massage crânien est une pure parenthèse de détente. Alexandre est un véritable maître artisan.', 'Il y a 3 jours', 'Taille de Barbe & Serviette Chaude', 1),
-    ('rev-2', ?, 'Maxime D.', 5, 'Un lieu splendide rue Royale. Coupe ciseaux impeccable qui repousse parfaitement. Je ne changerais de salon pour rien au monde.', 'Il y a 1 semaine', 'Coupe Signature Ciseaux', 1),
-    ('rev-3', ?, 'Antoine V.', 5, 'Forfait marié réservé pour le matin du mariage : un moment de détente parfait et des finitions impeccables.', 'Il y a 2 semaines', 'Forfait Marié Prestige', 1)
+    ('rev-1', ?, 'Marie D.', 5, 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', 'Il y a 3 jours', 'Balayage & Coupe', 1),
+    ('rev-2', ?, 'Thomas R.', 5, 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', 'Il y a 1 semaine', 'Coupe Homme & Barbe', 1),
+    ('rev-3', ?, 'Isabelle L.', 5, 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', 'Il y a 2 semaines', 'Coloration & Brushing', 1)
   `).run(salonSiteId, salonSiteId, salonSiteId);
 
   // Seed a sample confirmed booking
@@ -1073,22 +1077,45 @@ function seedInitialData(db: DatabaseSync) {
 
   // Seed Hair Salon Services for bojejea
   db.prepare(`
-    INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+    INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
     VALUES
-    ('srv-boj-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
-    ('srv-boj-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
-    ('srv-boj-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
-    ('srv-boj-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
-    ('srv-boj-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
-  `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+    ('srv-boj-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'),
+    ('srv-boj-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'),
+    ('srv-boj-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'),
+    ('srv-boj-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'),
+    ('srv-boj-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'),
+    ('srv-boj-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80')
+  `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
   // Seed Team Members for bojejea
   db.prepare(`
     INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
     VALUES
-    ('team-boj-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
-    ('team-boj-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
-    ('team-boj-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
+    ('team-boj-1', ?, 'Sophie Martin', 'Coiffeuse Styliste', 'Spécialiste des coupes modernes et du coiffage structuré.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80', '["Coupe Stylisée", "Brushing Glamour", "Diagnostic"]', 1, 1),
+    ('team-boj-2', ?, 'Julien Dubois', 'Coloriste Expert', 'Maître des patines subtiles et des reflets éclatants.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Coloration", "Nuances", "Soins Profonds"]', 1, 2),
+    ('team-boj-3', ?, 'Claire Bernard', 'Spécialiste Balayage', 'Experte du balayage californien et des nuances lumineuses.', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80', '["Balayage Californien", "Ombré Hair", "Éclaircissement"]', 1, 3),
+    ('team-boj-4', ?, 'Thomas Petit', 'Barbier', 'Précision du rasoir traditionnel et entretien des barbes.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Taille Barbe", "Rasoir Coupe-Chou", "Dégradé Homme"]', 1, 4)
+  `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+
+  // Seed Gallery Items for bojejea
+  db.prepare(`
+    INSERT OR REPLACE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+    VALUES
+    ('gal-boj-1', ?, 'Coupe Pixie Blonde', 'Coupe Femme', 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80', 1),
+    ('gal-boj-2', ?, 'Portrait Wavy Brunette', 'Coiffage Stylé', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', 2),
+    ('gal-boj-3', ?, 'Chignon Mariée Bijou', 'Mariée Prestige', 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80', 3),
+    ('gal-boj-4', ?, 'Dégradé Ciseaux & Barbe', 'Coupe Homme', 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80', 4),
+    ('gal-boj-5', ?, 'Ondulations Châtain Caramel', 'Coloration', 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80', 5),
+    ('gal-boj-6', ?, 'Carré Plongeant Texturé', 'Coupe Tendance', 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80', 6)
+  `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+
+  // Seed Verified Reviews for bojejea
+  db.prepare(`
+    INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+    VALUES
+    ('rev-boj-1', ?, 'Marie D.', 5, 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', 'Il y a 3 jours', 'Balayage & Coupe', 1),
+    ('rev-boj-2', ?, 'Thomas R.', 5, 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', 'Il y a 1 semaine', 'Coupe Homme & Barbe', 1),
+    ('rev-boj-3', ?, 'Isabelle L.', 5, 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', 'Il y a 2 semaines', 'Coloration & Brushing', 1)
   `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
   // Seed Opening Hours for bojejea
@@ -1383,14 +1410,16 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
 
 // Helper builder to generate complete Hair Salon pages (9 distinct modular blocks + booking engine)
 function buildHairSalonPages(cfg: any) {
-  const brandName = cfg.brandName || 'L’Atelier BARON';
+  const brandName = cfg.brandName || 'HairStudio';
   const primaryColor = cfg.primaryColor || '#c5a880';
 
   const navLinks = [
     { label: 'Accueil', url: '/' },
-    { label: 'Prestations & Tarifs', url: '/soins' },
-    { label: 'Notre Équipe', url: '/equipe' },
-    { label: 'Réservation en Ligne', url: '/reservation' }
+    { label: 'Prestations', url: '/soins' },
+    { label: 'Notre équipe', url: '/equipe' },
+    { label: 'Galerie', url: '#galerie' },
+    { label: 'Avis', url: '#avis' },
+    { label: 'Contact', url: '#contact' }
   ];
 
   const headerSection = {
@@ -1398,9 +1427,11 @@ function buildHairSalonPages(cfg: any) {
     name: '01. En-tête & Navigation',
     settings: {
       brandName,
-      logoText: 'BARON',
+      subtitle: 'Salon de coiffure',
+      phone: '+1 555 123 4567',
+      email: 'contact@hairstudio.com',
       navLinks,
-      ctaButtonText: 'Prendre Rendez-vous',
+      ctaButtonText: 'Réserver maintenant',
       ctaButtonLink: '/reservation'
     },
     styles: { bgColor: '#ffffff', textColor: '#0f172a' }
@@ -1410,10 +1441,12 @@ function buildHairSalonPages(cfg: any) {
     type: 'salon_footer',
     name: '09. Coordonnées & Horaires',
     settings: {
-      copyright: `© ${new Date().getFullYear()} ${brandName}. Salon de Coiffure & Barbier d’Exception.`,
-      phone: '01 42 68 00 00',
-      email: 'contact@latelier-baron.fr',
-      address: '18 Rue Royale, 75008 Paris',
+      brandName,
+      subtitle: 'Salon de coiffure',
+      copyright: `© 2025 ${brandName}. Tous droits réservés.`,
+      phone: '+1 555 123 4567',
+      email: 'contact@hairstudio.com',
+      address: '45 Avenue de la Beauté, Paris 75008',
       hours: [
         { day: 'Lundi', hours: 'Fermé' },
         { day: 'Mardi', hours: '09:00 - 19:30' },
@@ -1424,11 +1457,13 @@ function buildHairSalonPages(cfg: any) {
         { day: 'Dimanche', hours: 'Fermé' }
       ],
       socials: [
+        { name: 'Facebook', url: 'https://facebook.com' },
         { name: 'Instagram', url: 'https://instagram.com' },
-        { name: 'Facebook', url: 'https://facebook.com' }
+        { name: 'YouTube', url: 'https://youtube.com' },
+        { name: 'TikTok', url: 'https://tiktok.com' }
       ]
     },
-    styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
+    styles: { bgColor: '#121214', textColor: '#94a3b8' }
   };
 
   return [
@@ -1444,41 +1479,54 @@ function buildHairSalonPages(cfg: any) {
           type: 'hero',
           name: '02. Hero / Grande Bannière',
           settings: {
-            title: 'L’Art de la Coiffure & du Rasage Traditionnel',
-            subtitle: 'Coupes ciseaux de haute précision, rituels de soin aux serviettes chaudes et taille de barbe sur-mesure dans une atmosphère feutrée et chaleureuse.',
+            titlePrefix: 'Révélez votre',
+            titleAccent: 'beauté',
+            title: 'Révélez votre beauté',
+            subtitle: 'Un salon de coiffure d’exception pour sublimer votre style',
             ctaPrimaryText: 'Prendre rendez-vous',
             ctaPrimaryLink: '/reservation',
-            ctaSecondaryText: 'Découvrir la carte des soins',
-            ctaSecondaryLink: '/soins',
-            bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1600&q=80',
-            overlayOpacity: 55,
-            alignment: 'center'
+            bgImageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=1600&q=80',
+            overlayOpacity: 0
           },
-          styles: { paddingTop: '95px', paddingBottom: '95px', textColor: '#ffffff' }
-        },
-        {
-          type: 'presentation',
-          name: '03. Présentation du Salon',
-          settings: {
-            tagline: 'NOTRE MAISON & PHILOSOPHIE',
-            heading: 'Un salon d’artisanat dédié à l’élégance',
-            description: 'Né de la passion du geste juste et des finitions soignées, notre salon associe les techniques séculaires de barbier au savoir-faire contemporain de la haute coiffure. Chaque rendez-vous est pensé comme une véritable parenthèse de détente.',
-            imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1000&q=80',
-            highlights: [
-              { title: '15 ans de Savoir-Faire', desc: 'Maîtres artisans coiffeurs et barbiers certifiés' },
-              { title: 'Produits 100% Botaniques', desc: 'Formules naturelles sans sulfates ni parabènes' },
-              { title: 'Moment Privilège', desc: 'Fauteuils en cuir vintage, café expresso ou thé offert' }
-            ]
-          },
-          styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+          styles: { paddingTop: '80px', paddingBottom: '80px', textColor: '#0f172a' }
         },
         {
           type: 'services_featured',
           name: '04. Prestations Vedettes & Tarifs',
           settings: {
-            tagline: 'CARTE DES SOINS',
-            heading: 'Nos Prestations Vedettes',
-            description: 'Chaque prestation débute par un diagnostic morphologique et un shampoing massant relaxant.'
+            tagline: '— Nos prestations —',
+            heading: 'Nos prestations',
+            description: 'Des services sur mesure pour tous vos besoins'
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'presentation',
+          name: '03. Présentation du Salon',
+          settings: {
+            tagline: '- À propos de nous',
+            heading: 'Une passion, un savoir-faire',
+            description: 'HairStudio est un salon de coiffure moderne, où la beauté et le bien-être sont au cœur de notre métier. Notre équipe de professionnels met son expertise à votre service pour vous offrir une coiffure qui vous ressemble.',
+            imageUrl: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80',
+            buttonText: 'En savoir plus',
+            highlights: [
+              { title: 'Qualité premium', desc: 'Des prestations haut de gamme', icon: 'Diamond' },
+              { title: 'Équipe experte', desc: 'Des coiffeurs passionnés', icon: 'Heart' },
+              { title: 'Satisfaction garantie', desc: 'Votre bonheur, notre priorité', icon: 'Smile' }
+            ]
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'team',
+          name: '06. Notre Équipe de Coiffeurs',
+          settings: {
+            tagline: '— Notre équipe —',
+            heading: 'Notre équipe',
+            description: 'Des professionnels à votre écoute',
+            promoTitle: 'Une équipe de passionnés dédiée à votre beauté',
+            promoButtonText: 'Rencontrer l’équipe',
+            promoImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80'
           },
           styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
         },
@@ -1486,25 +1534,17 @@ function buildHairSalonPages(cfg: any) {
           type: 'gallery',
           name: '05. Galerie Photos des Réalisations',
           settings: {
-            tagline: 'AVANT / APRÈS & CRÉATIONS',
-            heading: 'Nos Réalisations au Salon',
-            description: 'Découvrez les coupes, dégradés et métamorphoses signés par nos coiffeurs et barbiers.',
+            tagline: '— Notre galerie —',
+            heading: 'Notre galerie',
+            description: 'Découvrez nos réalisations',
             items: [
-              { title: 'Dégradé Ciseaux & Barbe Structurée', category: 'Coupe & Barbe', imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80' },
-              { title: 'Rituel Rasoir Coupe-Chou', category: 'Rasage à l’ancienne', imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80' },
-              { title: 'Coupe Texturée Moderne & Cire Mate', category: 'Stylisme Coiffure', imageUrl: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80' },
-              { title: 'Ambiance Feutrée & Fauteuils Cuir', category: 'Le Salon', imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80' }
+              { title: 'Coupe Pixie Blonde', category: 'Coupe Femme', imageUrl: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Portrait Wavy Brunette', category: 'Coiffage Stylé', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Chignon Mariée Bijou', category: 'Mariée Prestige', imageUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Dégradé Ciseaux & Barbe', category: 'Coupe Homme', imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Ondulations Châtain Caramel', category: 'Coloration', imageUrl: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Carré Plongeant Texturé', category: 'Coupe Tendance', imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80' }
             ]
-          },
-          styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
-        },
-        {
-          type: 'team',
-          name: '06. Notre Équipe de Coiffeurs',
-          settings: {
-            tagline: 'EXPERTS PASSIONNÉS',
-            heading: 'Rencontrez Nos Maîtres Artisans',
-            description: 'Une équipe de coiffeurs et barbiers dévoués à la mise en valeur de votre personnalité.'
           },
           styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
         },
@@ -1512,26 +1552,27 @@ function buildHairSalonPages(cfg: any) {
           type: 'testimonials',
           name: '07. Témoignages & Avis Clients',
           settings: {
-            tagline: 'AVIS CERTIFIÉS GOOGLE (4.9/5)',
-            heading: 'Ce que nos clients fidèles disent de nous',
+            tagline: '— Témoignages —',
+            heading: 'Témoignages',
             items: [
-              { author: 'Julien B.', role: 'Client régulier depuis 3 ans', content: 'Le rituel serviette chaude et massage crânien est une pure parenthèse de détente. Alexandre est un véritable artiste du ciseau.', rating: 5 },
-              { author: 'Maxime D.', role: 'Rendez-vous mensuel', content: 'Un salon exceptionnel rue Royale. Coupe impeccable qui repousse parfaitement. Accueil chaleureux et café offert.', rating: 5 },
-              { author: 'Antoine V.', role: 'Forfait Marié Prestige', content: 'Préparation le matin de mon mariage : prise en charge royale, taille de barbe au millimètre et sérénité totale !', rating: 5 }
+              { author: 'Marie D.', role: 'Cliente fidèle', content: 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', rating: 5, avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80' },
+              { author: 'Thomas R.', role: 'Client régulier', content: 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', rating: 5, avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
+              { author: 'Isabelle L.', role: 'Nouvelle cliente', content: 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', rating: 5, avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80' }
             ]
           },
-          styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+          styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
         },
         {
           type: 'cta_banner',
           name: '08. Appel à l’Action (Réservation)',
           settings: {
-            title: 'Envie d’une coupe parfaite ou d’un rasage d’exception ?',
-            subtitle: 'Choisissez votre coiffeur préféré et confirmez votre réservation en moins de 2 minutes.',
-            buttonText: 'Prendre rendez-vous en ligne',
-            buttonLink: '/reservation'
+            title: 'Prenez rendez-vous dès aujourd’hui',
+            subtitle: 'Offrez-vous une expérience beauté unique.',
+            buttonText: 'Réserver maintenant',
+            buttonLink: '/reservation',
+            imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80'
           },
-          styles: { bgColor: '#18181b', textColor: '#ffffff', paddingTop: '75px', paddingBottom: '75px' }
+          styles: { bgColor: '#141312', textColor: '#ffffff', paddingTop: '60px', paddingBottom: '60px' }
         },
         footerSection
       ]

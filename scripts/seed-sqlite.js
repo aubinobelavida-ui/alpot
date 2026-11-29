@@ -342,22 +342,45 @@ for (const p of salonPages) {
 
 // 4. Seed Services
 db.prepare(`
-  INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+  INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
   VALUES
-  ('srv-baron-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
-  ('srv-baron-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
-  ('srv-baron-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
-  ('srv-baron-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
-  ('srv-baron-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
-`).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+  ('srv-baron-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'),
+  ('srv-baron-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'),
+  ('srv-baron-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'),
+  ('srv-baron-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'),
+  ('srv-baron-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'),
+  ('srv-baron-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80')
+`).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
 
 // 5. Seed Team
 db.prepare(`
   INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
   VALUES
-  ('team-baron-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
-  ('team-baron-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
-  ('team-baron-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
+  ('team-baron-1', ?, 'Sophie Martin', 'Coiffeuse Styliste', 'Spécialiste des coupes modernes et du coiffage structuré.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80', '["Coupe Stylisée", "Brushing Glamour", "Diagnostic"]', 1, 1),
+  ('team-baron-2', ?, 'Julien Dubois', 'Coloriste Expert', 'Maître des patines subtiles et des reflets éclatants.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Coloration", "Nuances", "Soins Profonds"]', 1, 2),
+  ('team-baron-3', ?, 'Claire Bernard', 'Spécialiste Balayage', 'Experte du balayage californien et des nuances lumineuses.', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80', '["Balayage Californien", "Ombré Hair", "Éclaircissement"]', 1, 3),
+  ('team-baron-4', ?, 'Thomas Petit', 'Barbier', 'Précision du rasoir traditionnel et entretien des barbes.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Taille Barbe", "Rasoir Coupe-Chou", "Dégradé Homme"]', 1, 4)
+`).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+
+// Seed Gallery Items
+db.prepare(`
+  INSERT OR REPLACE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+  VALUES
+  ('gal-baron-1', ?, 'Coupe Pixie Blonde', 'Coupe Femme', 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80', 1),
+  ('gal-baron-2', ?, 'Portrait Wavy Brunette', 'Coiffage Stylé', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', 2),
+  ('gal-baron-3', ?, 'Chignon Mariée Bijou', 'Mariée Prestige', 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80', 3),
+  ('gal-baron-4', ?, 'Dégradé Ciseaux & Barbe', 'Coupe Homme', 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80', 4),
+  ('gal-baron-5', ?, 'Ondulations Châtain Caramel', 'Coloration', 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80', 5),
+  ('gal-baron-6', ?, 'Carré Plongeant Texturé', 'Coupe Tendance', 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80', 6)
+`).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+
+// Seed Verified Reviews
+db.prepare(`
+  INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+  VALUES
+  ('rev-baron-1', ?, 'Marie D.', 5, 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', 'Il y a 3 jours', 'Balayage & Coupe', 1),
+  ('rev-baron-2', ?, 'Thomas R.', 5, 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', 'Il y a 1 semaine', 'Coupe Homme & Barbe', 1),
+  ('rev-baron-3', ?, 'Isabelle L.', 5, 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', 'Il y a 2 semaines', 'Coloration & Brushing', 1)
 `).run(salonSiteId, salonSiteId, salonSiteId);
 
 // 6. Seed Opening Hours
@@ -489,22 +512,45 @@ for (const p of salonPages) {
 
 // Seed Services for bojejea
 db.prepare(`
-  INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+  INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
   VALUES
-  ('srv-boj-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
-  ('srv-boj-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
-  ('srv-boj-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
-  ('srv-boj-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
-  ('srv-boj-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
-`).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+  ('srv-boj-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'),
+  ('srv-boj-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'),
+  ('srv-boj-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'),
+  ('srv-boj-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'),
+  ('srv-boj-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'),
+  ('srv-boj-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80')
+`).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
 // Seed Team for bojejea
 db.prepare(`
   INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
   VALUES
-  ('team-boj-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
-  ('team-boj-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
-  ('team-boj-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
+  ('team-boj-1', ?, 'Sophie Martin', 'Coiffeuse Styliste', 'Spécialiste des coupes modernes et du coiffage structuré.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80', '["Coupe Stylisée", "Brushing Glamour", "Diagnostic"]', 1, 1),
+  ('team-boj-2', ?, 'Julien Dubois', 'Coloriste Expert', 'Maître des patines subtiles et des reflets éclatants.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Coloration", "Nuances", "Soins Profonds"]', 1, 2),
+  ('team-boj-3', ?, 'Claire Bernard', 'Spécialiste Balayage', 'Experte du balayage californien et des nuances lumineuses.', 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80', '["Balayage Californien", "Ombré Hair", "Éclaircissement"]', 1, 3),
+  ('team-boj-4', ?, 'Thomas Petit', 'Barbier', 'Précision du rasoir traditionnel et entretien des barbes.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Taille Barbe", "Rasoir Coupe-Chou", "Dégradé Homme"]', 1, 4)
+`).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+
+// Seed Gallery Items for bojejea
+db.prepare(`
+  INSERT OR REPLACE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+  VALUES
+  ('gal-boj-1', ?, 'Coupe Pixie Blonde', 'Coupe Femme', 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80', 1),
+  ('gal-boj-2', ?, 'Portrait Wavy Brunette', 'Coiffage Stylé', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', 2),
+  ('gal-boj-3', ?, 'Chignon Mariée Bijou', 'Mariée Prestige', 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80', 3),
+  ('gal-boj-4', ?, 'Dégradé Ciseaux & Barbe', 'Coupe Homme', 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80', 4),
+  ('gal-boj-5', ?, 'Ondulations Châtain Caramel', 'Coloration', 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80', 5),
+  ('gal-boj-6', ?, 'Carré Plongeant Texturé', 'Coupe Tendance', 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80', 6)
+`).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
+
+// Seed Verified Reviews for bojejea
+db.prepare(`
+  INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+  VALUES
+  ('rev-boj-1', ?, 'Marie D.', 5, 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', 'Il y a 3 jours', 'Balayage & Coupe', 1),
+  ('rev-boj-2', ?, 'Thomas R.', 5, 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', 'Il y a 1 semaine', 'Coupe Homme & Barbe', 1),
+  ('rev-boj-3', ?, 'Isabelle L.', 5, 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', 'Il y a 2 semaines', 'Coloration & Brushing', 1)
 `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
 // Seed Opening Hours for bojejea
