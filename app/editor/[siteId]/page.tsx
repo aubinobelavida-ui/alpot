@@ -548,22 +548,24 @@ function VisualEditorContent() {
           <a
             href={`/sites/${site.subdomain_slug}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
             title="Ouvrir le lien de partage du site"
           >
             <Share2 className="w-4 h-4" />
           </a>
 
-          {/* Toggle Full Preview (Hide panels) */}
-          <button
-            onClick={() => setIsPreviewOnly(!isPreviewOnly)}
-            className={`p-2 rounded-xl border transition-all ${isPreviewOnly ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-transparent'
-              }`}
-            title="Basculer en prévisualisation plein écran"
+          {/* Prévisualiser dans un nouvel onglet */}
+          <a
+            href={`/sites/${site.subdomain_slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors flex items-center gap-1.5"
+            title="Prévisualiser le site dans un nouvel onglet"
           >
             <Eye className="w-4 h-4" />
-          </button>
+            <span className="hidden md:inline">Prévisualiser</span>
+          </a>
 
           {/* Publish Trigger Button (Solid Blue like in reference image) */}
           <button
@@ -1285,17 +1287,217 @@ function VisualEditorContent() {
                       </div>
                     </div>
 
-                    {selectedSection.settings?.title !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Titre Principal</label>
-                        <textarea
-                          rows={2}
-                          value={selectedSection.settings.title || ''}
-                          onChange={(e) => updateSelectedSetting('title', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
-                        />
+                    {/* DÉDIÉ HERO : OPTION D'ACTIVER / DÉSACTIVER LES 2 SLIDES & ÉDITION DES SLIDES */}
+                    {selectedSection.type === 'hero' ? (
+                      <div className="space-y-4">
+                        {/* Option activer / désactiver le mode 2 slides */}
+                        <div className="p-3 bg-amber-50/70 border border-amber-200/90 rounded-2xl space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                              Carrousel 2 Slides
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const current = selectedSection.settings?.enableCarousel !== false;
+                                updateSelectedSetting('enableCarousel', !current);
+                              }}
+                              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                                selectedSection.settings?.enableCarousel !== false
+                                  ? 'bg-amber-600 text-white shadow-sm'
+                                  : 'bg-stone-200 text-stone-600'
+                              }`}
+                            >
+                              {selectedSection.settings?.enableCarousel !== false ? 'Activé (2 slides)' : 'Désactivé (1 slide)'}
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-amber-800 leading-relaxed">
+                            {selectedSection.settings?.enableCarousel !== false 
+                              ? 'Les deux slides alternent avec flèches de navigation et indicateurs de défilement.'
+                              : 'Seul le premier slide est affiché en bannière statique.'}
+                          </p>
+                        </div>
+
+                        {/* Slide 1 Configuration */}
+                        <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                          <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                            <span className="text-xs font-bold text-stone-900">Slide 1</span>
+                            <span className="text-[10px] uppercase font-bold text-stone-400">Principal</span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Texte normal)</label>
+                            <input
+                              type="text"
+                              value={selectedSection.settings?.titlePrefix ?? selectedSection.settings?.title ?? 'Révélez votre'}
+                              onChange={(e) => updateSelectedSetting('titlePrefix', e.target.value)}
+                              placeholder="Révélez votre"
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Mot en or italique)</label>
+                            <input
+                              type="text"
+                              value={selectedSection.settings?.titleAccent ?? 'beauté'}
+                              onChange={(e) => updateSelectedSetting('titleAccent', e.target.value)}
+                              placeholder="beauté"
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-serif italic text-amber-700 font-bold"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre / Accroche</label>
+                            <textarea
+                              rows={2}
+                              value={selectedSection.settings?.subtitle ?? 'Un salon de coiffure d’exception pour sublimer votre style.'}
+                              onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                              className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[10px] font-bold text-stone-700 mb-1">Texte Bouton</label>
+                              <input
+                                type="text"
+                                value={selectedSection.settings?.ctaPrimaryText ?? 'Prendre rendez-vous'}
+                                onChange={(e) => updateSelectedSetting('ctaPrimaryText', e.target.value)}
+                                className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-bold text-stone-700 mb-1">Lien Bouton</label>
+                              <input
+                                type="text"
+                                value={selectedSection.settings?.ctaPrimaryLink ?? '/reservation'}
+                                onChange={(e) => updateSelectedSetting('ctaPrimaryLink', e.target.value)}
+                                className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-mono outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Image Slide 1</label>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={selectedSection.settings?.slide1ImageUrl ?? selectedSection.settings?.heroImageUrl ?? selectedSection.settings?.bgImageUrl ?? '/images/slides/slide-1.png'}
+                                onChange={(e) => updateSelectedSetting('slide1ImageUrl', e.target.value)}
+                                placeholder="/images/slides/slide-1.png"
+                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono outline-none focus:border-amber-500"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => updateSelectedSetting('slide1ImageUrl', '/images/slides/slide-1.png')}
+                                className="px-2.5 py-1 bg-stone-200 hover:bg-stone-300 text-stone-800 text-[10px] font-bold rounded-xl flex-shrink-0"
+                                title="Utiliser Slide 1.png"
+                              >
+                                Slide 1
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Slide 2 Configuration (activé si enableCarousel !== false) */}
+                        {selectedSection.settings?.enableCarousel !== false && (
+                          <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                            <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                              <span className="text-xs font-bold text-stone-900">Slide 2</span>
+                              <span className="text-[10px] uppercase font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Carrousel</span>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Texte normal)</label>
+                              <input
+                                type="text"
+                                value={selectedSection.settings?.slide2TitlePrefix ?? 'L’Excellence du Soin'}
+                                onChange={(e) => updateSelectedSetting('slide2TitlePrefix', e.target.value)}
+                                placeholder="L’Excellence du Soin"
+                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre (Mot en or italique)</label>
+                              <input
+                                type="text"
+                                value={selectedSection.settings?.slide2TitleAccent ?? '& de l’Élégance'}
+                                onChange={(e) => updateSelectedSetting('slide2TitleAccent', e.target.value)}
+                                placeholder="& de l’Élégance"
+                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-serif italic text-amber-700 font-bold"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre / Accroche</label>
+                              <textarea
+                                rows={2}
+                                value={selectedSection.settings?.slide2Subtitle ?? 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.'}
+                                onChange={(e) => updateSelectedSetting('slide2Subtitle', e.target.value)}
+                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="block text-[10px] font-bold text-stone-700 mb-1">Texte Bouton</label>
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings?.slide2CtaText ?? 'Découvrir nos rituels'}
+                                  onChange={(e) => updateSelectedSetting('slide2CtaText', e.target.value)}
+                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[10px] font-bold text-stone-700 mb-1">Lien Bouton</label>
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings?.slide2CtaLink ?? '#prestations'}
+                                  onChange={(e) => updateSelectedSetting('slide2CtaLink', e.target.value)}
+                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-mono outline-none"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Image Slide 2</label>
+                              <div className="flex gap-2">
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings?.slide2ImageUrl ?? '/images/slides/slide-2.png'}
+                                  onChange={(e) => updateSelectedSetting('slide2ImageUrl', e.target.value)}
+                                  placeholder="/images/slides/slide-2.png"
+                                  className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono outline-none focus:border-amber-500"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => updateSelectedSetting('slide2ImageUrl', '/images/slides/slide-2.png')}
+                                  className="px-2.5 py-1 bg-stone-200 hover:bg-stone-300 text-stone-800 text-[10px] font-bold rounded-xl flex-shrink-0"
+                                  title="Utiliser Slide 2.png"
+                                >
+                                  Slide 2
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    ) : (
+                      <>
+                        {selectedSection.settings?.title !== undefined && (
+                          <div>
+                            <label className="block font-bold text-slate-700 mb-1">Titre Principal</label>
+                            <textarea
+                              rows={2}
+                              value={selectedSection.settings.title || ''}
+                              onChange={(e) => updateSelectedSetting('title', e.target.value)}
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                            />
+                          </div>
+                        )}
 
                     {selectedSection.settings?.heading !== undefined && (
                       <div>
@@ -1389,6 +1591,8 @@ function VisualEditorContent() {
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
                         />
                       </div>
+                    )}
+                      </>
                     )}
                   </>
                 ) : (

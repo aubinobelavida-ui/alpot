@@ -249,6 +249,8 @@ export default function TemplateDetailPage() {
                   <Link
                     key={p.id}
                     href={`/preview/${template.id}?p=${p.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="p-3 bg-slate-50 hover:bg-blue-50 rounded-xl border border-slate-100 hover:border-blue-200 text-xs font-semibold text-slate-700 hover:text-blue-700 flex items-center justify-between transition-colors group"
                   >
                     <div className="flex items-center gap-2 truncate">
@@ -305,6 +307,8 @@ export default function TemplateDetailPage() {
             <div className="space-y-3">
               <Link
                 href={`/preview/${template.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-blue-500/25 hover:shadow-lg transition-all flex items-center justify-center gap-2 group"
               >
                 <Eye className="w-4 h-4 text-blue-200 group-hover:scale-110 transition-transform" />

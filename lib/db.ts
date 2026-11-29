@@ -32,7 +32,7 @@ export function getDb(): DatabaseSync {
 
   const dbPath = path.join(dbDir, 'helpot.db');
   const db = new DatabaseSync(dbPath);
-  
+
   // Enable WAL mode & foreign keys
   try {
     db.exec('PRAGMA journal_mode = WAL;');
@@ -351,10 +351,10 @@ function initSchema(db: DatabaseSync) {
   `);
 
   // Non-destructive migrations for existing SQLite databases
-  try { db.exec('ALTER TABLE site_services ADD COLUMN category_name TEXT DEFAULT "Coiffure & Soin";'); } catch {}
-  try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch {}
-  try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch {}
-  try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch {}
+  try { db.exec('ALTER TABLE site_services ADD COLUMN category_name TEXT DEFAULT "Coiffure & Soin";'); } catch { }
+  try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch { }
+  try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch { }
+  try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch { }
 }
 
 function seedInitialData(db: DatabaseSync) {
@@ -375,7 +375,7 @@ function seedInitialData(db: DatabaseSync) {
   // Ensure full_name is synchronized for bojejea
   try {
     db.prepare("UPDATE users SET full_name = 'BENIE COIFFURE' WHERE LOWER(email) = 'bojejea@gmail.com'").run();
-  } catch {}
+  } catch { }
 
   // 2. Seed Categories & Sub-categories
   const categories = [
@@ -774,7 +774,7 @@ function seedInitialData(db: DatabaseSync) {
 
   for (const t of templates) {
     insertTpl.run(t.id, t.name, t.slug, t.headline, t.description, t.price, t.category_id, t.sub_category_id, t.type, t.thumbnail_url, t.features_json);
-    
+
     // Add screenshots
     let scrIdx = 1;
     for (const s of t.screenshots) {
@@ -1477,13 +1477,21 @@ function buildHairSalonPages(cfg: any) {
           type: 'hero',
           name: '02. Hero / Grande Bannière',
           settings: {
+            enableCarousel: true,
             titlePrefix: 'Révélez votre',
             titleAccent: 'beauté',
             title: 'Révélez votre beauté',
-            subtitle: 'Un salon de coiffure d’exception pour sublimer votre style',
+            subtitle: 'Un salon de coiffure d’exception pour sublimer votre style.',
             ctaPrimaryText: 'Prendre rendez-vous',
             ctaPrimaryLink: '/reservation',
-            bgImageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=1600&q=80',
+            slide1ImageUrl: '/images/slides/slide-1.png',
+            slide2TitlePrefix: 'L’Excellence du Soin',
+            slide2TitleAccent: '& de l’Élégance',
+            slide2Subtitle: 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
+            slide2CtaText: 'Découvrir nos rituels',
+            slide2CtaLink: '#prestations',
+            slide2ImageUrl: '/images/slides/slide-2.png',
+            bgImageUrl: '/images/slides/slide-1.png',
             overlayOpacity: 0
           },
           styles: { paddingTop: '80px', paddingBottom: '80px', textColor: '#0f172a' }

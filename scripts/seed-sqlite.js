@@ -83,10 +83,10 @@ db.exec(`
   );
 `);
 
-try { db.exec('ALTER TABLE site_services ADD COLUMN category_name TEXT DEFAULT "Coiffure & Soin";'); } catch {}
-try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch {}
-try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch {}
-try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch {}
+try { db.exec('ALTER TABLE site_services ADD COLUMN category_name TEXT DEFAULT "Coiffure & Soin";'); } catch { }
+try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch { }
+try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch { }
+try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch { }
 
 // 2. Provision the Hair Salon site instance ("site-hairstudio-demo")
 const salonSiteId = 'site-hairstudio-demo';
@@ -150,16 +150,23 @@ const salonPages = [
         type: 'hero',
         name: '02. Hero / Grande Bannière',
         settings: {
-          title: 'L’Art de la Coiffure & du Rasage Traditionnel',
-          subtitle: 'Coupes ciseaux de haute précision, rituels de soin aux serviettes chaudes et taille de barbe sur-mesure dans une atmosphère feutrée.',
+          enableCarousel: true,
+          titlePrefix: 'Révélez votre',
+          titleAccent: 'beauté',
+          title: 'Révélez votre beauté',
+          subtitle: 'Un salon de coiffure d’exception pour sublimer votre style.',
           ctaPrimaryText: 'Prendre rendez-vous',
           ctaPrimaryLink: '/reservation',
-          ctaSecondaryText: 'Découvrir la carte des soins',
-          ctaSecondaryLink: '/soins',
-          bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1600&q=80',
-          overlayOpacity: 55
+          slide1ImageUrl: '/images/slides/slide-1.png',
+          slide2TitlePrefix: 'L’Excellence du Soin',
+          slide2TitleAccent: '& de l’Élégance',
+          slide2Subtitle: 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
+          slide2CtaText: 'Découvrir nos rituels',
+          slide2CtaLink: '#prestations',
+          slide2ImageUrl: '/images/slides/slide-2.png',
+          bgImageUrl: '/images/slides/slide-1.png'
         },
-        styles: { paddingTop: '95px', paddingBottom: '95px', textColor: '#ffffff' }
+        styles: { paddingTop: '80px', paddingBottom: '80px', textColor: '#0f172a' }
       },
       {
         type: 'presentation',

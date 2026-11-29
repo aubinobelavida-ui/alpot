@@ -91,6 +91,9 @@ export default function SectionRenderer({
   const [bookingSubmitting, setBookingSubmitting] = useState<boolean>(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
+  // Hero Multi-slide State
+  const [activeHeroSlide, setActiveHeroSlide] = useState<number>(0);
+
   // Exact 6 services from mockup with fallback
   const servicesList = (siteData?.services && siteData.services.length > 0) ? siteData.services : [
     { 
@@ -395,82 +398,155 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          02. HERO / GRANDE BANNIÈRE SPLIT 2 COLONNES
+          02. HERO / GRANDE BANNIÈRE SPLIT 2 COLONNES AVEC SLIDER MULTI-SLIDES
           ========================================================================= */}
-      {section.type === 'hero' && (
-        <section 
-          className="relative overflow-hidden bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]"
-          style={{
-            paddingTop: styles.paddingTop || '60px',
-            paddingBottom: styles.paddingBottom || '60px'
-          }}
-        >
-          {/* Navigation Arrows Flottantes */}
-          <button 
-            type="button" 
-            aria-label="Previous Slide"
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/80 text-white flex items-center justify-center transition-all backdrop-blur-sm"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button 
-            type="button" 
-            aria-label="Next Slide"
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/80 text-white flex items-center justify-center transition-all backdrop-blur-sm"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+      {section.type === 'hero' && (() => {
+        // Option d'activer ou non les deux slides (par défaut true)
+        const isCarouselEnabled = settings.enableCarousel !== false;
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              
-              {/* Colonne Gauche : Titre Playfair avec "beauté" en or italique */}
-              <div className="lg:col-span-6 space-y-6 text-left pl-6 sm:pl-8">
-                <div className="space-y-1">
-                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight text-stone-900 leading-[1.15]">
-                    {settings.titlePrefix || 'Révélez votre'}
-                  </h1>
-                  <h1 
-                    className="text-4xl sm:text-5xl lg:text-6xl font-serif italic font-bold tracking-tight leading-[1.15]"
-                    style={{ color: primaryColor }}
-                  >
-                    {settings.titleAccent || 'beauté'}
-                  </h1>
+        const heroSlides = [
+          {
+            id: 'slide-1',
+            titlePrefix: settings.titlePrefix || 'Révélez votre',
+            titleAccent: settings.titleAccent || 'beauté',
+            subtitle: settings.subtitle || 'Un salon de coiffure d’exception pour sublimer votre style.',
+            ctaPrimaryText: settings.ctaPrimaryText || 'Prendre rendez-vous',
+            ctaPrimaryLink: settings.ctaPrimaryLink || '/reservation',
+            imageUrl: settings.slide1ImageUrl || settings.heroImageUrl || settings.bgImageUrl || '/images/slides/slide-1.png'
+          },
+          ...(isCarouselEnabled ? [{
+            id: 'slide-2',
+            titlePrefix: settings.slide2TitlePrefix || 'L’Excellence du Soin',
+            titleAccent: settings.slide2TitleAccent || '& de l’Élégance',
+            subtitle: settings.slide2Subtitle || 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
+            ctaPrimaryText: settings.slide2CtaText || 'Découvrir nos rituels',
+            ctaPrimaryLink: settings.slide2CtaLink || '#prestations',
+            imageUrl: settings.slide2ImageUrl || '/images/slides/slide-2.png'
+          }] : [])
+        ];
+
+        const currentSlide = heroSlides[activeHeroSlide % heroSlides.length] || heroSlides[0];
+
+        return (
+          <section 
+            className="relative overflow-hidden bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]"
+            style={{
+              paddingTop: styles.paddingTop || '60px',
+              paddingBottom: styles.paddingBottom || '60px'
+            }}
+          >
+            {/* Flèches de navigation (affichées uniquement si le mode 2 slides est activé) */}
+            {heroSlides.length > 1 && (
+              <>
+                <button 
+                  type="button" 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveHeroSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1));
+                  }}
+                  aria-label="Slide Précédent"
+                  className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white flex items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button 
+                  type="button" 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveHeroSlide((prev) => (prev === heroSlides.length - 1 ? 0 : prev + 1));
+                  }}
+                  aria-label="Slide Suivant"
+                  className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white flex items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                
+                {/* Colonne Gauche : Titre Playfair avec accentuation dorée */}
+                <div className="lg:col-span-6 space-y-6 text-left pl-6 sm:pl-8">
+                  <div className="space-y-1">
+                    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight text-stone-900 leading-[1.15]">
+                      {currentSlide.titlePrefix}
+                    </h1>
+                    <h1 
+                      className="text-4xl sm:text-5xl lg:text-6xl font-serif italic font-bold tracking-tight leading-[1.15]"
+                      style={{ color: primaryColor }}
+                    >
+                      {currentSlide.titleAccent}
+                    </h1>
+                  </div>
+
+                  <p className="text-base sm:text-lg text-stone-600 max-w-lg font-normal leading-relaxed">
+                    {currentSlide.subtitle}
+                  </p>
+
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (currentSlide.ctaPrimaryLink?.startsWith('#')) {
+                          const target = document.getElementById(currentSlide.ctaPrimaryLink.replace('#', ''));
+                          if (target) target.scrollIntoView({ behavior: 'smooth' });
+                        } else {
+                          scrollToBooking();
+                        }
+                      }}
+                      className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm text-stone-900 shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5 cursor-pointer"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      <span>{currentSlide.ctaPrimaryText}</span>
+                      <ArrowRight className="w-4 h-4 text-stone-900" />
+                    </button>
+                  </div>
                 </div>
 
-                <p className="text-base sm:text-lg text-stone-600 max-w-lg font-normal leading-relaxed">
-                  {settings.subtitle || 'Un salon de coiffure d’exception pour sublimer votre style.'}
-                </p>
-
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => scrollToBooking()}
-                    className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm text-stone-900 shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    <span>{settings.ctaPrimaryText || 'Prendre rendez-vous'}</span>
-                    <ArrowRight className="w-4 h-4 text-stone-900" />
-                  </button>
+                {/* Colonne Droite : Visuel HD du Slide actif */}
+                <div className="lg:col-span-6 flex justify-center items-center pr-6 sm:pr-8">
+                  <div className="relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl border-4 border-white/80 bg-stone-100">
+                    <img
+                      key={currentSlide.imageUrl}
+                      src={currentSlide.imageUrl}
+                      alt={`${currentSlide.titlePrefix} ${currentSlide.titleAccent}`}
+                      className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-stone-900/25 via-transparent to-transparent pointer-events-none" />
+                  </div>
                 </div>
+
               </div>
 
-              {/* Colonne Droite : Portrait de la cliente aux boucles volumineuses */}
-              <div className="lg:col-span-6 flex justify-center items-center pr-6 sm:pr-8">
-                <div className="relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl border-4 border-white/80">
-                  <img
-                    src={settings.heroImageUrl || settings.bgImageUrl || 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=1200&q=80'}
-                    alt="Révélez votre beauté — HairStudio"
-                    className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-stone-900/30 via-transparent to-transparent pointer-events-none" />
+              {/* Indicateurs de pagination du slider Hero */}
+              {heroSlides.length > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-8">
+                  {heroSlides.map((_, sIdx) => {
+                    const isActive = (activeHeroSlide % heroSlides.length) === sIdx;
+                    return (
+                      <button
+                        key={sIdx}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveHeroSlide(sIdx);
+                        }}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          isActive ? 'w-8 bg-amber-600' : 'w-2.5 bg-stone-300 hover:bg-stone-400'
+                        }`}
+                        style={{ backgroundColor: isActive ? primaryColor : undefined }}
+                        aria-label={`Slide ${sIdx + 1}`}
+                      />
+                    );
+                  })}
                 </div>
-              </div>
+              )}
 
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {/* =========================================================================
           03. NOS PRESTATIONS — GRILLE 6 CARTES EN 1 SEULE LIGNE DESKTOP
