@@ -79,8 +79,8 @@ function VisualEditorContent() {
   const [activeNavTab, setActiveNavTab] = useState<ActiveNavTab>('layouts');
   const [layoutsSubTab, setLayoutsSubTab] = useState<'layouts' | 'pages'>('layouts');
 
-  // Right inspector tab: 'design' | 'content' | 'settings'
-  const [inspectorTab, setInspectorTab] = useState<'design' | 'content' | 'settings'>('design');
+  // Palette Inspector sub-tab: 'design' | 'content' | 'settings' | 'global'
+  const [inspectorTab, setInspectorTab] = useState<'design' | 'content' | 'settings' | 'global'>('design');
 
   // Salon module subtab: 'services' | 'team' | 'hours' | 'bookings'
   const [salonModuleTab, setSalonModuleTab] = useState<'services' | 'team' | 'hours' | 'bookings'>('services');
@@ -677,38 +677,40 @@ function VisualEditorContent() {
               </button>
             </nav>
 
-            {/* Sub-Sidebar Drawer Panel (Width 280px - Exactement comme la maquette) */}
-            <aside className="w-72 bg-white border-r border-slate-200 flex flex-col">
+            {/* Sub-Sidebar Drawer Panel (Width 350px) */}
+            <aside className="w-80 lg:w-[350px] bg-white border-r border-slate-200 flex flex-col shrink-0 z-10 shadow-sm">
               
-              {/* TOP TABS IN DRAWER : [Layouts] [Pages] */}
-              <div className="p-3 border-b border-slate-200 bg-slate-50/50 flex gap-2">
-                <button
-                  onClick={() => {
-                    setActiveNavTab('layouts');
-                    setLayoutsSubTab('layouts');
-                  }}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                    activeNavTab === 'layouts'
-                      ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  Layouts
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveNavTab('pages');
-                    setLayoutsSubTab('pages');
-                  }}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                    activeNavTab === 'pages'
-                      ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  Pages
-                </button>
-              </div>
+              {/* TOP TABS IN DRAWER FOR LAYOUTS & PAGES */}
+              {(activeNavTab === 'layouts' || activeNavTab === 'pages') && (
+                <div className="p-3 border-b border-slate-200 bg-slate-50/50 flex gap-2">
+                  <button
+                    onClick={() => {
+                      setActiveNavTab('layouts');
+                      setLayoutsSubTab('layouts');
+                    }}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                      activeNavTab === 'layouts'
+                        ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    Layouts
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveNavTab('pages');
+                      setLayoutsSubTab('pages');
+                    }}
+                    className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                      activeNavTab === 'pages'
+                        ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    Pages
+                  </button>
+                </div>
+              )}
 
               {/* DRAWER CONTENT A: CATEGORIZED BLOCKS / LAYOUTS (Identique à la maquette) */}
               {activeNavTab === 'layouts' && (
@@ -1023,118 +1025,645 @@ function VisualEditorContent() {
                 </div>
               )}
 
-              {/* DRAWER CONTENT C: IDENTITÉ VISUELLE & STYLE */}
+              {/* DRAWER CONTENT C: IDENTITÉ VISUELLE, DESIGN, CONTENU & BLOC */}
               {activeNavTab === 'theme' && (
-                <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-                  <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
-                    Identité Visuelle du Salon
-                  </span>
-
-                  {/* Brand Name */}
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Nom commercial</label>
-                    <input
-                      type="text"
-                      value={site?.name || ''}
-                      onChange={(e) => {
-                        const updated = { ...site, name: e.target.value };
-                        setSite(updated);
-                        saveSiteData();
-                      }}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  {/* Colors */}
-                  <div className="space-y-3">
-                    <label className="block font-bold text-slate-700">Couleurs du Thème</label>
-                    
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Couleur Principale (Or / Cuir)</span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={site?.globalTheme?.primaryColor || '#c5a880'}
-                            onChange={(e) => {
-                              const updatedTheme = { ...site?.globalTheme, primaryColor: e.target.value };
-                              setSite({ ...site, globalTheme: updatedTheme });
-                              saveSiteData(updatedTheme);
-                            }}
-                            className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
-                          />
-                          <span className="font-mono text-[11px] text-slate-700">
-                            {site?.globalTheme?.primaryColor || '#c5a880'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Arrière-plan Sombre</span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={site?.globalTheme?.secondaryColor || '#0f172a'}
-                            onChange={(e) => {
-                              const updatedTheme = { ...site?.globalTheme, secondaryColor: e.target.value };
-                              setSite({ ...site, globalTheme: updatedTheme });
-                              saveSiteData(updatedTheme);
-                            }}
-                            className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
-                          />
-                          <span className="font-mono text-[11px] text-slate-700">
-                            {site?.globalTheme?.secondaryColor || '#0f172a'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Typography Font Picker */}
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Police de Titre</label>
-                    <select
-                      value={site?.globalTheme?.fontFamily || 'Playfair Display'}
-                      onChange={(e) => {
-                        const updatedTheme = { ...site?.globalTheme, fontFamily: e.target.value };
-                        setSite({ ...site, globalTheme: updatedTheme });
-                        saveSiteData(updatedTheme);
-                      }}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
+                <div className="flex-1 flex flex-col overflow-hidden">
+                  
+                  {/* Top Sub-tabs matching user request: [Design] [Contenu] [Bloc] [Thème] */}
+                  <div className="p-2.5 border-b border-slate-200 bg-slate-50/80 flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setInspectorTab('design')}
+                      className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                        inspectorTab === 'design'
+                          ? 'bg-white text-blue-600 shadow-xs border border-slate-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
                     >
-                      <option value="Playfair Display">Playfair Display (Élégant & Salon)</option>
-                      <option value="Inter">Inter (Moderne & Sobre)</option>
-                      <option value="Outfit">Outfit (Contemporain)</option>
-                      <option value="Cormorant Garamond">Cormorant Garamond (Prestige)</option>
-                      <option value="Plus Jakarta Sans">Plus Jakarta Sans (Tech Clean)</option>
-                    </select>
+                      Design
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectorTab('content')}
+                      className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                        inspectorTab === 'content'
+                          ? 'bg-white text-blue-600 shadow-xs border border-slate-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      Contenu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectorTab('settings')}
+                      className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                        inspectorTab === 'settings'
+                          ? 'bg-white text-blue-600 shadow-xs border border-slate-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      Bloc
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectorTab('global')}
+                      className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                        inspectorTab === 'global'
+                          ? 'bg-white text-blue-600 shadow-xs border border-slate-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                      title="Identité globale du salon"
+                    >
+                      Thème
+                    </button>
                   </div>
 
-                  {/* Button Style / Border Radius */}
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Formes & Arrondis (Radius)</label>
-                    <div className="grid grid-cols-4 gap-2">
-                      {['0px', '8px', '12px', '9999px'].map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => {
-                            const updatedTheme = { ...site?.globalTheme, borderRadius: r };
-                            setSite({ ...site, globalTheme: updatedTheme });
-                            saveSiteData(updatedTheme);
-                          }}
-                          className={`py-2 text-[11px] font-bold border rounded-xl transition-all ${
-                            (site?.globalTheme?.borderRadius || '12px') === r
-                              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
-                          }`}
-                        >
-                          {r === '9999px' ? 'Pilule' : r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  {/* Sub-tab Content Area */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+                    
+                    {/* SUB-TAB 1: DESIGN (Align, Spacing, Typography, Colors) */}
+                    {inspectorTab === 'design' && (
+                      <div className="space-y-5">
+                        {selectedSection ? (
+                          <>
+                            {/* Selected Section Indicator */}
+                            <div className="p-2.5 bg-blue-50/80 border border-blue-200/80 rounded-2xl flex items-center justify-between">
+                              <div className="truncate pr-2">
+                                <span className="text-[10px] uppercase font-extrabold text-blue-600 tracking-wider block">
+                                  Section Sélectionnée
+                                </span>
+                                <span className="font-bold text-slate-900 text-xs truncate block">
+                                  {selectedSection.name || selectedSection.type}
+                                </span>
+                              </div>
+                              <span className="text-[9px] font-mono bg-blue-600 text-white px-2 py-0.5 rounded-full shrink-0 font-bold">
+                                {selectedSection.type}
+                              </span>
+                            </div>
 
+                            {/* Align Icons */}
+                            <div className="space-y-1.5">
+                              <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                                Alignement du contenu
+                              </span>
+                              <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200">
+                                <button
+                                  type="button"
+                                  onClick={() => updateSelectedSetting('alignment', 'left')}
+                                  className={`flex-1 p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                                    selectedSection.settings?.alignment === 'left' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
+                                  }`}
+                                  title="Aligner à gauche"
+                                >
+                                  <AlignLeft className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateSelectedSetting('alignment', 'center')}
+                                  className={`flex-1 p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                                    (selectedSection.settings?.alignment || 'center') === 'center' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
+                                  }`}
+                                  title="Centrer"
+                                >
+                                  <AlignCenter className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateSelectedSetting('alignment', 'right')}
+                                  className={`flex-1 p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                                    selectedSection.settings?.alignment === 'right' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
+                                  }`}
+                                  title="Aligner à droite"
+                                >
+                                  <AlignRight className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateSelectedSetting('alignment', 'justify')}
+                                  className={`flex-1 p-1.5 rounded-lg flex items-center justify-center transition-all ${
+                                    selectedSection.settings?.alignment === 'justify' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
+                                  }`}
+                                  title="Justifier"
+                                >
+                                  <AlignJustify className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Spacing / Padding */}
+                            <div className="space-y-2">
+                              <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                                Espacement & Marges (Padding)
+                              </span>
+                              <div>
+                                <div className="flex justify-between text-slate-500 mb-1">
+                                  <span>Hauteur / padding vertical</span>
+                                  <span className="font-mono font-bold text-slate-800">{selectedSection.styles?.paddingTop || '80px'}</span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min="20"
+                                  max="140"
+                                  step="10"
+                                  value={parseInt(selectedSection.styles?.paddingTop || '80')}
+                                  onChange={(e) => {
+                                    const v = `${e.target.value}px`;
+                                    updateSelectedStyle('paddingTop', v);
+                                    updateSelectedStyle('paddingBottom', v);
+                                  }}
+                                  className="w-full cursor-pointer accent-blue-600"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Typography */}
+                            <div className="space-y-2">
+                              <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                                Typographie du bloc
+                              </span>
+                              <div>
+                                <select
+                                  value={selectedSection.styles?.fontFamily || 'Inherit'}
+                                  onChange={(e) => updateSelectedStyle('fontFamily', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold outline-none"
+                                >
+                                  <option value="Inherit">Police par défaut ({site?.globalTheme?.fontFamily || 'Playfair Display'})</option>
+                                  <option value="Inter">Inter (Sans-Serif)</option>
+                                  <option value="Playfair Display">Playfair Display (Serif Luxe)</option>
+                                  <option value="Outfit">Outfit (Moderne)</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            {/* Background Color & Image Overlay */}
+                            <div className="space-y-2.5">
+                              <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                                Couleur du Fond
+                              </span>
+
+                              <div className="flex items-center justify-between">
+                                <span className="text-slate-600 font-medium">Couleur d'arrière-plan</span>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    value={selectedSection.styles?.bgColor || '#ffffff'}
+                                    onChange={(e) => updateSelectedStyle('bgColor', e.target.value)}
+                                    className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                  />
+                                  <span className="font-mono text-[11px] text-slate-600">
+                                    {selectedSection.styles?.bgColor || '#ffffff'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {selectedSection.settings?.overlayOpacity !== undefined && (
+                                <div>
+                                  <div className="flex justify-between text-slate-500 mb-1">
+                                    <span>Filtre d'assombrissement</span>
+                                    <span className="font-mono">{selectedSection.settings.overlayOpacity} %</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min="0"
+                                    max="90"
+                                    value={selectedSection.settings.overlayOpacity || 50}
+                                    onChange={(e) => updateSelectedSetting('overlayOpacity', parseInt(e.target.value))}
+                                    className="w-full cursor-pointer accent-blue-600"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 space-y-1">
+                            <span className="font-bold block">💡 Aucun bloc sélectionné</span>
+                            <p className="text-[11px] text-amber-700 leading-relaxed">
+                              Cliquez sur n'importe quel bloc dans la prévisualisation centrale pour personnaliser son design, son espacement et ses couleurs.
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Quick Theme Colors Shortcut */}
+                        <div className="pt-4 border-t border-slate-200 space-y-3">
+                          <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                            Couleurs Générales du Thème
+                          </span>
+                          
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-600">Couleur Principale (Or / Cuir)</span>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={site?.globalTheme?.primaryColor || '#c5a880'}
+                                  onChange={(e) => {
+                                    const updatedTheme = { ...site?.globalTheme, primaryColor: e.target.value };
+                                    setSite({ ...site, globalTheme: updatedTheme });
+                                    saveSiteData(updatedTheme);
+                                  }}
+                                  className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                />
+                                <span className="font-mono text-[11px] text-slate-700">
+                                  {site?.globalTheme?.primaryColor || '#c5a880'}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-600">Arrière-plan Sombre</span>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={site?.globalTheme?.secondaryColor || '#0f172a'}
+                                  onChange={(e) => {
+                                    const updatedTheme = { ...site?.globalTheme, secondaryColor: e.target.value };
+                                    setSite({ ...site, globalTheme: updatedTheme });
+                                    saveSiteData(updatedTheme);
+                                  }}
+                                  className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                />
+                                <span className="font-mono text-[11px] text-slate-700">
+                                  {site?.globalTheme?.secondaryColor || '#0f172a'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    )}
+
+                    {/* SUB-TAB 2: CONTENU (Titres, Sous-titres, Images, Boutons CTA) */}
+                    {inspectorTab === 'content' && (
+                      <div className="space-y-4">
+                        {selectedSection ? (
+                          <>
+                            <div className="p-2.5 bg-blue-50/80 border border-blue-200/80 rounded-2xl flex items-center justify-between">
+                              <div className="truncate pr-2">
+                                <span className="text-[10px] uppercase font-extrabold text-blue-600 tracking-wider block">
+                                  Contenu du Bloc
+                                </span>
+                                <span className="font-bold text-slate-900 text-xs truncate block">
+                                  {selectedSection.name || selectedSection.type}
+                                </span>
+                              </div>
+                            </div>
+
+                            {selectedSection.settings?.title !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Titre Principal</label>
+                                <textarea
+                                  rows={2}
+                                  value={selectedSection.settings.title || ''}
+                                  onChange={(e) => updateSelectedSetting('title', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+
+                            {selectedSection.settings?.heading !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Titre de la Section</label>
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings.heading || ''}
+                                  onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+
+                            {selectedSection.settings?.tagline !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Sur-titre (Tagline)</label>
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings.tagline || ''}
+                                  onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono uppercase outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+
+                            {selectedSection.settings?.subtitle !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Sous-titre / Accroche</label>
+                                <textarea
+                                  rows={3}
+                                  value={selectedSection.settings.subtitle || ''}
+                                  onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+
+                            {selectedSection.settings?.description !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Description Détaillée</label>
+                                <textarea
+                                  rows={3}
+                                  value={selectedSection.settings.description || ''}
+                                  onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+
+                            {/* CTA Buttons */}
+                            {selectedSection.settings?.ctaPrimaryText !== undefined && (
+                              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                                <span className="font-bold text-slate-800 block text-xs">Bouton Principal</span>
+                                <input
+                                  type="text"
+                                  placeholder="Texte du bouton"
+                                  value={selectedSection.settings.ctaPrimaryText || ''}
+                                  onChange={(e) => updateSelectedSetting('ctaPrimaryText', e.target.value)}
+                                  className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  placeholder="Lien (ex: #reservation)"
+                                  value={selectedSection.settings.ctaPrimaryLink || ''}
+                                  onChange={(e) => updateSelectedSetting('ctaPrimaryLink', e.target.value)}
+                                  className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono outline-none"
+                                />
+                              </div>
+                            )}
+
+                            {/* Background Image URL */}
+                            {selectedSection.settings?.bgImageUrl !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Image d'Arrière-Plan (URL)</label>
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings.bgImageUrl || ''}
+                                  onChange={(e) => updateSelectedSetting('bgImageUrl', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+
+                            {selectedSection.settings?.imageUrl !== undefined && (
+                              <div>
+                                <label className="block font-bold text-slate-700 mb-1">Image d'Illustration (URL)</label>
+                                <input
+                                  type="text"
+                                  value={selectedSection.settings.imageUrl || ''}
+                                  onChange={(e) => updateSelectedSetting('imageUrl', e.target.value)}
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
+                                />
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 space-y-2">
+                            <span className="font-bold block">💡 Aucun bloc sélectionné</span>
+                            <p className="text-[11px] text-amber-700 leading-relaxed">
+                              Sélectionnez un bloc dans le canvas pour en modifier les textes, titres, descriptions et images.
+                            </p>
+                            <div className="pt-2">
+                              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">
+                                Choisir un bloc rapide :
+                              </span>
+                              <div className="space-y-1">
+                                {sections.map((s) => (
+                                  <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => setSelectedSectionId(s.id)}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 truncate"
+                                  >
+                                    {s.name || s.type}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* SUB-TAB 3: PARAMÈTRES DU BLOC */}
+                    {inspectorTab === 'settings' && (
+                      <div className="space-y-4">
+                        {selectedSection ? (
+                          <>
+                            <div className="p-2.5 bg-blue-50/80 border border-blue-200/80 rounded-2xl flex items-center justify-between">
+                              <div className="truncate pr-2">
+                                <span className="text-[10px] uppercase font-extrabold text-blue-600 tracking-wider block">
+                                  Gestion du Bloc
+                                </span>
+                                <span className="font-bold text-slate-900 text-xs truncate block">
+                                  {selectedSection.name || selectedSection.type}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">Nom dans la structure</label>
+                              <input
+                                type="text"
+                                value={selectedSection.name || ''}
+                                onChange={(e) => {
+                                  const updated = sections.map(s => s.id === selectedSectionId ? { ...s, name: e.target.value } : s);
+                                  updateSectionsState(updated);
+                                }}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                              />
+                            </div>
+
+                            <div className="pt-2 flex items-center justify-between">
+                              <span className="font-bold text-slate-700">Visibilité sur le site</span>
+                              <button
+                                type="button"
+                                onClick={() => toggleHideSection(selectedSection.id)}
+                                className={`px-3 py-1.5 rounded-xl font-bold text-xs ${
+                                  selectedSection.is_hidden ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
+                                }`}
+                              >
+                                {selectedSection.is_hidden ? 'Masqué' : 'Visible'}
+                              </button>
+                            </div>
+
+                            <div className="pt-4 border-t border-slate-200 space-y-2">
+                              <button
+                                type="button"
+                                onClick={() => duplicateSection(selectedSection.id)}
+                                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800 text-xs transition-colors flex items-center justify-center gap-1.5"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Dupliquer ce bloc</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => deleteSection(selectedSection.id)}
+                                className="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 font-bold text-red-600 text-xs transition-colors flex items-center justify-center gap-1.5"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Supprimer ce bloc</span>
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="space-y-3">
+                            <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                              Blocs de la page actuelle
+                            </span>
+                            <div className="space-y-1.5">
+                              {sections.map((sec, idx) => (
+                                <div
+                                  key={sec.id}
+                                  onClick={() => setSelectedSectionId(sec.id)}
+                                  className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                                    sec.id === selectedSectionId ? 'bg-blue-50 border-blue-400' : 'bg-white hover:bg-slate-50 border-slate-200'
+                                  }`}
+                                >
+                                  <span className="font-semibold text-slate-800 truncate">{sec.name || sec.type}</span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); moveSection(idx, 'up'); }}
+                                      disabled={idx === 0}
+                                      className="p-1 hover:text-blue-600 disabled:opacity-20"
+                                      title="Monter"
+                                    >
+                                      <ChevronUp className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); moveSection(idx, 'down'); }}
+                                      disabled={idx === sections.length - 1}
+                                      className="p-1 hover:text-blue-600 disabled:opacity-20"
+                                      title="Descendre"
+                                    >
+                                      <ChevronDown className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* SUB-TAB 4: THÈME GLOBAL */}
+                    {inspectorTab === 'global' && (
+                      <div className="space-y-5">
+                        <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
+                          Identité Visuelle du Salon
+                        </span>
+
+                        {/* Brand Name */}
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Nom commercial</label>
+                          <input
+                            type="text"
+                            value={site?.name || ''}
+                            onChange={(e) => {
+                              const updated = { ...site, name: e.target.value };
+                              setSite(updated);
+                              saveSiteData();
+                            }}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
+                          />
+                        </div>
+
+                        {/* Colors */}
+                        <div className="space-y-3">
+                          <label className="block font-bold text-slate-700">Couleurs du Thème</label>
+                          
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-500">Couleur Principale (Or / Cuir)</span>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={site?.globalTheme?.primaryColor || '#c5a880'}
+                                  onChange={(e) => {
+                                    const updatedTheme = { ...site?.globalTheme, primaryColor: e.target.value };
+                                    setSite({ ...site, globalTheme: updatedTheme });
+                                    saveSiteData(updatedTheme);
+                                  }}
+                                  className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                />
+                                <span className="font-mono text-[11px] text-slate-700">
+                                  {site?.globalTheme?.primaryColor || '#c5a880'}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-500">Arrière-plan Sombre</span>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={site?.globalTheme?.secondaryColor || '#0f172a'}
+                                  onChange={(e) => {
+                                    const updatedTheme = { ...site?.globalTheme, secondaryColor: e.target.value };
+                                    setSite({ ...site, globalTheme: updatedTheme });
+                                    saveSiteData(updatedTheme);
+                                  }}
+                                  className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                />
+                                <span className="font-mono text-[11px] text-slate-700">
+                                  {site?.globalTheme?.secondaryColor || '#0f172a'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Typography Font Picker */}
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Police de Titre</label>
+                          <select
+                            value={site?.globalTheme?.fontFamily || 'Playfair Display'}
+                            onChange={(e) => {
+                              const updatedTheme = { ...site?.globalTheme, fontFamily: e.target.value };
+                              setSite({ ...site, globalTheme: updatedTheme });
+                              saveSiteData(updatedTheme);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
+                          >
+                            <option value="Playfair Display">Playfair Display (Élégant & Salon)</option>
+                            <option value="Inter">Inter (Moderne & Sobre)</option>
+                            <option value="Outfit">Outfit (Contemporain)</option>
+                            <option value="Cormorant Garamond">Cormorant Garamond (Prestige)</option>
+                            <option value="Plus Jakarta Sans">Plus Jakarta Sans (Tech Clean)</option>
+                          </select>
+                        </div>
+
+                        {/* Button Style / Border Radius */}
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Formes & Arrondis (Radius)</label>
+                          <div className="grid grid-cols-4 gap-2">
+                            {['0px', '8px', '12px', '9999px'].map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                onClick={() => {
+                                  const updatedTheme = { ...site?.globalTheme, borderRadius: r };
+                                  setSite({ ...site, globalTheme: updatedTheme });
+                                  saveSiteData(updatedTheme);
+                                }}
+                                className={`py-2 text-[11px] font-bold border rounded-xl transition-all ${
+                                  (site?.globalTheme?.borderRadius || '12px') === r
+                                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
+                                }`}
+                              >
+                                {r === '9999px' ? 'Pilule' : r}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                      </div>
+                    )}
+
+                  </div>
                 </div>
               )}
 
@@ -1357,16 +1886,17 @@ function VisualEditorContent() {
         )}
 
         {/* ========================================================================= */}
-        {/* ZONE CENTRE : CANVAS DE PRÉVISUALISATION DIRECTE AVEC SÉLECTION VISUELLE    */}
         {/* ========================================================================= */}
-        <main className="flex-1 bg-slate-200/90 overflow-y-auto p-4 sm:p-8 flex justify-center items-start">
+        {/* ZONE CENTRE : CANVAS DE PRÉVISUALISATION DIRECTE ÉTENDU & ADAPTÉ          */}
+        {/* ========================================================================= */}
+        <main className="flex-1 bg-slate-100 overflow-y-auto p-3 sm:p-5 lg:p-6 flex justify-center items-start">
           <div 
-            className={`bg-white transition-all duration-300 shadow-2xl rounded-3xl overflow-hidden min-h-[92vh] ${
+            className={`bg-white transition-all duration-300 shadow-xl overflow-hidden min-h-[92vh] border border-slate-200/80 ${
               viewportMode === 'mobile' 
                 ? 'w-[375px] my-4 ring-12 ring-slate-900 rounded-[44px]' 
                 : viewportMode === 'tablet' 
                 ? 'w-[768px] my-4 ring-12 ring-slate-800 rounded-[28px]' 
-                : 'w-full max-w-6xl'
+                : 'w-full max-w-[1440px] my-1 rounded-2xl sm:rounded-3xl'
             }`}
           >
             {sections.map((section) => {
@@ -1374,7 +1904,7 @@ function VisualEditorContent() {
               return (
                 <div key={section.id} className="relative group">
                   
-                  {/* Selection Bounding Box with handles & Floating Toolbar (Exactement comme dans la maquette) */}
+                  {/* Selection Bounding Box with handles & Floating Toolbar */}
                   {isSelected && !isPreviewOnly && (
                     <div className="absolute inset-0 pointer-events-none border-2 border-amber-500 ring-2 ring-amber-400/30 z-30">
                       
@@ -1405,9 +1935,12 @@ function VisualEditorContent() {
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => setInspectorTab('design')}
+                          onClick={() => {
+                            setActiveNavTab('theme');
+                            setInspectorTab('design');
+                          }}
                           className="p-1 hover:bg-white/10 rounded text-amber-400"
-                          title="Modifier les propriétés"
+                          title="Modifier les propriétés (Ouvre le volet Design à gauche)"
                         >
                           <Sliders className="w-3.5 h-3.5" />
                         </button>
@@ -1442,364 +1975,6 @@ function VisualEditorContent() {
             })}
           </div>
         </main>
-
-        {/* ========================================================================= */}
-        {/* ZONE DROITE : INSPECTEUR DE PROPRIÉTÉS (Design, Contenu, Paramètres)      */}
-        {/* ========================================================================= */}
-        {!isPreviewOnly && (
-          <aside className="w-80 bg-white border-l border-slate-200 flex flex-col z-20 shadow-sm">
-            
-            {/* Top Tabs in Inspector matching screenshot: [Design] [Interact/Contenu] [Layers] */}
-            <div className="p-3 border-b border-slate-200 bg-slate-50/50 flex gap-1">
-              <button
-                onClick={() => setInspectorTab('design')}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                  inspectorTab === 'design'
-                    ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Design
-              </button>
-              <button
-                onClick={() => setInspectorTab('content')}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                  inspectorTab === 'content'
-                    ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Contenu
-              </button>
-              <button
-                onClick={() => setInspectorTab('settings')}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                  inspectorTab === 'settings'
-                    ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Bloc
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-              {selectedSection ? (
-                <>
-                  {/* TAB 1: DESIGN (Align, Size, Spacing, Typography, Colors - Comme dans la maquette) */}
-                  {inspectorTab === 'design' && (
-                    <div className="space-y-5">
-                      
-                      {/* Align Icons Row (Align Left, Center, Right, Justify) */}
-                      <div className="space-y-1.5">
-                        <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
-                          Align
-                        </span>
-                        <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200">
-                          <button
-                            type="button"
-                            onClick={() => updateSelectedSetting('alignment', 'left')}
-                            className={`flex-1 p-1.5 rounded-lg flex items-center justify-center ${
-                              selectedSection.settings?.alignment === 'left' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
-                            }`}
-                            title="Aligner à gauche"
-                          >
-                            <AlignLeft className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateSelectedSetting('alignment', 'center')}
-                            className={`flex-1 p-1.5 rounded-lg flex items-center justify-center ${
-                              (selectedSection.settings?.alignment || 'center') === 'center' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
-                            }`}
-                            title="Centrer"
-                          >
-                            <AlignCenter className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateSelectedSetting('alignment', 'right')}
-                            className={`flex-1 p-1.5 rounded-lg flex items-center justify-center ${
-                              selectedSection.settings?.alignment === 'right' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
-                            }`}
-                            title="Aligner à droite"
-                          >
-                            <AlignRight className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateSelectedSetting('alignment', 'justify')}
-                            className={`flex-1 p-1.5 rounded-lg flex items-center justify-center ${
-                              selectedSection.settings?.alignment === 'justify' ? 'bg-white text-blue-600 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-900'
-                            }`}
-                            title="Justifier"
-                          >
-                            <AlignJustify className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Spacing / Padding (Top & Bottom) */}
-                      <div className="space-y-2">
-                        <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
-                          Spacing & Paddings
-                        </span>
-                        <div>
-                          <div className="flex justify-between text-slate-500 mb-1">
-                            <span>Espacement vertical</span>
-                            <span className="font-mono">{selectedSection.styles?.paddingTop || '80px'}</span>
-                          </div>
-                          <input
-                            type="range"
-                            min="20"
-                            max="140"
-                            step="10"
-                            value={parseInt(selectedSection.styles?.paddingTop || '80')}
-                            onChange={(e) => {
-                              const v = `${e.target.value}px`;
-                              updateSelectedStyle('paddingTop', v);
-                              updateSelectedStyle('paddingBottom', v);
-                            }}
-                            className="w-full cursor-pointer accent-blue-600"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Typography Settings */}
-                      <div className="space-y-2.5">
-                        <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
-                          Typography
-                        </span>
-                        <div>
-                          <label className="block text-slate-500 mb-1">Police du texte</label>
-                          <select
-                            value={selectedSection.styles?.fontFamily || 'Inherit'}
-                            onChange={(e) => updateSelectedStyle('fontFamily', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold outline-none"
-                          >
-                            <option value="Inherit">Police Globale ({site?.globalTheme?.fontFamily || 'Playfair Display'})</option>
-                            <option value="Inter">Inter (Sans-Serif)</option>
-                            <option value="Playfair Display">Playfair Display (Serif Luxe)</option>
-                            <option value="Outfit">Outfit (Moderne)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Background Color & Image Overlay */}
-                      <div className="space-y-2.5">
-                        <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400 block">
-                          Couleurs & Fond
-                        </span>
-
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-600 font-medium">Couleur d'arrière-plan</span>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="color"
-                              value={selectedSection.styles?.bgColor || '#ffffff'}
-                              onChange={(e) => updateSelectedStyle('bgColor', e.target.value)}
-                              className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
-                            />
-                            <span className="font-mono text-[11px] text-slate-600">
-                              {selectedSection.styles?.bgColor || '#ffffff'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {selectedSection.settings?.overlayOpacity !== undefined && (
-                          <div>
-                            <div className="flex justify-between text-slate-500 mb-1">
-                              <span>Opacité du filtre noir</span>
-                              <span className="font-mono">{selectedSection.settings.overlayOpacity} %</span>
-                            </div>
-                            <input
-                              type="range"
-                              min="0"
-                              max="90"
-                              value={selectedSection.settings.overlayOpacity || 50}
-                              onChange={(e) => updateSelectedSetting('overlayOpacity', parseInt(e.target.value))}
-                              className="w-full cursor-pointer accent-blue-600"
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                    </div>
-                  )}
-
-                  {/* TAB 2: CONTENU (Titres, Sous-titres, Images, Boutons CTA) */}
-                  {inspectorTab === 'content' && (
-                    <div className="space-y-4">
-                      
-                      {selectedSection.settings?.title !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Titre Principal</label>
-                          <textarea
-                            rows={2}
-                            value={selectedSection.settings.title || ''}
-                            onChange={(e) => updateSelectedSetting('title', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                      {selectedSection.settings?.heading !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Titre de la Section</label>
-                          <input
-                            type="text"
-                            value={selectedSection.settings.heading || ''}
-                            onChange={(e) => updateSelectedSetting('heading', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                      {selectedSection.settings?.tagline !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Sur-titre (Tagline)</label>
-                          <input
-                            type="text"
-                            value={selectedSection.settings.tagline || ''}
-                            onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono uppercase outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                      {selectedSection.settings?.subtitle !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Sous-titre / Accroche</label>
-                          <textarea
-                            rows={3}
-                            value={selectedSection.settings.subtitle || ''}
-                            onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                      {selectedSection.settings?.description !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Description Détaillée</label>
-                          <textarea
-                            rows={3}
-                            value={selectedSection.settings.description || ''}
-                            onChange={(e) => updateSelectedSetting('description', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                      {/* CTA Buttons */}
-                      {selectedSection.settings?.ctaPrimaryText !== undefined && (
-                        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                          <span className="font-bold text-slate-800 block text-xs">Bouton Principal</span>
-                          <input
-                            type="text"
-                            placeholder="Texte du bouton"
-                            value={selectedSection.settings.ctaPrimaryText || ''}
-                            onChange={(e) => updateSelectedSetting('ctaPrimaryText', e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs outline-none"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Lien (ex: /reservation)"
-                            value={selectedSection.settings.ctaPrimaryLink || ''}
-                            onChange={(e) => updateSelectedSetting('ctaPrimaryLink', e.target.value)}
-                            className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono outline-none"
-                          />
-                        </div>
-                      )}
-
-                      {/* Background Image URL */}
-                      {selectedSection.settings?.bgImageUrl !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Image d'Arrière-Plan (URL)</label>
-                          <input
-                            type="text"
-                            value={selectedSection.settings.bgImageUrl || ''}
-                            onChange={(e) => updateSelectedSetting('bgImageUrl', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                      {selectedSection.settings?.imageUrl !== undefined && (
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1">Image d'Illustration (URL)</label>
-                          <input
-                            type="text"
-                            value={selectedSection.settings.imageUrl || ''}
-                            onChange={(e) => updateSelectedSetting('imageUrl', e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
-                          />
-                        </div>
-                      )}
-
-                    </div>
-                  )}
-
-                  {/* TAB 3: PARAMÈTRES DU BLOC */}
-                  {inspectorTab === 'settings' && (
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Nom dans la structure</label>
-                        <input
-                          type="text"
-                          value={selectedSection.name || ''}
-                          onChange={(e) => {
-                            const updated = sections.map(s => s.id === selectedSectionId ? { ...s, name: e.target.value } : s);
-                            updateSectionsState(updated);
-                          }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
-                        />
-                      </div>
-
-                      <div className="pt-2 flex items-center justify-between">
-                        <span className="font-bold text-slate-700">Masquer temporairement</span>
-                        <button
-                          type="button"
-                          onClick={() => toggleHideSection(selectedSection.id)}
-                          className={`px-3 py-1.5 rounded-xl font-bold text-xs ${
-                            selectedSection.is_hidden ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {selectedSection.is_hidden ? 'Masqué' : 'Visible'}
-                        </button>
-                      </div>
-
-                      <div className="pt-4 border-t border-slate-200 space-y-2">
-                        <button
-                          onClick={() => duplicateSection(selectedSection.id)}
-                          className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800 text-xs transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Dupliquer ce bloc</span>
-                        </button>
-
-                        <button
-                          onClick={() => deleteSection(selectedSection.id)}
-                          className="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 font-bold text-red-600 text-xs transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Supprimer ce bloc</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                </>
-              ) : (
-                <div className="text-center py-16 text-slate-400 space-y-2">
-                  <Sliders className="w-8 h-8 mx-auto text-slate-300" />
-                  <p>Cliquez sur un bloc dans le canvas pour afficher et modifier ses paramètres.</p>
-                </div>
-              )}
-            </div>
-
-          </aside>
-        )}
 
       </div>
 
