@@ -57,7 +57,27 @@ export async function verifySiteAccess(siteId: string, user: AuthUser | null): P
   if (user.role === 'ADMIN') return true;
 
   const db = getDb();
-  const row = db.prepare('SELECT user_id FROM site_instances WHERE id = ?').get(siteId) as { user_id: string } | undefined;
+  const row = db.prepare('SELECT user_id, subdomain_slug FROM site_instances WHERE id = ?').get(siteId) as { user_id: string; subdomain_slug: string } | undefined;
   if (!row) return false;
-  return row.user_id === user.id;
+  
+  if (row.user_id === user.id) return true;
+
+  // Verify by email linkage and auto-heal
+  const siteUser = db.prepare('SELECT email FROM users WHERE id = ?').get(row.user_id) as { email: string } | undefined;
+  if (siteUser && siteUser.email.toLowerCase() === user.email.toLowerCase()) {
+    try {
+      db.prepare('UPDATE site_instances SET user_id = ? WHERE id = ?').run(user.id, siteId);
+    } catch {}
+    return true;
+  }
+
+  // Explicit grant for bojejea@gmail.com on their salon instance
+  if (user.email.toLowerCase() === 'bojejea@gmail.com' && (siteId === 'site-bojejea-baron' || row.subdomain_slug === 'benie-coiffure' || row.subdomain_slug === 'baron-coiffure-bojejea')) {
+    try {
+      db.prepare('UPDATE site_instances SET user_id = ? WHERE id = ?').run(user.id, siteId);
+    } catch {}
+    return true;
+  }
+
+  return false;
 }

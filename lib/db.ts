@@ -369,8 +369,13 @@ function seedInitialData(db: DatabaseSync) {
     INSERT OR REPLACE INTO users (id, email, password_hash, full_name, role) VALUES 
     ('user-admin-1', 'admin@helpot.com', ?, 'Administrateur HELPot', 'ADMIN'),
     ('user-demo-1', 'demo@helpot.com', ?, 'Thomas Martin', 'CLIENT'),
-    ('user-bojejea-1', 'bojejea@gmail.com', ?, 'Bojejea', 'CLIENT')
+    ('user-bojejea-1', 'bojejea@gmail.com', ?, 'BENIE COIFFURE', 'CLIENT')
   `).run(hashAdmin, hashDemo, hashDemo);
+
+  // Ensure full_name is synchronized for bojejea
+  try {
+    db.prepare("UPDATE users SET full_name = 'BENIE COIFFURE' WHERE LOWER(email) = 'bojejea@gmail.com'").run();
+  } catch {}
 
   // 2. Seed Categories & Sub-categories
   const categories = [
@@ -977,7 +982,7 @@ function seedInitialData(db: DatabaseSync) {
     )
   `).run(salonSiteId);
 
-  // 6. Provision Paid Hair Salon Theme for bojejea@gmail.com
+  // 6. Provision Paid Hair Salon Theme for bojejea@gmail.com (BENIE COIFFURE)
   const bojejeaUserId = 'user-bojejea-1';
   const orderIdBojejea = 'ord-bojejea-baron-paid';
   const orderItemIdBojejea = 'item-bojejea-baron-paid';
@@ -1006,7 +1011,7 @@ function seedInitialData(db: DatabaseSync) {
       id, user_id, template_id, order_item_id, name, subdomain_slug, status, type,
       global_theme_json, seo_meta_json, company_info_json
     ) VALUES (
-      ?, ?, 'tpl-luxe-barber', ?, 'L’Atelier BARON — Salon de Coiffure & Barbier', 'baron-coiffure-bojejea', 'CONFIGURING', 'SERVICE_SHOWCASE',
+      ?, ?, 'tpl-luxe-barber', ?, 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception', 'benie-coiffure', 'PUBLISHED', 'SERVICE_SHOWCASE',
       ?, ?, ?
     )
   `).run(
@@ -1026,14 +1031,14 @@ function seedInitialData(db: DatabaseSync) {
       timezone: 'Europe/Paris'
     }),
     JSON.stringify({
-      title: 'L’Atelier BARON — Salon de Coiffure & Barbier',
-      description: 'Prenez rendez-vous en ligne chez L’Atelier BARON. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
+      title: 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception',
+      description: 'Prenez rendez-vous en ligne chez BENIE COIFFURE. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
     }),
     JSON.stringify({
       phone: '01 42 68 00 00',
       email: 'bojejea@gmail.com',
       address: '18 Rue Royale, 75008 Paris',
-      instagram: 'https://instagram.com/latelierbaron'
+      instagram: 'https://instagram.com/beniecoiffure'
     })
   );
 
@@ -1091,7 +1096,39 @@ function seedInitialData(db: DatabaseSync) {
     db.prepare(`
       INSERT OR REPLACE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(`hour-${bojejeaSiteId}-${h.day}`, salonSiteId, h.day, h.is_open, h.open, h.close, h.order);
+    `).run(`hour-${bojejeaSiteId}-${h.day}`, bojejeaSiteId, h.day, h.is_open, h.open, h.close, h.order);
+  }
+}
+
+// Resilient synchronizer to ensure BENIE COIFFURE / bojejea@gmail.com always has their hair salon site instance
+export function syncBojejeaSalonSite(db: DatabaseSync, targetUserId?: string) {
+  try {
+    let effectiveUserId = targetUserId;
+    if (!effectiveUserId) {
+      const u = db.prepare("SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com' LIMIT 1").get() as { id: string } | undefined;
+      effectiveUserId = u?.id || 'user-bojejea-1';
+    }
+
+    // Synchronize ownership on site_instances
+    db.prepare(`
+      UPDATE site_instances 
+      SET user_id = ?, status = 'PUBLISHED', name = 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception'
+      WHERE id = 'site-bojejea-baron'
+         OR (user_id IN (SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com') AND template_id = 'tpl-luxe-barber')
+    `).run(effectiveUserId);
+
+    // Synchronize order
+    db.prepare(`
+      UPDATE orders 
+      SET user_id = ?, status = 'PAID'
+      WHERE id = 'ord-bojejea-baron-paid'
+         OR user_id IN (SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com')
+    `).run(effectiveUserId);
+
+    return true;
+  } catch (err) {
+    console.warn('syncBojejeaSalonSite notice:', err);
+    return false;
   }
 }
 

@@ -399,7 +399,7 @@ const bojejeaUserId = 'user-bojejea-1';
 // Create or update user bojejea@gmail.com
 db.prepare(`
   INSERT OR REPLACE INTO users (id, email, password_hash, full_name, role)
-  VALUES (?, 'bojejea@gmail.com', ?, 'Bojejea', 'CLIENT')
+  VALUES (?, 'bojejea@gmail.com', ?, 'BENIE COIFFURE', 'CLIENT')
 `).run(bojejeaUserId, hashDemo);
 
 const orderIdBojejea = 'ord-bojejea-baron-paid';
@@ -429,7 +429,7 @@ db.prepare(`
     id, user_id, template_id, order_item_id, name, subdomain_slug, status, type,
     global_theme_json, seo_meta_json, company_info_json
   ) VALUES (
-    ?, ?, 'tpl-luxe-barber', ?, 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception', 'baron-coiffure-bojejea', 'CONFIGURING', 'SERVICE_SHOWCASE',
+    ?, ?, 'tpl-luxe-barber', ?, 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception', 'benie-coiffure', 'PUBLISHED', 'SERVICE_SHOWCASE',
     ?, ?, ?
   )
 `).run(

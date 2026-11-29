@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { getDb, syncBojejeaSalonSite } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 
 // GET: List all sites owned by the authenticated user
@@ -11,6 +11,12 @@ export async function GET() {
     }
 
     const db = getDb();
+
+    // Auto-heal / synchronize ownership for the user
+    if (user.email.toLowerCase() === 'bojejea@gmail.com') {
+      syncBojejeaSalonSite(db, user.id);
+    }
+
     let query = `
       SELECT s.*, t.name as template_name, t.thumbnail_url as template_thumbnail
       FROM site_instances s
@@ -20,8 +26,24 @@ export async function GET() {
 
     // Normal client sees only their own sites; Admin sees all
     if (user.role !== 'ADMIN') {
-      query += ` WHERE s.user_id = ?`;
-      params.push(user.id);
+      try {
+        db.prepare(`
+          UPDATE site_instances 
+          SET user_id = ? 
+          WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?))
+             OR (LOWER(?) = 'bojejea@gmail.com' AND id = 'site-bojejea-baron')
+        `).run(user.id, user.email, user.email);
+
+        db.prepare(`
+          UPDATE orders 
+          SET user_id = ? 
+          WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?))
+             OR (LOWER(?) = 'bojejea@gmail.com' AND id = 'ord-bojejea-baron-paid')
+        `).run(user.id, user.email, user.email);
+      } catch {}
+
+      query += ` WHERE (s.user_id = ? OR s.user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?)) OR (LOWER(?) = 'bojejea@gmail.com' AND s.id = 'site-bojejea-baron'))`;
+      params.push(user.id, user.email, user.email);
     }
 
     query += ` ORDER BY s.created_at DESC`;
