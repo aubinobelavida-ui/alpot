@@ -498,30 +498,28 @@ function seedInitialData(db: DatabaseSync) {
     },
     {
       id: 'tpl-luxe-barber',
-      name: 'BARON — Soins & Barbier',
-      slug: 'baron-soins-barbier',
-      headline: 'L’univers du soin masculin d’élite : coupes précises, rituels barbe à l’ancienne et cosmétiques botaniques.',
-      description: 'L’élégance vintage et moderne réunie pour les barbiers et salons de coiffure masculine haut de gamme. Intègre la présentation de l’équipe, la carte des prestations avec durée/tarifs et la vente de produits capillaires.',
+      name: 'HAIRSTUDIO — Salon de Coiffure',
+      slug: 'hairstudio-salon-de-coiffure',
+      headline: 'L’univers de la haute coiffure et de la beauté : coupes d’exception, balayages lumineux et rituels personnalisés.',
+      description: 'L’élégance contemporaine au service de la beauté. Intègre la présentation de l’équipe de stylistes, la carte des prestations avec tarifs et un module complet de réservation en ligne en 7 étapes.',
       price: 199.00,
       category_id: 'metiers-artisanat',
       sub_category_id: 'barbiers',
       type: 'HYBRID',
-      thumbnail_url: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80',
+      thumbnail_url: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=1200&q=80',
       features_json: JSON.stringify([
-        'Carte interactive des prestations et forfaits',
-        'Module de réservation et prise de RDV',
-        'Mini-boutique e-commerce pour huiles et soins',
-        'Galerie Instagram & ambiance du salon',
-        'Horaires d’ouverture en temps réel'
+        'Carte interactive des prestations et tarifs',
+        'Module de réservation en direct en 7 étapes',
+        'Présentation de l’équipe avec spécialités',
+        'Galerie des réalisations avant/après',
+        'Avis certifiés et horaires d’ouverture en temps réel'
       ]),
       screenshots: [
-        { page_name: 'Landing Page Principale', image_url: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80', sort_order: 1 },
-        { page_name: 'Menu des Prestations & Tarifs', image_url: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80', sort_order: 2 },
-        { page_name: 'Boutique de Produits & Cires', image_url: 'https://images.unsplash.com/photo-1621607512214-68297480165e?auto=format&fit=crop&w=1200&q=80', sort_order: 3 },
-        { page_name: 'Fiche Soin Détaillée', image_url: 'https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?auto=format&fit=crop&w=1200&q=80', sort_order: 4 },
-        { page_name: 'Panier d’Achat Rapide', image_url: 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?auto=format&fit=crop&w=1200&q=80', sort_order: 5 },
-        { page_name: 'Réservation de Rendez-vous', image_url: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80', sort_order: 6 },
-        { page_name: 'L’Équipe des Maîtres Barbiers', image_url: 'https://images.unsplash.com/photo-1567894340315-735d7c361db0?auto=format&fit=crop&w=1200&q=80', sort_order: 7 }
+        { page_name: 'Landing Page Principale', image_url: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=1200&q=80', sort_order: 1 },
+        { page_name: 'Menu des Prestations & Tarifs', image_url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1200&q=80', sort_order: 2 },
+        { page_name: 'L’Équipe des Coiffeurs', image_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=1200&q=80', sort_order: 3 },
+        { page_name: 'Galerie Réalisations', image_url: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=1200&q=80', sort_order: 4 },
+        { page_name: 'Module Réservation 7 Étapes', image_url: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80', sort_order: 5 }
       ]
     },
     {

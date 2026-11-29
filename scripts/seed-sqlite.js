@@ -95,7 +95,7 @@ db.prepare(`
     id, user_id, template_id, name, subdomain_slug, status, type,
     global_theme_json, seo_meta_json, company_info_json
   ) VALUES (
-    ?, 'user-demo-1', 'tpl-luxe-barber', 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception', 'baron-coiffure-paris', 'CONFIGURING', 'SERVICE_SHOWCASE',
+    ?, 'user-demo-1', 'tpl-luxe-barber', 'HairStudio — Salon de Coiffure & Beauté', 'hairstudio-paris', 'CONFIGURING', 'SERVICE_SHOWCASE',
     ?, ?, ?
   )
 `).run(
