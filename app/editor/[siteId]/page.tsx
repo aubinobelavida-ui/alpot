@@ -1355,7 +1355,37 @@ function VisualEditorContent() {
                                   </p>
                                 </div>
 
+                                {/* Onglets de sélection du Slide actif (synchronise le canevas et l'inspecteur) */}
+                                {selectedSection.settings?.enableCarousel !== false && (
+                                  <div className="flex items-center gap-1.5 p-1 bg-stone-200/80 rounded-xl">
+                                    <button
+                                      type="button"
+                                      onClick={() => updateSelectedSetting('activeSlideIndex', 0)}
+                                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                                        (selectedSection.settings?.activeSlideIndex ?? 0) === 0
+                                          ? 'bg-white text-stone-900 shadow-xs'
+                                          : 'text-stone-600 hover:text-stone-900'
+                                      }`}
+                                    >
+                                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                                      <span>Slide 1 (Principal)</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => updateSelectedSetting('activeSlideIndex', 1)}
+                                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                                        (selectedSection.settings?.activeSlideIndex ?? 0) === 1
+                                          ? 'bg-white text-stone-900 shadow-xs'
+                                          : 'text-stone-600 hover:text-stone-900'
+                                      }`}
+                                    >
+                                      <span>Slide 2 (Secondaire)</span>
+                                    </button>
+                                  </div>
+                                )}
+
                                 {/* Slide 1 Configuration */}
+                                {((selectedSection.settings?.activeSlideIndex ?? 0) === 0 || selectedSection.settings?.enableCarousel === false) && (
                                 <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                                   <div className="flex items-center justify-between border-b border-stone-200 pb-2">
                                     <span className="text-xs font-bold text-stone-900">Slide 1</span>
@@ -1422,7 +1452,7 @@ function VisualEditorContent() {
                                   <div className="space-y-2 pt-1 border-t border-stone-200/60">
                                     <ImageFrameControl
                                       label="Image Background"
-                                      value={selectedSection.settings?.slide1BgImageUrl !== undefined ? selectedSection.settings.slide1BgImageUrl : (selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || ''))}
+                                      value={selectedSection.settings?.slide1BgImageUrl !== undefined ? selectedSection.settings.slide1BgImageUrl : (selectedSection.settings?.bgImageUrl || '')}
                                       onChange={(url) => {
                                         updateSelectedSettings({
                                           slide1BgImageUrl: url,
@@ -1439,7 +1469,7 @@ function VisualEditorContent() {
                                     />
 
                                     {/* Filtre assombrissant si Image Background active */}
-                                    {Boolean(selectedSection.settings?.bgImageUrl && selectedSection.settings?.bgImageUrl !== '/images/slides/slide-1.png') && (
+                                    {Boolean(selectedSection.settings?.slide1BgImageUrl || selectedSection.settings?.bgImageUrl) && (
                                       <div className="pt-1.5 border-t border-stone-200/80 space-y-1">
                                         <div className="flex justify-between text-stone-600 text-[10px] font-semibold">
                                           <span>Filtre d'assombrissement</span>
@@ -1480,8 +1510,10 @@ function VisualEditorContent() {
                                   </div>
                                 </div>
 
-                                {/* Slide 2 Configuration (activé si enableCarousel !== false) */}
-                                {selectedSection.settings?.enableCarousel !== false && (
+                                )}
+
+                                {/* Slide 2 Configuration (activé si enableCarousel !== false et onglet Slide 2 actif) */}
+                                {selectedSection.settings?.enableCarousel !== false && (selectedSection.settings?.activeSlideIndex ?? 0) === 1 && (
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                                     <div className="flex items-center justify-between border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Slide 2</span>
@@ -1555,9 +1587,27 @@ function VisualEditorContent() {
                                         quickOptions={[
                                           { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
                                           { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
-                                          { label: 'Atelier Moderne', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                                          { label: 'Atelier Moderne', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' },
+                                          { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' }
                                         ]}
                                       />
+                                      {/* Filtre assombrissant si Image Background Slide 2 active */}
+                                      {Boolean(selectedSection.settings?.slide2BgImageUrl) && (
+                                        <div className="pt-1.5 border-t border-stone-200/80 space-y-1">
+                                          <div className="flex justify-between text-stone-600 text-[10px] font-semibold">
+                                            <span>Filtre d'assombrissement</span>
+                                            <span className="font-mono">{selectedSection.settings?.overlayOpacity ?? 45} %</span>
+                                          </div>
+                                          <input
+                                            type="range"
+                                            min="0"
+                                            max="90"
+                                            value={selectedSection.settings?.overlayOpacity ?? 45}
+                                            onChange={(e) => updateSelectedSetting('overlayOpacity', parseInt(e.target.value))}
+                                            className="w-full cursor-pointer accent-amber-600"
+                                          />
+                                        </div>
+                                      )}
                                     </div>
 
                                     {/* Image Hero du Slide 2 */}

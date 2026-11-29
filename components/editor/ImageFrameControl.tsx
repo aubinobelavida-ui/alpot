@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Pencil, 
   Trash2, 
@@ -58,6 +59,7 @@ export default function ImageFrameControl({
   aspectRatio = 'video',
   quickOptions
 }: ImageFrameControlProps) {
+  const [mounted, setMounted] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'gallery' | 'url'>('gallery');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'models' | 'ambiance'>('all');
@@ -66,6 +68,10 @@ export default function ImageFrameControl({
   const [uploadError, setUploadError] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setCustomUrl(value || '');
@@ -274,26 +280,29 @@ export default function ImageFrameControl({
       )}
 
       {/* =========================================================================
-          MODALE DE SÉLECTION D'IMAGE : GALERIE VISUELLE OU IMPORT DU PC
+          MODALE DE SÉLECTION D'IMAGE : PORTAL VERS DOCUMENT.BODY (Z-[999999])
           ========================================================================= */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 backdrop-blur-xs p-4 animate-fadeIn">
+      {isModalOpen && mounted && createPortal(
+        <div 
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-[999999] flex items-center justify-center bg-stone-950/80 backdrop-blur-md p-4 sm:p-6 animate-fadeIn"
+        >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl border border-stone-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] animate-scaleUp"
+            className="bg-white rounded-3xl shadow-2xl border border-stone-200/90 w-full max-w-3xl overflow-hidden flex flex-col max-h-[88vh] animate-scaleUp"
           >
             {/* Header de la modale */}
-            <div className="p-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/80">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shadow-xs">
                   <ImageIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-stone-900 leading-tight">
-                    Ajouter une image
+                  <h3 className="text-sm sm:text-base font-bold text-stone-900 leading-tight">
+                    Ajouter / Modifier une image
                   </h3>
-                  <p className="text-[11px] text-stone-500 leading-tight">
-                    {label}
+                  <p className="text-[11px] text-stone-500 leading-tight mt-0.5">
+                    Champ : <span className="font-semibold text-amber-700">{label}</span>
                   </p>
                 </div>
               </div>
@@ -308,11 +317,11 @@ export default function ImageFrameControl({
             </div>
 
             {/* Onglets de navigation : Galerie | PC | Lien */}
-            <div className="px-4 pt-3 pb-2 border-b border-stone-100 flex items-center gap-2">
+            <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-stone-100 flex items-center gap-2 bg-white">
               <button
                 type="button"
                 onClick={() => setActiveTab('gallery')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'gallery'
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
@@ -325,7 +334,7 @@ export default function ImageFrameControl({
               <button
                 type="button"
                 onClick={() => setActiveTab('upload')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'upload'
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
@@ -338,7 +347,7 @@ export default function ImageFrameControl({
               <button
                 type="button"
                 onClick={() => setActiveTab('url')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                   activeTab === 'url'
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
@@ -350,17 +359,17 @@ export default function ImageFrameControl({
             </div>
 
             {/* Contenu de la modale */}
-            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
               
               {/* ONGLET 1 : GALERIE VISUELLE */}
               {activeTab === 'gallery' && (
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   {/* Filtres de catégorie */}
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setGalleryFilter('all')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                         galleryFilter === 'all'
                           ? 'bg-stone-900 text-white'
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
@@ -371,7 +380,7 @@ export default function ImageFrameControl({
                     <button
                       type="button"
                       onClick={() => setGalleryFilter('models')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                         galleryFilter === 'models'
                           ? 'bg-stone-900 text-white'
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
@@ -382,18 +391,18 @@ export default function ImageFrameControl({
                     <button
                       type="button"
                       onClick={() => setGalleryFilter('ambiance')}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                         galleryFilter === 'ambiance'
                           ? 'bg-stone-900 text-white'
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                       }`}
                     >
-                      Ambiances (BG)
+                      Ambiances Salon (BG)
                     </button>
                   </div>
 
-                  {/* Grille visuelle de photos */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                  {/* Grille visuelle de photos sur 4 colonnes */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
                     {filteredGallery.map((item, idx) => {
                       const isSelected = value === item.url;
                       return (
@@ -412,13 +421,13 @@ export default function ImageFrameControl({
                               loading="lazy"
                             />
                             {isSelected && (
-                              <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md">
+                              <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md">
                                 <Check className="w-3.5 h-3.5" />
                               </div>
                             )}
                           </div>
-                          <div className="p-2 bg-white text-center">
-                            <span className="text-[11px] font-bold text-stone-800 line-clamp-1 block">
+                          <div className="p-2.5 bg-white text-center">
+                            <span className="text-xs font-bold text-stone-800 line-clamp-1 block">
                               {item.label}
                             </span>
                           </div>
@@ -512,7 +521,7 @@ export default function ImageFrameControl({
             </div>
 
             {/* Footer de la modale */}
-            <div className="p-3 border-t border-stone-200 bg-stone-50/80 flex items-center justify-between">
+            <div className="p-3.5 border-t border-stone-200 bg-stone-50/80 flex items-center justify-between">
               <span className="text-[11px] text-stone-500 font-medium">
                 {hasImage ? `Image actuelle : ${getDisplayFilename(value)}` : 'Aucune image sélectionnée'}
               </span>
@@ -526,7 +535,8 @@ export default function ImageFrameControl({
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

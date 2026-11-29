@@ -103,8 +103,28 @@ export default function SectionRenderer({
   const [bookingSubmitting, setBookingSubmitting] = useState<boolean>(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
-  // Hero Multi-slide State
-  const [activeHeroSlide, setActiveHeroSlide] = useState<number>(0);
+  // Hero Multi-slide State (synchronisé avec l'inspecteur si activeSlideIndex est défini)
+  const [internalActiveHeroSlide, setInternalActiveHeroSlide] = useState<number>(0);
+  const activeHeroSlide = settings.activeSlideIndex !== undefined ? Number(settings.activeSlideIndex) : internalActiveHeroSlide;
+  const setActiveHeroSlide = (nextVal: number | ((prev: number) => number)) => {
+    if (typeof nextVal === 'function') {
+      setInternalActiveHeroSlide((prev) => {
+        const val = nextVal(prev);
+        if (settings.activeSlideIndex !== undefined) {
+          settings.activeSlideIndex = val;
+        }
+        return val;
+      });
+    } else {
+      setInternalActiveHeroSlide(nextVal);
+      if (settings.activeSlideIndex !== undefined) {
+        settings.activeSlideIndex = nextVal;
+      }
+    }
+  };
+
+  // État aperçu lightbox pour la mosaïque galerie
+  const [previewGalleryItem, setPreviewGalleryItem] = useState<any>(null);
 
   // Exact 6 services from mockup with local folder photos
   const servicesList = (siteData?.services && siteData.services.length > 0) ? siteData.services : [
@@ -420,7 +440,7 @@ export default function SectionRenderer({
             ctaPrimaryLink: settings.ctaPrimaryLink !== undefined ? settings.ctaPrimaryLink : '/reservation',
             bgImageUrl: settings.slide1BgImageUrl !== undefined 
               ? settings.slide1BgImageUrl 
-              : (settings.bgImageUrl !== undefined ? settings.bgImageUrl : ''),
+              : (settings.bgImageUrl || ''),
             imageUrl: settings.slide1ImageUrl !== undefined 
               ? settings.slide1ImageUrl 
               : (settings.heroImageUrl !== undefined ? settings.heroImageUrl : '/images/slides/slide-1.png')
@@ -434,7 +454,7 @@ export default function SectionRenderer({
             ctaPrimaryLink: settings.slide2CtaLink !== undefined ? settings.slide2CtaLink : '#prestations',
             bgImageUrl: settings.slide2BgImageUrl !== undefined 
               ? settings.slide2BgImageUrl 
-              : (settings.bgImageUrl !== undefined ? settings.bgImageUrl : ''),
+              : '',
             imageUrl: settings.slide2ImageUrl !== undefined 
               ? settings.slide2ImageUrl 
               : '/images/slides/slide-2.png'
@@ -450,7 +470,7 @@ export default function SectionRenderer({
         const hasSubtitle = Boolean(currentSlide.subtitle && currentSlide.subtitle.trim() !== '');
         const hasButton = Boolean(currentSlide.ctaPrimaryText && currentSlide.ctaPrimaryText.trim() !== '');
         const hasCardImage = Boolean(currentSlide.imageUrl && currentSlide.imageUrl.trim() !== '');
-        const hasBgImage = Boolean(currentSlide.bgImageUrl && currentSlide.bgImageUrl.trim() !== '' && currentSlide.bgImageUrl !== '/images/slides/slide-1.png');
+        const hasBgImage = Boolean(currentSlide.bgImageUrl && currentSlide.bgImageUrl.trim() !== '');
         const bgOverlayOpacity = settings.overlayOpacity !== undefined ? settings.overlayOpacity : 45;
 
         return (
@@ -878,46 +898,139 @@ export default function SectionRenderer({
               </p>
             </div>
 
-            {/* Rangée de 6 photos avec chevrons latéraux */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="Previous"
-                className="absolute -left-3 sm:-left-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white shadow-md border border-stone-200 hover:bg-stone-50 flex items-center justify-center text-stone-700"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next"
-                className="absolute -right-3 sm:-right-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white shadow-md border border-stone-200 hover:bg-stone-50 flex items-center justify-center text-stone-700"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+            {/* Grille Mosaïque de Luxe (Bento Grid) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {galleryItems.slice(0, 6).map((item: any, idx: number) => {
+                // Item 0 est la carte Vedette (large format 2 cols x 2 rows)
+                const isFeatured = idx === 0;
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-                {galleryItems.slice(0, 6).map((item: any, idx: number) => (
-                  <div key={idx} className="group rounded-2xl overflow-hidden shadow-sm aspect-square bg-stone-200 relative">
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => setPreviewGalleryItem(item)}
+                    className={`group relative overflow-hidden rounded-3xl border border-stone-200/80 bg-stone-900 shadow-xs hover:shadow-2xl transition-all duration-500 cursor-pointer ${
+                      isFeatured
+                        ? 'sm:col-span-2 lg:col-span-2 row-span-2 min-h-[380px] sm:min-h-[460px]'
+                        : 'col-span-1 row-span-1 min-h-[220px] sm:min-h-[230px]'
+                    }`}
+                  >
+                    {/* Image HD avec zoom progressif */}
                     <img
                       src={item.image_url || item.imageUrl}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                      loading="lazy"
                     />
-                    <div className="absolute inset-0 bg-stone-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5">
-                      <span className="text-[10px] font-bold text-white truncate drop-shadow">{item.title}</span>
+
+                    {/* Badge Vedette sur la photo principale */}
+                    {isFeatured && (
+                      <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-950/75 backdrop-blur-md border border-amber-400/40 text-amber-300 text-xs font-bold shadow-lg">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                        <span>Création Signature</span>
+                      </div>
+                    )}
+
+                    {/* Icône d'agrandissement au survol */}
+                    <div className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 flex items-center justify-center shadow-lg backdrop-blur-xs">
+                      <Sparkles className="w-4 h-4 text-amber-600" />
+                    </div>
+
+                    {/* Voile dégradé avec Titre et Catégorie */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-5 sm:p-6 transition-all duration-300">
+                      <div className="transform transition-transform duration-300 group-hover:-translate-y-1">
+                        {item.category && (
+                          <span
+                            className="text-[11px] uppercase tracking-wider font-bold block mb-1 drop-shadow-xs"
+                            style={{ color: primaryColor }}
+                          >
+                            {item.category}
+                          </span>
+                        )}
+                        <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${
+                          isFeatured ? 'text-lg sm:text-2xl' : 'text-sm sm:text-base'
+                        }`}>
+                          {item.title}
+                        </h3>
+                      </div>
                     </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
 
-            {/* 4 Points de pagination (premier actif en or) */}
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: primaryColor }} />
-              <span className="w-2 h-2 rounded-full bg-stone-300" />
-              <span className="w-2 h-2 rounded-full bg-stone-300" />
-              <span className="w-2 h-2 rounded-full bg-stone-300" />
+            {/* Pied de galerie avec invitation */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-white border border-stone-200/80 shadow-xs">
+              <div className="text-center sm:text-left">
+                <h4 className="text-sm font-bold text-stone-900 flex items-center justify-center sm:justify-start gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-600" />
+                  <span>Inspiré par l’un de nos looks ?</span>
+                </h4>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Montrez cette réalisation à votre coiffeur lors de votre rendez-vous.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => scrollToBooking()}
+                className="px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+                style={{ backgroundColor: primaryColor }}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Prendre rendez-vous</span>
+              </button>
             </div>
+
+            {/* Modal Lightbox Aperçu HD */}
+            {previewGalleryItem && (
+              <div
+                onClick={() => setPreviewGalleryItem(null)}
+                className="fixed inset-0 z-[999999] bg-stone-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative max-w-3xl w-full bg-stone-900 rounded-3xl overflow-hidden shadow-2xl border border-stone-800 animate-scaleUp"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPreviewGalleryItem(null)}
+                    className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-stone-950/70 hover:bg-stone-950 text-white flex items-center justify-center transition-colors cursor-pointer"
+                    title="Fermer"
+                  >
+                    <ChevronRight className="w-5 h-5 rotate-45" />
+                  </button>
+                  <div className="aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden bg-black flex items-center justify-center">
+                    <img
+                      src={previewGalleryItem.image_url || previewGalleryItem.imageUrl}
+                      alt={previewGalleryItem.title}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="p-5 bg-stone-900 flex items-center justify-between border-t border-stone-800">
+                    <div>
+                      {previewGalleryItem.category && (
+                        <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: primaryColor }}>
+                          {previewGalleryItem.category}
+                        </span>
+                      )}
+                      <h3 className="text-base sm:text-lg font-serif font-bold text-white mt-0.5">
+                        {previewGalleryItem.title}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewGalleryItem(null);
+                        scrollToBooking();
+                      }}
+                      className="px-5 py-2 rounded-full text-stone-900 text-xs font-bold shadow-md transition-transform active:scale-95 cursor-pointer"
+                      style={{ backgroundColor: primaryColor }}
+                    >
+                      Choisir ce style
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
           </div>
         </section>
