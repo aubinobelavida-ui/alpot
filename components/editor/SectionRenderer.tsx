@@ -418,8 +418,12 @@ export default function SectionRenderer({
             subtitle: settings.subtitle !== undefined ? settings.subtitle : 'Un salon de coiffure d’exception pour sublimer votre style.',
             ctaPrimaryText: settings.ctaPrimaryText !== undefined ? settings.ctaPrimaryText : 'Prendre rendez-vous',
             ctaPrimaryLink: settings.ctaPrimaryLink !== undefined ? settings.ctaPrimaryLink : '/reservation',
-            bgImageUrl: settings.slide1BgImageUrl !== undefined ? settings.slide1BgImageUrl : (settings.bgImageUrl || ''),
-            imageUrl: settings.slide1ImageUrl !== undefined ? settings.slide1ImageUrl : (settings.heroImageUrl || '/images/slides/slide-1.png')
+            bgImageUrl: settings.slide1BgImageUrl !== undefined 
+              ? settings.slide1BgImageUrl 
+              : (settings.bgImageUrl !== undefined ? settings.bgImageUrl : ''),
+            imageUrl: settings.slide1ImageUrl !== undefined 
+              ? settings.slide1ImageUrl 
+              : (settings.heroImageUrl !== undefined ? settings.heroImageUrl : '/images/slides/slide-1.png')
           },
           ...(isCarouselEnabled ? [{
             id: 'slide-2',
@@ -428,8 +432,12 @@ export default function SectionRenderer({
             subtitle: settings.slide2Subtitle !== undefined ? settings.slide2Subtitle : 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
             ctaPrimaryText: settings.slide2CtaText !== undefined ? settings.slide2CtaText : 'Découvrir nos rituels',
             ctaPrimaryLink: settings.slide2CtaLink !== undefined ? settings.slide2CtaLink : '#prestations',
-            bgImageUrl: settings.slide2BgImageUrl !== undefined ? settings.slide2BgImageUrl : (settings.bgImageUrl || ''),
-            imageUrl: settings.slide2ImageUrl !== undefined ? settings.slide2ImageUrl : '/images/slides/slide-2.png'
+            bgImageUrl: settings.slide2BgImageUrl !== undefined 
+              ? settings.slide2BgImageUrl 
+              : (settings.bgImageUrl !== undefined ? settings.bgImageUrl : ''),
+            imageUrl: settings.slide2ImageUrl !== undefined 
+              ? settings.slide2ImageUrl 
+              : '/images/slides/slide-2.png'
           }] : [])
         ];
 

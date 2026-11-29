@@ -315,7 +315,7 @@ function VisualEditorContent() {
   // Selected section properties mutation
   const selectedSection = sections.find(s => s.id === selectedSectionId);
 
-  const updateSelectedSetting = (key: string, value: any) => {
+  const updateSelectedSetting = (key: string, value: any, saveImmediately = false) => {
     if (!selectedSectionId) return;
     const updated = sections.map(s => {
       if (s.id === selectedSectionId) {
@@ -329,7 +329,24 @@ function VisualEditorContent() {
       }
       return s;
     });
-    updateSectionsState(updated);
+    updateSectionsState(updated, saveImmediately);
+  };
+
+  const updateSelectedSettings = (updates: Record<string, any>, saveImmediately = false) => {
+    if (!selectedSectionId) return;
+    const updated = sections.map(s => {
+      if (s.id === selectedSectionId) {
+        return {
+          ...s,
+          settings: {
+            ...s.settings,
+            ...updates
+          }
+        };
+      }
+      return s;
+    });
+    updateSectionsState(updated, saveImmediately);
   };
 
   const updateSelectedStyle = (key: string, value: any) => {
@@ -1220,7 +1237,7 @@ function VisualEditorContent() {
                                   <ImageFrameControl
                                     label="Image Background"
                                     value={selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || '')}
-                                    onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
+                                    onChange={(url) => updateSelectedSettings({ bgImageUrl: url, slide1BgImageUrl: url }, true)}
                                     aspectRatio="video"
                                     quickOptions={[
                                       { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
@@ -1407,8 +1424,10 @@ function VisualEditorContent() {
                                       label="Image Background"
                                       value={selectedSection.settings?.slide1BgImageUrl !== undefined ? selectedSection.settings.slide1BgImageUrl : (selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || ''))}
                                       onChange={(url) => {
-                                        updateSelectedSetting('slide1BgImageUrl', url);
-                                        updateSelectedSetting('bgImageUrl', url);
+                                        updateSelectedSettings({
+                                          slide1BgImageUrl: url,
+                                          bgImageUrl: url
+                                        }, true);
                                       }}
                                       aspectRatio="video"
                                       placeholderText="URL de l'image d'arrière-plan (ex: https://...)"
@@ -1444,8 +1463,10 @@ function VisualEditorContent() {
                                       label="Image Hero"
                                       value={selectedSection.settings?.slide1ImageUrl !== undefined ? selectedSection.settings.slide1ImageUrl : (selectedSection.settings?.heroImageUrl || '')}
                                       onChange={(url) => {
-                                        updateSelectedSetting('slide1ImageUrl', url);
-                                        updateSelectedSetting('heroImageUrl', url);
+                                        updateSelectedSettings({
+                                          slide1ImageUrl: url,
+                                          heroImageUrl: url
+                                        }, true);
                                       }}
                                       aspectRatio="portrait"
                                       placeholderText="URL du visuel (ex: /images/slides/slide-1.png)"
@@ -1528,7 +1549,7 @@ function VisualEditorContent() {
                                       <ImageFrameControl
                                         label="Image Background"
                                         value={selectedSection.settings?.slide2BgImageUrl || ''}
-                                        onChange={(url) => updateSelectedSetting('slide2BgImageUrl', url)}
+                                        onChange={(url) => updateSelectedSettings({ slide2BgImageUrl: url }, true)}
                                         aspectRatio="video"
                                         placeholderText="URL de l'image d'arrière-plan (ex: https://...)"
                                         quickOptions={[
@@ -1544,7 +1565,7 @@ function VisualEditorContent() {
                                       <ImageFrameControl
                                         label="Image Hero"
                                         value={selectedSection.settings?.slide2ImageUrl !== undefined ? selectedSection.settings.slide2ImageUrl : ''}
-                                        onChange={(url) => updateSelectedSetting('slide2ImageUrl', url)}
+                                        onChange={(url) => updateSelectedSettings({ slide2ImageUrl: url }, true)}
                                         aspectRatio="portrait"
                                         placeholderText="URL du visuel (ex: /images/slides/slide-2.png)"
                                         quickOptions={[
@@ -1670,7 +1691,7 @@ function VisualEditorContent() {
                                   <ImageFrameControl
                                     label="Image Background"
                                     value={selectedSection.settings.bgImageUrl || ''}
-                                    onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
+                                    onChange={(url) => updateSelectedSettings({ bgImageUrl: url }, true)}
                                     aspectRatio="video"
                                     placeholderText="URL de l'image de fond (ex: https://...)"
                                     quickOptions={[
@@ -1686,7 +1707,7 @@ function VisualEditorContent() {
                                   <ImageFrameControl
                                     label="Image Hero"
                                     value={selectedSection.settings.imageUrl || ''}
-                                    onChange={(url) => updateSelectedSetting('imageUrl', url)}
+                                    onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
                                     aspectRatio="video"
                                     placeholderText="URL de l'image d'illustration (ex: https://...)"
                                     quickOptions={[
