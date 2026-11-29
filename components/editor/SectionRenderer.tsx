@@ -86,9 +86,8 @@ export default function SectionRenderer({
   siteData,
   isEditor = false,
 }: SectionRendererProps) {
-  if (section.is_hidden && !isEditor) return null;
-
-  const { settings = {}, styles = {} } = section;
+  const settings = section?.settings || {};
+  const styles = section?.styles || {};
   const primaryColor = siteTheme?.primaryColor || '#c5a880';
   const currencySymbol = siteTheme?.currency === 'USD' ? '$' : siteTheme?.currency === 'GBP' ? '£' : siteTheme?.currency === 'XOF' ? 'CFA' : '€';
 
@@ -295,6 +294,8 @@ export default function SectionRenderer({
     }, 550);
   };
 
+  if (!section || (section.is_hidden && !isEditor)) return null;
+
   // Wrapper for selection outline in editor
   const wrapperClass = isEditor
     ? `relative transition-all cursor-pointer group ${isSelected
@@ -319,109 +320,174 @@ export default function SectionRenderer({
       {/* =========================================================================
           01. EN-TÊTE & NAVIGATION (TOPBAR SOMBRE + NAVBAR BLANCHE LUMINEUSE)
           ========================================================================= */}
-      {section.type === 'header' && (
-        <header className="w-full font-sans">
-          {/* Topbar sombre */}
-          <div className="bg-[#121214] text-stone-300 border-b border-stone-800/60 py-2 px-4 sm:px-8 text-xs tracking-wide">
-            <div className="max-w-7xl mx-auto flex items-center justify-between">
-              {/* Coordonnées rapides */}
-              <div className="flex items-center gap-4 sm:gap-6">
-                <a
-                  href={`tel:${settings.phone || '+1 555 123 4567'}`}
-                  className="flex items-center gap-1.5 hover:text-amber-300 transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="font-medium text-[11px] sm:text-xs">{settings.phone || '+1 555 123 4567'}</span>
-                </a>
-                <a
-                  href={`mailto:${settings.email || 'contact@hairstudio.com'}`}
-                  className="hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors"
-                >
-                  <Mail className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="font-medium text-[11px] sm:text-xs">{settings.email || 'contact@hairstudio.com'}</span>
-                </a>
-              </div>
+      {section.type === 'header' && (() => {
+        const showTopBar = settings.showTopBar !== false;
+        const phoneVal = settings.phone !== undefined ? settings.phone : '+1 555 123 4567';
+        const emailVal = settings.email !== undefined ? settings.email : 'contact@hairstudio.com';
+        const brandNameVal = settings.brandName !== undefined ? settings.brandName : 'HairStudio';
+        const subtitleVal = settings.subtitle !== undefined ? settings.subtitle : 'Salon de coiffure';
+        const ctaTextVal = settings.ctaButtonText !== undefined ? settings.ctaButtonText : 'Prendre rendez-vous';
+        const ctaLinkVal = settings.ctaButtonLink !== undefined ? settings.ctaButtonLink : '#reservation';
+        const logoUrl = settings.logoUrl;
 
-              {/* Réseaux sociaux */}
-              <div className="flex items-center gap-3 sm:gap-4 text-stone-400">
-                <a href="https://facebook.com" target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
-                  <Facebook className="w-3.5 h-3.5" />
-                </a>
-                <a href="https://instagram.com" target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
-                  <Instagram className="w-3.5 h-3.5" />
-                </a>
-                <a href="https://youtube.com" target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
-                  <Youtube className="w-3.5 h-3.5" />
-                </a>
-                <a href="https://tiktok.com" target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
-                  <TikTokIcon className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-          </div>
+        const hasPhone = Boolean(phoneVal && phoneVal.trim() !== '');
+        const hasEmail = Boolean(emailVal && emailVal.trim() !== '');
+        const hasBrandName = Boolean(brandNameVal && brandNameVal.trim() !== '');
+        const hasSubtitle = Boolean(subtitleVal && subtitleVal.trim() !== '');
+        const hasCta = Boolean(ctaTextVal && ctaTextVal.trim() !== '');
 
-          {/* Main Navbar */}
-          <div className="bg-white border-b border-stone-100 shadow-sm">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        const fbUrl = settings.facebookUrl !== undefined ? settings.facebookUrl : 'https://facebook.com';
+        const igUrl = settings.instagramUrl !== undefined ? settings.instagramUrl : 'https://instagram.com';
+        const ytUrl = settings.youtubeUrl !== undefined ? settings.youtubeUrl : 'https://youtube.com';
+        const ttUrl = settings.tiktokUrl !== undefined ? settings.tiktokUrl : 'https://tiktok.com';
 
-              {/* Brand Logo avec emblème silhouette dorée */}
-              <div className="flex items-center gap-3">
-                <HairStudioLogo className="w-10 h-10 flex-shrink-0" color={primaryColor} />
-                <div>
-                  <span className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight leading-none block">
-                    {settings.brandName || 'HairStudio'}
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] font-medium tracking-[0.22em] uppercase text-stone-400 block mt-1">
-                    {settings.subtitle || 'Salon de coiffure'}
-                  </span>
+        return (
+          <header className="w-full font-sans">
+            {/* Topbar sombre (affichée si showTopBar !== false) */}
+            {showTopBar && (
+              <div className="bg-[#121214] text-stone-300 border-b border-stone-800/60 py-2 px-4 sm:px-8 text-xs tracking-wide">
+                <div className="max-w-7xl mx-auto flex items-center justify-between">
+                  {/* Coordonnées rapides */}
+                  <div className="flex items-center gap-4 sm:gap-6">
+                    {hasPhone && (
+                      <a
+                        href={`tel:${phoneVal}`}
+                        className="flex items-center gap-1.5 hover:text-amber-300 transition-colors"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="font-medium text-[11px] sm:text-xs">{phoneVal}</span>
+                      </a>
+                    )}
+                    {hasEmail && (
+                      <a
+                        href={`mailto:${emailVal}`}
+                        className="hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors"
+                      >
+                        <Mail className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="font-medium text-[11px] sm:text-xs">{emailVal}</span>
+                      </a>
+                    )}
+                  </div>
+
+                  {/* Réseaux sociaux */}
+                  <div className="flex items-center gap-3 sm:gap-4 text-stone-400">
+                    {fbUrl && fbUrl.trim() !== '' && (
+                      <a href={fbUrl} target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
+                        <Facebook className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {igUrl && igUrl.trim() !== '' && (
+                      <a href={igUrl} target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
+                        <Instagram className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {ytUrl && ytUrl.trim() !== '' && (
+                      <a href={ytUrl} target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
+                        <Youtube className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {ttUrl && ttUrl.trim() !== '' && (
+                      <a href={ttUrl} target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
+                        <TikTokIcon className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* Navigation centrale */}
-              <nav className="hidden lg:flex items-center space-x-8 text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide">
-                {(settings.navLinks || [
-                  { label: 'Accueil', url: '/' },
-                  { label: 'Prestations', url: '#prestations' },
-                  { label: 'Notre équipe', url: '#equipe' },
-                  { label: 'Galerie', url: '#galerie' },
-                  { label: 'Avis', url: '#avis' },
-                  { label: 'Contact', url: '#contact' }
-                ]).map((link: any, idx: number) => (
-                  <a
-                    key={idx}
-                    href={link.url}
-                    onClick={(e) => {
-                      if (link.url.startsWith('#')) {
-                        e.preventDefault();
-                        const targetId = link.url.replace('#', '');
+            {/* Main Navbar */}
+            <div className="bg-white border-b border-stone-100 shadow-xs">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+
+                {/* Brand Logo avec logo image personnalisé OU logo silhouette dorée */}
+                <div className="flex items-center gap-3">
+                  {logoUrl && logoUrl.trim() !== '' ? (
+                    <img
+                      src={logoUrl}
+                      alt={brandNameVal || 'Logo'}
+                      className="h-10 sm:h-12 w-auto max-w-[140px] object-contain flex-shrink-0"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <HairStudioLogo className="w-10 h-10 flex-shrink-0" color={primaryColor} />
+                  )}
+
+                  {(hasBrandName || hasSubtitle) && (
+                    <div>
+                      {hasBrandName && (
+                        <span className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight leading-none block">
+                          {brandNameVal}
+                        </span>
+                      )}
+                      {hasSubtitle && (
+                        <span className="text-[9px] sm:text-[10px] font-medium tracking-[0.22em] uppercase text-stone-400 block mt-1">
+                          {subtitleVal}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Navigation centrale */}
+                <nav className="hidden lg:flex items-center space-x-8 text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide">
+                  {(settings.navLinks || [
+                    { label: 'Accueil', url: '/' },
+                    { label: 'Prestations', url: '#prestations' },
+                    { label: 'Notre équipe', url: '#equipe' },
+                    { label: 'Galerie', url: '#galerie' },
+                    { label: 'Avis', url: '#avis' },
+                    { label: 'Contact', url: '#contact' }
+                  ]).map((link: any, idx: number) => (
+                    <a
+                      key={idx}
+                      href={link.url}
+                      onClick={(e) => {
+                        if (link.url.startsWith('#')) {
+                          e.preventDefault();
+                          const targetId = link.url.replace('#', '');
+                          const target = document.getElementById(targetId);
+                          if (target) target.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}
+                      className={`transition-colors cursor-pointer ${idx === 0
+                          ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5'
+                          : 'hover:text-amber-600'
+                        }`}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+
+                {/* Bouton Réservation Pilule Dorée */}
+                {hasCta && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (ctaLinkVal.startsWith('#')) {
+                        const targetId = ctaLinkVal.replace('#', '');
                         const target = document.getElementById(targetId);
                         if (target) target.scrollIntoView({ behavior: 'smooth' });
+                        else scrollToBooking();
+                      } else {
+                        scrollToBooking();
                       }
                     }}
-                    className={`transition-colors cursor-pointer ${idx === 0
-                        ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5'
-                        : 'hover:text-amber-600'
-                      }`}
+                    className="px-5 sm:px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+                    style={{ backgroundColor: primaryColor }}
                   >
-                    {link.label}
-                  </a>
-                ))}
-              </nav>
-
-              {/* Bouton Réservation Pilule Dorée */}
-              <button
-                type="button"
-                onClick={() => scrollToBooking()}
-                className="px-5 sm:px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-sm transition-all hover:brightness-105 active:scale-95 flex items-center gap-2"
-                style={{ backgroundColor: primaryColor }}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>{settings.ctaButtonText || 'Réserver maintenant'}</span>
-              </button>
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>{ctaTextVal}</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        </header>
-      )}
+          </header>
+        );
+      })()}
 
       {/* =========================================================================
           02. HERO / GRANDE BANNIÈRE SPLIT 2 COLONNES AVEC SLIDER MULTI-SLIDES
@@ -908,10 +974,10 @@ export default function SectionRenderer({
                   <div
                     key={idx}
                     onClick={() => setPreviewGalleryItem(item)}
-                    className={`group relative overflow-hidden rounded-3xl border border-stone-200/80 bg-stone-900 shadow-xs hover:shadow-2xl transition-all duration-500 cursor-pointer ${
+                    className={`group relative overflow-hidden rounded-3xl border border-stone-200/80 bg-stone-900 shadow-xs hover:shadow-xl transition-all duration-500 cursor-pointer ${
                       isFeatured
-                        ? 'sm:col-span-2 lg:col-span-2 row-span-2 min-h-[380px] sm:min-h-[460px]'
-                        : 'col-span-1 row-span-1 min-h-[220px] sm:min-h-[230px]'
+                        ? 'sm:col-span-2 lg:col-span-2 row-span-2 h-[260px] sm:h-[300px] lg:h-[320px]'
+                        : 'col-span-1 row-span-1 h-[125px] sm:h-[142px] lg:h-[150px]'
                     }`}
                   >
                     {/* Image HD avec zoom progressif */}
@@ -924,30 +990,30 @@ export default function SectionRenderer({
 
                     {/* Badge Vedette sur la photo principale */}
                     {isFeatured && (
-                      <div className="absolute top-4 left-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-950/75 backdrop-blur-md border border-amber-400/40 text-amber-300 text-xs font-bold shadow-lg">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                      <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[11px] font-bold shadow-lg">
+                        <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
                         <span>Création Signature</span>
                       </div>
                     )}
 
                     {/* Icône d'agrandissement au survol */}
-                    <div className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 flex items-center justify-center shadow-lg backdrop-blur-xs">
-                      <Sparkles className="w-4 h-4 text-amber-600" />
+                    <div className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 flex items-center justify-center shadow-lg backdrop-blur-xs">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                     </div>
 
                     {/* Voile dégradé avec Titre et Catégorie */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-5 sm:p-6 transition-all duration-300">
-                      <div className="transform transition-transform duration-300 group-hover:-translate-y-1">
+                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-3.5 sm:p-4 transition-all duration-300">
+                      <div className="transform transition-transform duration-300 group-hover:-translate-y-0.5">
                         {item.category && (
                           <span
-                            className="text-[11px] uppercase tracking-wider font-bold block mb-1 drop-shadow-xs"
+                            className="text-[10px] uppercase tracking-wider font-bold block mb-0.5 drop-shadow-xs"
                             style={{ color: primaryColor }}
                           >
                             {item.category}
                           </span>
                         )}
                         <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${
-                          isFeatured ? 'text-lg sm:text-2xl' : 'text-sm sm:text-base'
+                          isFeatured ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'
                         }`}>
                           {item.title}
                         </h3>

@@ -18,10 +18,10 @@ export default async function PublicPublishedSitePage({
   const { p: pageSlug } = await searchParams;
   const db = getDb();
 
-  // 1. Find site instance by subdomain slug or custom domain
+  // 1. Find site instance by subdomain slug or custom domain (insensible à la casse)
   const site = db.prepare(`
     SELECT * FROM site_instances
-    WHERE subdomain_slug = ? OR custom_domain = ?
+    WHERE LOWER(subdomain_slug) = LOWER(?) OR LOWER(custom_domain) = LOWER(?)
   `).get(slug, slug) as any;
 
   if (!site) {
@@ -29,11 +29,19 @@ export default async function PublicPublishedSitePage({
   }
 
   // 2. Fetch pages for this site
-  const pages = db.prepare(`
+  let pages = db.prepare(`
     SELECT * FROM site_pages
     WHERE site_id = ? AND is_published = 1
     ORDER BY sort_order ASC
   `).all(site.id) as any[];
+
+  if (pages.length === 0) {
+    pages = db.prepare(`
+      SELECT * FROM site_pages
+      WHERE site_id = ?
+      ORDER BY sort_order ASC
+    `).all(site.id) as any[];
+  }
 
   if (pages.length === 0) {
     return (
@@ -54,24 +62,49 @@ export default async function PublicPublishedSitePage({
   }
 
   // 3. Fetch sections for active page
-  const sections = db.prepare(`
-    SELECT * FROM site_sections
-    WHERE page_id = ? AND site_id = ? AND is_hidden = 0
-    ORDER BY sort_order ASC
-  `).all(activePage.id, site.id) as any[];
+  let sections: any[] = [];
+  try {
+    sections = db.prepare(`
+      SELECT * FROM site_sections
+      WHERE page_id = ? AND site_id = ? AND is_hidden = 0
+      ORDER BY sort_order ASC
+    `).all(activePage.id, site.id) as any[];
+  } catch (err) {
+    console.error('Error fetching sections:', err);
+  }
+
+  const safeJsonParse = (str: string | null | undefined, fallback: any = {}) => {
+    if (!str) return fallback;
+    try {
+      return JSON.parse(str);
+    } catch {
+      return fallback;
+    }
+  };
 
   const formattedSections = sections.map((s: any) => ({
     ...s,
-    settings: s.settings_json ? JSON.parse(s.settings_json) : {},
-    styles: s.styles_json ? JSON.parse(s.styles_json) : {}
+    settings: safeJsonParse(s.settings_json),
+    styles: safeJsonParse(s.styles_json)
   }));
 
-  // Fetch business products or services for data bindings
-  const products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(site.id);
-  const services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(site.id);
+  // Fetch business products or services for data bindings safely
+  let products: any[] = [];
+  let services: any[] = [];
+  let teamMembers: any[] = [];
+  let openingHours: any[] = [];
+  let galleryItems: any[] = [];
+  let reviews: any[] = [];
 
-  const globalTheme = site.global_theme_json ? JSON.parse(site.global_theme_json) : {};
-  const companyInfo = site.company_info_json ? JSON.parse(site.company_info_json) : {};
+  try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
+  try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
+
+  const globalTheme = safeJsonParse(site.global_theme_json);
+  const companyInfo = safeJsonParse(site.company_info_json);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -94,7 +127,7 @@ export default async function PublicPublishedSitePage({
             key={section.id}
             section={section}
             siteTheme={globalTheme}
-            siteData={{ products, services }}
+            siteData={{ products, services, teamMembers, openingHours, galleryItems, reviews }}
             isEditor={false}
           />
         ))}

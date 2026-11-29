@@ -1324,62 +1324,253 @@ function VisualEditorContent() {
                               </div>
                             </div>
 
-                            {/* DÉDIÉ HERO : OPTION D'ACTIVER / DÉSACTIVER LES 2 SLIDES & ÉDITION DES SLIDES */}
-                            {selectedSection.type === 'hero' ? (
+                            {/* DÉDIÉ 01. EN-TÊTE & NAVIGATION : LOGO, NOM COMMERCIAL, BOUTON, TOP BAR */}
+                            {selectedSection.type === 'header' ? (
                               <div className="space-y-4">
-                                {/* Option activer / désactiver le mode 2 slides */}
-                                <div className="p-3 bg-amber-50/70 border border-amber-200/90 rounded-2xl space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                                      Carrousel 2 Slides
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const current = selectedSection.settings?.enableCarousel !== false;
-                                        updateSelectedSetting('enableCarousel', !current);
-                                      }}
-                                      className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${selectedSection.settings?.enableCarousel !== false
-                                        ? 'bg-amber-600 text-white shadow-sm'
-                                        : 'bg-stone-200 text-stone-600'
-                                        }`}
-                                    >
-                                      {selectedSection.settings?.enableCarousel !== false ? 'Activé (2 slides)' : 'Désactivé (1 slide)'}
-                                    </button>
+                                {/* Section 1 : Logo & Identité Visuelle */}
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
+                                  <div className="border-b border-stone-200 pb-2">
+                                    <span className="text-xs font-bold text-stone-900">Logo & Identité</span>
                                   </div>
-                                  <p className="text-[11px] text-amber-800 leading-relaxed">
-                                    {selectedSection.settings?.enableCarousel !== false
-                                      ? 'Les deux slides alternent avec flèches de navigation et indicateurs de défilement.'
-                                      : 'Seul le premier slide est affiché en bannière statique.'}
-                                  </p>
+
+                                  {/* Logo Image avec ImageFrameControl */}
+                                  <ImageFrameControl
+                                    label="Logo du salon"
+                                    value={selectedSection.settings?.logoUrl || ''}
+                                    onChange={(url) => updateSelectedSetting('logoUrl', url)}
+                                    aspectRatio="square"
+                                    placeholderText="Importer le logo (PNG, SVG, JPG)"
+                                    quickOptions={[
+                                      { label: 'Logo HairStudio Doré', url: '/images/slides/slide-1.png' },
+                                      { label: 'Visuel Salon Chic', url: '/images/services/coupe-femme.png' }
+                                    ]}
+                                  />
+
+                                  {/* Nom commercial / Marque */}
+                                  <div>
+                                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                      <span>Nom commercial</span>
+                                      <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.brandName !== undefined ? selectedSection.settings.brandName : (site?.name?.split('—')[0]?.trim() || 'HairStudio')}
+                                      onChange={(e) => updateSelectedSetting('brandName', e.target.value)}
+                                      placeholder="Nom du salon..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
+                                    />
+                                  </div>
+
+                                  {/* Slogan / Sous-titre */}
+                                  <div>
+                                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                      <span>Sous-titre / Slogan</span>
+                                      <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.subtitle !== undefined ? selectedSection.settings.subtitle : 'Salon de coiffure'}
+                                      onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                                      placeholder="Ex: Salon de coiffure d'exception..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
+                                    />
+                                  </div>
                                 </div>
 
-                                {/* Onglets de sélection du Slide actif (synchronise le canevas et l'inspecteur) */}
+                                {/* Section 2 : Bouton de réservation */}
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                  <div className="border-b border-stone-200 pb-2">
+                                    <span className="text-xs font-bold text-stone-900">Bouton d’action</span>
+                                  </div>
+                                  <ButtonLinkControl
+                                    label="Bouton"
+                                    buttonText={selectedSection.settings?.ctaButtonText !== undefined ? selectedSection.settings.ctaButtonText : 'Prendre rendez-vous'}
+                                    buttonLink={selectedSection.settings?.ctaButtonLink !== undefined ? selectedSection.settings.ctaButtonLink : '#reservation'}
+                                    onTextChange={(text) => updateSelectedSetting('ctaButtonText', text)}
+                                    onLinkChange={(link) => updateSelectedSetting('ctaButtonLink', link)}
+                                    placeholderText="Texte du bouton..."
+                                    placeholderLink="#reservation"
+                                  />
+                                </div>
+
+                                {/* Section 3 : Barre Supérieure (Top Bar) */}
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
+                                  <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                                    <label 
+                                      className="flex items-center gap-2 cursor-pointer select-none group"
+                                      onClick={() => {
+                                        const current = selectedSection.settings?.showTopBar !== false;
+                                        updateSelectedSetting('showTopBar', !current);
+                                      }}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showTopBar !== false}
+                                        onChange={() => {}}
+                                        className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-stone-300 cursor-pointer accent-amber-600"
+                                      />
+                                      <span className="text-xs font-bold text-stone-900 group-hover:text-amber-700 transition-colors">
+                                        Top Bar
+                                      </span>
+                                    </label>
+                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                                      selectedSection.settings?.showTopBar !== false
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : 'bg-stone-100 text-stone-500 border border-stone-200'
+                                    }`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${
+                                        selectedSection.settings?.showTopBar !== false ? 'bg-emerald-500' : 'bg-stone-400'
+                                      }`} />
+                                      <span>{selectedSection.settings?.showTopBar !== false ? 'Activé' : 'Masqué'}</span>
+                                    </span>
+                                  </div>
+
+                                  {selectedSection.settings?.showTopBar !== false && (
+                                    <div className="space-y-3 pt-1">
+                                      {/* Téléphone */}
+                                      <div>
+                                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                          <span>Téléphone</span>
+                                          <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.phone !== undefined ? selectedSection.settings.phone : '+1 555 123 4567'}
+                                          onChange={(e) => updateSelectedSetting('phone', e.target.value)}
+                                          placeholder="+1 555 123 4567"
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-800 font-mono"
+                                        />
+                                      </div>
+
+                                      {/* Email */}
+                                      <div>
+                                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                          <span>Email</span>
+                                          <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                                        </label>
+                                        <input
+                                          type="email"
+                                          value={selectedSection.settings?.email !== undefined ? selectedSection.settings.email : 'contact@hairstudio.com'}
+                                          onChange={(e) => updateSelectedSetting('email', e.target.value)}
+                                          placeholder="contact@salon.com"
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-800"
+                                        />
+                                      </div>
+
+                                      {/* Réseaux sociaux */}
+                                      <div className="space-y-2 pt-2 border-t border-stone-200/60">
+                                        <span className="text-[10px] uppercase font-bold text-stone-400 block">Liens réseaux sociaux</span>
+                                        
+                                        {/* Instagram */}
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-[11px] font-medium text-stone-600 w-16">Instagram</span>
+                                          <input
+                                            type="text"
+                                            value={selectedSection.settings?.instagramUrl !== undefined ? selectedSection.settings.instagramUrl : 'https://instagram.com'}
+                                            onChange={(e) => updateSelectedSetting('instagramUrl', e.target.value)}
+                                            placeholder="https://instagram.com/..."
+                                            className="flex-1 bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-[11px] outline-none focus:border-amber-500 text-stone-700"
+                                          />
+                                        </div>
+
+                                        {/* Facebook */}
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-[11px] font-medium text-stone-600 w-16">Facebook</span>
+                                          <input
+                                            type="text"
+                                            value={selectedSection.settings?.facebookUrl !== undefined ? selectedSection.settings.facebookUrl : 'https://facebook.com'}
+                                            onChange={(e) => updateSelectedSetting('facebookUrl', e.target.value)}
+                                            placeholder="https://facebook.com/..."
+                                            className="flex-1 bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-[11px] outline-none focus:border-amber-500 text-stone-700"
+                                          />
+                                        </div>
+
+                                        {/* TikTok */}
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-[11px] font-medium text-stone-600 w-16">TikTok</span>
+                                          <input
+                                            type="text"
+                                            value={selectedSection.settings?.tiktokUrl !== undefined ? selectedSection.settings.tiktokUrl : 'https://tiktok.com'}
+                                            onChange={(e) => updateSelectedSetting('tiktokUrl', e.target.value)}
+                                            placeholder="https://tiktok.com/@..."
+                                            className="flex-1 bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-[11px] outline-none focus:border-amber-500 text-stone-700"
+                                          />
+                                        </div>
+
+                                        {/* YouTube */}
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-[11px] font-medium text-stone-600 w-16">YouTube</span>
+                                          <input
+                                            type="text"
+                                            value={selectedSection.settings?.youtubeUrl !== undefined ? selectedSection.settings.youtubeUrl : 'https://youtube.com'}
+                                            onChange={(e) => updateSelectedSetting('youtubeUrl', e.target.value)}
+                                            placeholder="https://youtube.com/..."
+                                            className="flex-1 bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-[11px] outline-none focus:border-amber-500 text-stone-700"
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ) : selectedSection.type === 'hero' ? (
+                              <div className="space-y-4">
+                                {/* Option Carrousel épurée : Case à cocher + Badge Activé/Désactivé */}
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl flex items-center justify-between">
+                                  <label 
+                                    className="flex items-center gap-2 cursor-pointer select-none group"
+                                    onClick={() => {
+                                      const current = selectedSection.settings?.enableCarousel !== false;
+                                      updateSelectedSetting('enableCarousel', !current);
+                                    }}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedSection.settings?.enableCarousel !== false}
+                                      onChange={() => {}}
+                                      className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-stone-300 cursor-pointer accent-amber-600"
+                                    />
+                                    <span className="text-xs font-bold text-stone-900 group-hover:text-amber-700 transition-colors">
+                                      Carrousel
+                                    </span>
+                                  </label>
+
+                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all ${
+                                    selectedSection.settings?.enableCarousel !== false
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : 'bg-stone-100 text-stone-500 border border-stone-200'
+                                  }`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${
+                                      selectedSection.settings?.enableCarousel !== false ? 'bg-emerald-500' : 'bg-stone-400'
+                                    }`} />
+                                    <span>{selectedSection.settings?.enableCarousel !== false ? 'Activé' : 'Désactivé'}</span>
+                                  </span>
+                                </div>
+
+                                {/* Onglets Slide 1 & Slide 2 */}
                                 {selectedSection.settings?.enableCarousel !== false && (
                                   <div className="flex items-center gap-1.5 p-1 bg-stone-200/80 rounded-xl">
                                     <button
                                       type="button"
                                       onClick={() => updateSelectedSetting('activeSlideIndex', 0)}
-                                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
                                         (selectedSection.settings?.activeSlideIndex ?? 0) === 0
                                           ? 'bg-white text-stone-900 shadow-xs'
                                           : 'text-stone-600 hover:text-stone-900'
                                       }`}
                                     >
-                                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                                      <span>Slide 1 (Principal)</span>
+                                      Slide 1
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => updateSelectedSetting('activeSlideIndex', 1)}
-                                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                                      className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
                                         (selectedSection.settings?.activeSlideIndex ?? 0) === 1
                                           ? 'bg-white text-stone-900 shadow-xs'
                                           : 'text-stone-600 hover:text-stone-900'
                                       }`}
                                     >
-                                      <span>Slide 2 (Secondaire)</span>
+                                      Slide 2
                                     </button>
                                   </div>
                                 )}
@@ -1387,9 +1578,8 @@ function VisualEditorContent() {
                                 {/* Slide 1 Configuration */}
                                 {((selectedSection.settings?.activeSlideIndex ?? 0) === 0 || selectedSection.settings?.enableCarousel === false) && (
                                 <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
-                                  <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                                  <div className="border-b border-stone-200 pb-2">
                                     <span className="text-xs font-bold text-stone-900">Slide 1</span>
-                                    <span className="text-[10px] uppercase font-bold text-stone-400">Principal</span>
                                   </div>
 
                                   {/* Titre */}
@@ -1515,9 +1705,8 @@ function VisualEditorContent() {
                                 {/* Slide 2 Configuration (activé si enableCarousel !== false et onglet Slide 2 actif) */}
                                 {selectedSection.settings?.enableCarousel !== false && (selectedSection.settings?.activeSlideIndex ?? 0) === 1 && (
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
-                                    <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                                    <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Slide 2</span>
-                                      <span className="text-[10px] uppercase font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Carrousel</span>
                                     </div>
 
                                     {/* Titre */}
