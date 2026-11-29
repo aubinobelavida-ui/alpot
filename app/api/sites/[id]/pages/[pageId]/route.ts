@@ -106,3 +106,85 @@ export async function PUT(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+// PATCH: Update page title, slug, visibility
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string; pageId: string }> }
+) {
+  try {
+    const { id: siteId, pageId } = await params;
+    const user = await getCurrentUser();
+    const hasAccess = await verifySiteAccess(siteId, user);
+
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Accès non autorisé' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { title, slug, is_published, is_home } = body;
+
+    const db = getDb();
+
+    // Check slug uniqueness if changed
+    if (slug) {
+      const existing = db.prepare('SELECT id FROM site_pages WHERE site_id = ? AND slug = ? AND id != ?').get(siteId, slug, pageId);
+      if (existing) {
+        return NextResponse.json({ error: 'Cette URL (slug) est déjà utilisée par une autre page de votre site' }, { status: 409 });
+      }
+    }
+
+    db.prepare(`
+      UPDATE site_pages SET
+        title = COALESCE(?, title),
+        slug = COALESCE(?, slug),
+        is_published = COALESCE(?, is_published),
+        is_home = COALESCE(?, is_home)
+      WHERE id = ? AND site_id = ?
+    `).run(
+      title !== undefined ? title : null,
+      slug !== undefined ? slug : null,
+      is_published !== undefined ? (is_published ? 1 : 0) : null,
+      is_home !== undefined ? (is_home ? 1 : 0) : null,
+      pageId,
+      siteId
+    );
+
+    const updated = db.prepare('SELECT * FROM site_pages WHERE id = ?').get(pageId);
+    return NextResponse.json({ success: true, page: updated });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE: Delete a page and its sections
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string; pageId: string }> }
+) {
+  try {
+    const { id: siteId, pageId } = await params;
+    const user = await getCurrentUser();
+    const hasAccess = await verifySiteAccess(siteId, user);
+
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Accès non autorisé' }, { status: 403 });
+    }
+
+    const db = getDb();
+    const totalPages = db.prepare('SELECT COUNT(*) as count FROM site_pages WHERE site_id = ?').get(siteId) as any;
+    if (totalPages.count <= 1) {
+      return NextResponse.json({ error: 'Un site doit conserver au moins une page' }, { status: 400 });
+    }
+
+    const page = db.prepare('SELECT is_home FROM site_pages WHERE id = ? AND site_id = ?').get(pageId, siteId) as any;
+    if (page?.is_home) {
+      return NextResponse.json({ error: 'La page d’accueil ne peut pas être supprimée' }, { status: 400 });
+    }
+
+    db.prepare('DELETE FROM site_pages WHERE id = ? AND site_id = ?').run(pageId, siteId);
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

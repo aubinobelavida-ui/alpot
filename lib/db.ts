@@ -210,7 +210,7 @@ function initSchema(db: DatabaseSync) {
       FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
     );
 
-    -- Site Services (for professional craft & service sites)
+    -- Site Services (for professional craft, salon & service sites)
     CREATE TABLE IF NOT EXISTS site_services (
       id TEXT PRIMARY KEY,
       site_id TEXT NOT NULL,
@@ -219,6 +219,83 @@ function initSchema(db: DatabaseSync) {
       icon TEXT,
       price_starting_at REAL,
       duration TEXT,
+      category_name TEXT DEFAULT 'Coiffure & Soin',
+      duration_minutes INTEGER DEFAULT 45,
+      is_featured INTEGER DEFAULT 0,
+      image_url TEXT,
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+
+    -- Site Team Members (Coiffeurs, barbiers, collaborateurs)
+    CREATE TABLE IF NOT EXISTS site_team_members (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      role TEXT NOT NULL,
+      bio TEXT,
+      avatar_url TEXT,
+      specialties_json TEXT, -- ['Coupe Ciseaux', 'Barbe Traditionnelle']
+      is_active INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+
+    -- Site Bookings (Gestion du calendrier de réservation en 7 étapes)
+    CREATE TABLE IF NOT EXISTS site_bookings (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      service_id TEXT,
+      service_title TEXT NOT NULL,
+      team_member_id TEXT,
+      team_member_name TEXT,
+      client_name TEXT NOT NULL,
+      client_email TEXT NOT NULL,
+      client_phone TEXT NOT NULL,
+      booking_date TEXT NOT NULL, -- YYYY-MM-DD
+      booking_time TEXT NOT NULL, -- HH:mm
+      duration_minutes INTEGER NOT NULL DEFAULT 45,
+      total_price REAL NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'EUR',
+      status TEXT NOT NULL DEFAULT 'CONFIRMED', -- 'PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+
+    -- Site Opening Hours (Jours et heures d'ouverture du salon)
+    CREATE TABLE IF NOT EXISTS site_opening_hours (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      day_of_week TEXT NOT NULL, -- 'Lundi', 'Mardi', etc.
+      is_open INTEGER NOT NULL DEFAULT 1,
+      open_time TEXT DEFAULT '09:00',
+      close_time TEXT DEFAULT '19:30',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+
+    -- Site Gallery Items (Photos et réalisations avant/après du salon)
+    CREATE TABLE IF NOT EXISTS site_gallery_items (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Réalisations',
+      image_url TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+
+    -- Site Reviews (Avis clients et notations)
+    CREATE TABLE IF NOT EXISTS site_reviews (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL DEFAULT 5,
+      comment TEXT NOT NULL,
+      date TEXT DEFAULT 'Récemment',
+      service_name TEXT,
+      is_published INTEGER NOT NULL DEFAULT 1,
       FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
     );
 
@@ -268,7 +345,16 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_site_pages_site ON site_pages(site_id);
     CREATE INDEX IF NOT EXISTS idx_site_sections_page ON site_sections(page_id);
     CREATE INDEX IF NOT EXISTS idx_site_products_site ON site_products(site_id);
+    CREATE INDEX IF NOT EXISTS idx_site_team_site ON site_team_members(site_id);
+    CREATE INDEX IF NOT EXISTS idx_site_bookings_site ON site_bookings(site_id);
+    CREATE INDEX IF NOT EXISTS idx_site_hours_site ON site_opening_hours(site_id);
   `);
+
+  // Non-destructive migrations for existing SQLite databases
+  try { db.exec('ALTER TABLE site_services ADD COLUMN category_name TEXT DEFAULT "Coiffure & Soin";'); } catch {}
+  try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch {}
+  try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch {}
+  try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch {}
 }
 
 function seedInitialData(db: DatabaseSync) {
@@ -754,6 +840,141 @@ function seedInitialData(db: DatabaseSync) {
     ('srv-2', ?, 'Dressing & Bibliothèques Intégrées', 'Agencement optimisé du sol au plafond avec éclairages LED invisibles et ferrures amorties.', 'BookOpen', 2200, '1 semaine'),
     ('srv-3', ?, 'Escaliers Hélicoïdaux & Droits', 'Structures d’artisanat alliant métal noir et marches en bois massif verni haute résistance.', 'Layers', 3800, '2 semaines')
   `).run(demoSiteId, demoSiteId, demoSiteId);
+
+  // 5. Provision the First Hair Salon & Barbershop site ("L'Atelier BARON") for user-demo-1
+  const salonSiteId = 'site-hairstudio-demo';
+  db.prepare(`
+    INSERT OR REPLACE INTO site_instances (
+      id, user_id, template_id, name, subdomain_slug, status, type,
+      global_theme_json, seo_meta_json, company_info_json
+    ) VALUES (
+      ?, 'user-demo-1', 'tpl-luxe-barber', 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception', 'baron-coiffure-paris', 'CONFIGURING', 'SERVICE_SHOWCASE',
+      ?, ?, ?
+    )
+  `).run(
+    salonSiteId,
+    JSON.stringify({
+      primaryColor: '#c5a880',
+      secondaryColor: '#0f172a',
+      accentColor: '#d97706',
+      fontFamily: 'Playfair Display',
+      bodyFont: 'Inter',
+      buttonStyle: 'rounded-xl',
+      borderRadius: '12px',
+      currency: 'EUR',
+      languages: ['fr', 'en'],
+      timezone: 'Europe/Paris'
+    }),
+    JSON.stringify({
+      title: 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception à Paris',
+      description: 'Prenez rendez-vous en ligne chez L’Atelier BARON. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
+    }),
+    JSON.stringify({
+      phone: '01 42 68 00 00',
+      email: 'contact@latelier-baron.fr',
+      address: '18 Rue Royale, 75008 Paris',
+      instagram: 'https://instagram.com/latelierbaron'
+    })
+  );
+
+  // Clone Hair Salon Blueprint Pages
+  const salonBlueprint = getTemplateBlueprintPages('tpl-luxe-barber', 'SERVICE_SHOWCASE', 'L’Atelier BARON');
+  let sPageOrder = 0;
+  for (const bpPage of salonBlueprint) {
+    const pageId = `page-${salonSiteId}-${bpPage.slug || 'home'}`;
+    db.prepare(`
+      INSERT OR REPLACE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+      VALUES (?, ?, ?, ?, ?, ?, 1)
+    `).run(pageId, salonSiteId, bpPage.slug, bpPage.title, bpPage.is_home, sPageOrder++);
+
+    let secOrder = 0;
+    for (const s of bpPage.sections) {
+      db.prepare(`
+        INSERT OR REPLACE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        `sec-${pageId}-${secOrder}`,
+        pageId,
+        salonSiteId,
+        s.type,
+        s.name,
+        secOrder,
+        0,
+        JSON.stringify(s.settings),
+        JSON.stringify(s.styles)
+      );
+      secOrder++;
+    }
+  }
+
+  // Seed Hair Salon Services
+  db.prepare(`
+    INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+    VALUES
+    ('srv-baron-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
+    ('srv-baron-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
+    ('srv-baron-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
+    ('srv-baron-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
+    ('srv-baron-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
+  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+
+  // Seed Hair Salon Team Members
+  db.prepare(`
+    INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
+    VALUES
+    ('team-baron-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
+    ('team-baron-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
+    ('team-baron-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
+  `).run(salonSiteId, salonSiteId, salonSiteId);
+
+  // Seed Opening Hours
+  const salonHours = [
+    { day: 'Lundi', is_open: 0, open: '', close: '', order: 1 },
+    { day: 'Mardi', is_open: 1, open: '09:00', close: '19:30', order: 2 },
+    { day: 'Mercredi', is_open: 1, open: '09:00', close: '19:30', order: 3 },
+    { day: 'Jeudi', is_open: 1, open: '09:00', close: '20:00', order: 4 },
+    { day: 'Vendredi', is_open: 1, open: '09:00', close: '20:00', order: 5 },
+    { day: 'Samedi', is_open: 1, open: '08:30', close: '19:00', order: 6 },
+    { day: 'Dimanche', is_open: 0, open: '', close: '', order: 7 }
+  ];
+  for (const h of salonHours) {
+    db.prepare(`
+      INSERT OR REPLACE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(`hour-${salonSiteId}-${h.day}`, salonSiteId, h.day, h.is_open, h.open, h.close, h.order);
+  }
+
+  // Seed Gallery Items
+  db.prepare(`
+    INSERT OR REPLACE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+    VALUES
+    ('gal-1', ?, 'Dégradé Ciseaux & Barbe Structurée', 'Coupes Homme', 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80', 1),
+    ('gal-2', ?, 'Rasage Traditionnel à l’Ancienne', 'Barbier & Rituels', 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80', 2),
+    ('gal-3', ?, 'Coupe Texturée & Finition Mate', 'Coupes Homme', 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80', 3),
+    ('gal-4', ?, 'Fauteuils Cuir & Ambiance Privative', 'Le Salon', 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80', 4)
+  `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+
+  // Seed Verified Reviews
+  db.prepare(`
+    INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+    VALUES
+    ('rev-1', ?, 'Julien B.', 5, 'Le rituel serviette chaude et massage crânien est une pure parenthèse de détente. Alexandre est un véritable maître artisan.', 'Il y a 3 jours', 'Taille de Barbe & Serviette Chaude', 1),
+    ('rev-2', ?, 'Maxime D.', 5, 'Un lieu splendide rue Royale. Coupe ciseaux impeccable qui repousse parfaitement. Je ne changerais de salon pour rien au monde.', 'Il y a 1 semaine', 'Coupe Signature Ciseaux', 1),
+    ('rev-3', ?, 'Antoine V.', 5, 'Forfait marié réservé pour le matin du mariage : un moment de détente parfait et des finitions impeccables.', 'Il y a 2 semaines', 'Forfait Marié Prestige', 1)
+  `).run(salonSiteId, salonSiteId, salonSiteId);
+
+  // Seed a sample confirmed booking
+  db.prepare(`
+    INSERT OR REPLACE INTO site_bookings (
+      id, site_id, service_id, service_title, team_member_id, team_member_name,
+      client_name, client_email, client_phone, booking_date, booking_time, duration_minutes,
+      total_price, currency, status, notes
+    ) VALUES (
+      'bk-demo-1', ?, 'srv-baron-1', 'Coupe Signature Ciseaux & Shampoing Massant', 'team-baron-1', 'Alexandre Vance',
+      'Thomas Martin', 'demo@helpot.com', '06 12 34 56 78', '2026-11-30', '14:30', 45,
+      42.00, 'EUR', 'CONFIRMED', 'Client régulier - Café noisette'
+    )
+  `).run(salonSiteId);
 }
 
 // Generate rich standard sections for blueprints (Landing + 3 Annex pages per template)
@@ -964,36 +1185,12 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
     });
   }
 
-  // 7. BARON — SOINS & BARBIER
+  // 7. BARON — SOINS & BARBIER / SALON DE COIFFURE (HairStudio)
   if (templateId === 'tpl-luxe-barber') {
-    return buildUniversePages({
+    return buildHairSalonPages({
       templateId,
-      brandName: 'BARON Soins',
-      primaryColor: '#78350f',
-      darkTheme: false,
-      heroTitle: 'Le Sanctuaire du Soin Masculin & de la Coiffure d’Élite',
-      heroSubtitle: 'Rituels de rasage traditionnel à l’ancienne, coupes aux ciseaux de précision et soins capillaires botaniques dans une atmosphère feutrée.',
-      heroImage: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80',
-      catalogSlug: 'soins',
-      catalogTitle: 'Carte des Soins & Tarifs',
-      catalogSubtitle: 'Forfaits coupe, taille de barbe au coupe-chou et soins complets du visage.',
-      universeTitle: 'L’Artisanat Barbier & l’Ambiance Privée',
-      universeSubtitle: 'Fauteuils cuir vintage, serviettes chaudes parfumées et produits cosmétiques artisanaux.',
-      contactTitle: 'Prise de Rendez-vous en Ligne',
-      featuresTagline: 'TRADITION & ÉLÉGANCE',
-      featuresHeading: 'L’expérience de soin BARON',
-      featuresItems: [
-        { icon: 'Award', title: 'Maîtres Barbiers Qualifiés', description: 'Techniques de coupe précises aux ciseaux et maîtrise du rasoir droit traditionnel.' },
-        { icon: 'Compass', title: 'Produits 100% Botaniques', description: 'Huiles de barbe bio, baumes nourrissants et shampoings sans sulfate fabriqués en France.' },
-        { icon: 'ShieldCheck', title: 'Hygiène & Confort Absolu', description: 'Stérilisation des instruments entre chaque client et serviettes en coton chaud.' }
-      ],
-      testimonials: [
-        { author: 'Julien B.', role: 'Client régulier à Paris', content: 'Le rituel serviette chaude et massage crânien est une pure parenthèse de détente.', rating: 5 }
-      ],
-      ctaTitle: 'Offrez un moment d’exception',
-      ctaSubtitle: 'Bons cadeaux personnalisés et réservation immédiate de créneau.',
-      ctaButton: 'Prendre rendez-vous',
-      ctaBg: '#27272a'
+      brandName: brandName || 'L’Atelier BARON',
+      primaryColor: '#c5a880'
     });
   }
 
@@ -1027,6 +1224,253 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
     ctaButton: 'Prendre contact',
     ctaBg: '#0f172a'
   });
+}
+
+// Helper builder to generate complete Hair Salon pages (9 distinct modular blocks + booking engine)
+function buildHairSalonPages(cfg: any) {
+  const brandName = cfg.brandName || 'L’Atelier BARON';
+  const primaryColor = cfg.primaryColor || '#c5a880';
+
+  const navLinks = [
+    { label: 'Accueil', url: '/' },
+    { label: 'Prestations & Tarifs', url: '/soins' },
+    { label: 'Notre Équipe', url: '/equipe' },
+    { label: 'Réservation en Ligne', url: '/reservation' }
+  ];
+
+  const headerSection = {
+    type: 'header',
+    name: '01. En-tête & Navigation',
+    settings: {
+      brandName,
+      logoText: 'BARON',
+      navLinks,
+      ctaButtonText: 'Prendre Rendez-vous',
+      ctaButtonLink: '/reservation'
+    },
+    styles: { bgColor: '#ffffff', textColor: '#0f172a' }
+  };
+
+  const footerSection = {
+    type: 'salon_footer',
+    name: '09. Coordonnées & Horaires',
+    settings: {
+      copyright: `© ${new Date().getFullYear()} ${brandName}. Salon de Coiffure & Barbier d’Exception.`,
+      phone: '01 42 68 00 00',
+      email: 'contact@latelier-baron.fr',
+      address: '18 Rue Royale, 75008 Paris',
+      hours: [
+        { day: 'Lundi', hours: 'Fermé' },
+        { day: 'Mardi', hours: '09:00 - 19:30' },
+        { day: 'Mercredi', hours: '09:00 - 19:30' },
+        { day: 'Jeudi', hours: '09:00 - 20:00' },
+        { day: 'Vendredi', hours: '09:00 - 20:00' },
+        { day: 'Samedi', hours: '08:30 - 19:00' },
+        { day: 'Dimanche', hours: 'Fermé' }
+      ],
+      socials: [
+        { name: 'Instagram', url: 'https://instagram.com' },
+        { name: 'Facebook', url: 'https://facebook.com' }
+      ]
+    },
+    styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
+  };
+
+  return [
+    // Page 1: Accueil (Composée des 9 blocs demandés par le client)
+    {
+      slug: '',
+      title: 'Accueil',
+      is_home: 1,
+      sort_order: 0,
+      sections: [
+        headerSection,
+        {
+          type: 'hero',
+          name: '02. Hero / Grande Bannière',
+          settings: {
+            title: 'L’Art de la Coiffure & du Rasage Traditionnel',
+            subtitle: 'Coupes ciseaux de haute précision, rituels de soin aux serviettes chaudes et taille de barbe sur-mesure dans une atmosphère feutrée et chaleureuse.',
+            ctaPrimaryText: 'Prendre rendez-vous',
+            ctaPrimaryLink: '/reservation',
+            ctaSecondaryText: 'Découvrir la carte des soins',
+            ctaSecondaryLink: '/soins',
+            bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1600&q=80',
+            overlayOpacity: 55,
+            alignment: 'center'
+          },
+          styles: { paddingTop: '95px', paddingBottom: '95px', textColor: '#ffffff' }
+        },
+        {
+          type: 'presentation',
+          name: '03. Présentation du Salon',
+          settings: {
+            tagline: 'NOTRE MAISON & PHILOSOPHIE',
+            heading: 'Un salon d’artisanat dédié à l’élégance',
+            description: 'Né de la passion du geste juste et des finitions soignées, notre salon associe les techniques séculaires de barbier au savoir-faire contemporain de la haute coiffure. Chaque rendez-vous est pensé comme une véritable parenthèse de détente.',
+            imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1000&q=80',
+            highlights: [
+              { title: '15 ans de Savoir-Faire', desc: 'Maîtres artisans coiffeurs et barbiers certifiés' },
+              { title: 'Produits 100% Botaniques', desc: 'Formules naturelles sans sulfates ni parabènes' },
+              { title: 'Moment Privilège', desc: 'Fauteuils en cuir vintage, café expresso ou thé offert' }
+            ]
+          },
+          styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'services_featured',
+          name: '04. Prestations Vedettes & Tarifs',
+          settings: {
+            tagline: 'CARTE DES SOINS',
+            heading: 'Nos Prestations Vedettes',
+            description: 'Chaque prestation débute par un diagnostic morphologique et un shampoing massant relaxant.'
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'gallery',
+          name: '05. Galerie Photos des Réalisations',
+          settings: {
+            tagline: 'AVANT / APRÈS & CRÉATIONS',
+            heading: 'Nos Réalisations au Salon',
+            description: 'Découvrez les coupes, dégradés et métamorphoses signés par nos coiffeurs et barbiers.',
+            items: [
+              { title: 'Dégradé Ciseaux & Barbe Structurée', category: 'Coupe & Barbe', imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Rituel Rasoir Coupe-Chou', category: 'Rasage à l’ancienne', imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Coupe Texturée Moderne & Cire Mate', category: 'Stylisme Coiffure', imageUrl: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80' },
+              { title: 'Ambiance Feutrée & Fauteuils Cuir', category: 'Le Salon', imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80' }
+            ]
+          },
+          styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'team',
+          name: '06. Notre Équipe de Coiffeurs',
+          settings: {
+            tagline: 'EXPERTS PASSIONNÉS',
+            heading: 'Rencontrez Nos Maîtres Artisans',
+            description: 'Une équipe de coiffeurs et barbiers dévoués à la mise en valeur de votre personnalité.'
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'testimonials',
+          name: '07. Témoignages & Avis Clients',
+          settings: {
+            tagline: 'AVIS CERTIFIÉS GOOGLE (4.9/5)',
+            heading: 'Ce que nos clients fidèles disent de nous',
+            items: [
+              { author: 'Julien B.', role: 'Client régulier depuis 3 ans', content: 'Le rituel serviette chaude et massage crânien est une pure parenthèse de détente. Alexandre est un véritable artiste du ciseau.', rating: 5 },
+              { author: 'Maxime D.', role: 'Rendez-vous mensuel', content: 'Un salon exceptionnel rue Royale. Coupe impeccable qui repousse parfaitement. Accueil chaleureux et café offert.', rating: 5 },
+              { author: 'Antoine V.', role: 'Forfait Marié Prestige', content: 'Préparation le matin de mon mariage : prise en charge royale, taille de barbe au millimètre et sérénité totale !', rating: 5 }
+            ]
+          },
+          styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+        },
+        {
+          type: 'cta_banner',
+          name: '08. Appel à l’Action (Réservation)',
+          settings: {
+            title: 'Envie d’une coupe parfaite ou d’un rasage d’exception ?',
+            subtitle: 'Choisissez votre coiffeur préféré et confirmez votre réservation en moins de 2 minutes.',
+            buttonText: 'Prendre rendez-vous en ligne',
+            buttonLink: '/reservation'
+          },
+          styles: { bgColor: '#18181b', textColor: '#ffffff', paddingTop: '75px', paddingBottom: '75px' }
+        },
+        footerSection
+      ]
+    },
+
+    // Page 2: Prestations
+    {
+      slug: 'soins',
+      title: 'Prestations & Tarifs',
+      is_home: 0,
+      sort_order: 1,
+      sections: [
+        headerSection,
+        {
+          type: 'hero',
+          name: 'Bannière Soins',
+          settings: {
+            title: 'Nos Prestations & Rituels de Soin',
+            subtitle: 'Tarifs transparents, produits naturels d’exception et diagnostic personnalisé offert.',
+            bgImageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1600&q=80',
+            overlayOpacity: 60,
+            ctaPrimaryText: 'Prendre Rendez-vous',
+            ctaPrimaryLink: '/reservation'
+          },
+          styles: { paddingTop: '70px', paddingBottom: '70px' }
+        },
+        {
+          type: 'services_featured',
+          name: 'Carte Complète des Prestations',
+          settings: {
+            tagline: 'AU MENU',
+            heading: 'Coupe, Barbe & Rituels Botaniques',
+            description: 'Sélectionnez le soin qui vous convient et réservez directement votre créneau.'
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+        },
+        footerSection
+      ]
+    },
+
+    // Page 3: L'Équipe
+    {
+      slug: 'equipe',
+      title: 'Notre Équipe',
+      is_home: 0,
+      sort_order: 2,
+      sections: [
+        headerSection,
+        {
+          type: 'hero',
+          name: 'Bannière Équipe',
+          settings: {
+            title: 'Des Artisans Passionnés à Votre Écoute',
+            subtitle: 'Découvrez les parcours et spécialités de nos maîtres coiffeurs et barbiers.',
+            bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1600&q=80',
+            overlayOpacity: 60
+          },
+          styles: { paddingTop: '70px', paddingBottom: '70px' }
+        },
+        {
+          type: 'team',
+          name: 'Grille des Coiffeurs',
+          settings: {
+            tagline: 'NOTRE ÉQUIPE',
+            heading: 'Choisissez votre spécialiste',
+            description: 'Chaque membre de l’équipe maîtrise un art spécifique : dégradés américains, taille au coupe-chou, coloration naturelle.'
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+        },
+        footerSection
+      ]
+    },
+
+    // Page 4: Réservation
+    {
+      slug: 'reservation',
+      title: 'Prendre Rendez-vous',
+      is_home: 0,
+      sort_order: 3,
+      sections: [
+        headerSection,
+        {
+          type: 'booking_engine',
+          name: 'Module Interactif de Réservation (7 étapes)',
+          settings: {
+            heading: 'Réservez votre créneau en ligne',
+            subtitle: 'Choisissez votre prestation, votre coiffeur préféré et sélectionnez l’horaire qui vous convient le mieux.'
+          },
+          styles: { bgColor: '#f8fafc', paddingTop: '60px', paddingBottom: '80px' }
+        },
+        footerSection
+      ]
+    }
+  ];
 }
 
 // Helper builder to generate 4 realistic pages per universe
@@ -1582,9 +2026,11 @@ export function getDemoServicesForTemplate(templateId: string): any[] {
   }
   if (templateId === 'tpl-luxe-barber') {
     return [
-      { id: 'srv-1', title: 'Coupe Signature & Coiffage aux Ciseaux', description: 'Diagnostic personnalisé, shampoing massant et coiffage aux produits naturels.', icon: 'Scissors', price_starting_at: 35, duration: '45 min' },
-      { id: 'srv-2', title: 'Taille de Barbe & Rasage Traditionnel', description: 'Serviette chaude parfumée aux huiles essentielles, rasoir coupe-chou et baume apaisant.', icon: 'Award', price_starting_at: 28, duration: '30 min' },
-      { id: 'srv-3', title: 'Rituel Privilège Complet Homme', description: 'Coupe + taille de barbe + soin du visage purifiant et serviette fraîche.', icon: 'Sparkles', price_starting_at: 58, duration: '1h15' }
+      { id: 'srv-baron-1', title: 'Coupe Signature Ciseaux & Shampoing Massant', description: 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', icon: 'Scissors', price_starting_at: 42, duration: '45 min', category_name: 'Coiffure Homme', is_featured: 1 },
+      { id: 'srv-baron-2', title: 'Taille de Barbe Traditionnelle & Serviette Chaude', description: 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', icon: 'Award', price_starting_at: 32, duration: '35 min', category_name: 'Barbier & Rasage', is_featured: 1 },
+      { id: 'srv-baron-3', title: 'Protocole Soin Profond & Kératine Botanique', description: 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', icon: 'Sparkles', price_starting_at: 58, duration: '50 min', category_name: 'Soins Capillaires', is_featured: 0 },
+      { id: 'srv-baron-4', title: 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', description: 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', icon: 'ShieldCheck', price_starting_at: 95, duration: '1h 30 min', category_name: 'Forfaits Prestige', is_featured: 1 },
+      { id: 'srv-baron-5', title: 'Coloration Nuance & Camouflage Gris Naturel', description: 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', icon: 'Palette', price_starting_at: 45, duration: '40 min', category_name: 'Coloration', is_featured: 0 }
     ];
   }
   if (templateId === 'tpl-juris-lex') {

@@ -44,7 +44,42 @@ export async function GET(
     const services = db.prepare(`
       SELECT * FROM site_services
       WHERE site_id = ?
-      ORDER BY title ASC
+      ORDER BY is_featured DESC, title ASC
+    `).all(id) as any[];
+
+    // Salon team members, opening hours, gallery, reviews and bookings
+    const rawTeam = db.prepare(`
+      SELECT * FROM site_team_members
+      WHERE site_id = ?
+      ORDER BY sort_order ASC
+    `).all(id) as any[];
+    const teamMembers = rawTeam.map(t => ({
+      ...t,
+      specialties: t.specialties_json ? JSON.parse(t.specialties_json) : []
+    }));
+
+    const openingHours = db.prepare(`
+      SELECT * FROM site_opening_hours
+      WHERE site_id = ?
+      ORDER BY sort_order ASC
+    `).all(id) as any[];
+
+    const galleryItems = db.prepare(`
+      SELECT * FROM site_gallery_items
+      WHERE site_id = ?
+      ORDER BY sort_order ASC
+    `).all(id) as any[];
+
+    const reviews = db.prepare(`
+      SELECT * FROM site_reviews
+      WHERE site_id = ?
+      ORDER BY id DESC
+    `).all(id) as any[];
+
+    const bookings = db.prepare(`
+      SELECT * FROM site_bookings
+      WHERE site_id = ?
+      ORDER BY booking_date DESC, booking_time DESC
     `).all(id) as any[];
 
     return NextResponse.json({
@@ -54,7 +89,12 @@ export async function GET(
         seoMeta: site.seo_meta_json ? JSON.parse(site.seo_meta_json) : {},
         companyInfo: site.company_info_json ? JSON.parse(site.company_info_json) : {},
         products,
-        services
+        services,
+        teamMembers,
+        openingHours,
+        galleryItems,
+        reviews,
+        bookings
       },
       pages
     });

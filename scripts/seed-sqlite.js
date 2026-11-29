@@ -10,88 +10,384 @@ if (!fs.existsSync(dataDir)) {
 const dbPath = path.join(dataDir, 'helpot.db');
 const db = new DatabaseSync(dbPath);
 
-console.log('--- Reseeding 11 Evocative Templates & Blueprints in local SQLite ---');
+console.log('--- Initialisation & Synchronisation des modules Salon & HairStudio ---');
 
-const updateTpl = db.prepare(`
-  UPDATE templates 
-  SET name = ?, headline = ?, description = ?
-  WHERE id = ?
+// 1. Create tables if not exist
+db.exec(`
+  CREATE TABLE IF NOT EXISTS site_team_members (
+    id TEXT PRIMARY KEY,
+    site_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    bio TEXT,
+    avatar_url TEXT,
+    specialties_json TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS site_bookings (
+    id TEXT PRIMARY KEY,
+    site_id TEXT NOT NULL,
+    service_id TEXT,
+    service_title TEXT NOT NULL,
+    team_member_id TEXT,
+    team_member_name TEXT,
+    client_name TEXT NOT NULL,
+    client_email TEXT NOT NULL,
+    client_phone TEXT NOT NULL,
+    booking_date TEXT NOT NULL,
+    booking_time TEXT NOT NULL,
+    duration_minutes INTEGER NOT NULL DEFAULT 45,
+    total_price REAL NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    status TEXT NOT NULL DEFAULT 'CONFIRMED',
+    notes TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS site_opening_hours (
+    id TEXT PRIMARY KEY,
+    site_id TEXT NOT NULL,
+    day_of_week TEXT NOT NULL,
+    is_open INTEGER NOT NULL DEFAULT 1,
+    open_time TEXT DEFAULT '09:00',
+    close_time TEXT DEFAULT '19:30',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS site_gallery_items (
+    id TEXT PRIMARY KEY,
+    site_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Réalisations',
+    image_url TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS site_reviews (
+    id TEXT PRIMARY KEY,
+    site_id TEXT NOT NULL,
+    author_name TEXT NOT NULL,
+    rating INTEGER NOT NULL DEFAULT 5,
+    comment TEXT NOT NULL,
+    date TEXT DEFAULT 'Récemment',
+    service_name TEXT,
+    is_published INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+  );
 `);
 
-const templatesUpdates = [
+try { db.exec('ALTER TABLE site_services ADD COLUMN category_name TEXT DEFAULT "Coiffure & Soin";'); } catch {}
+try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch {}
+try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch {}
+try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch {}
+
+// 2. Provision the Hair Salon site instance ("site-hairstudio-demo")
+const salonSiteId = 'site-hairstudio-demo';
+db.prepare(`
+  INSERT OR REPLACE INTO site_instances (
+    id, user_id, template_id, name, subdomain_slug, status, type,
+    global_theme_json, seo_meta_json, company_info_json
+  ) VALUES (
+    ?, 'user-demo-1', 'tpl-luxe-barber', 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception', 'baron-coiffure-paris', 'CONFIGURING', 'SERVICE_SHOWCASE',
+    ?, ?, ?
+  )
+`).run(
+  salonSiteId,
+  JSON.stringify({
+    primaryColor: '#c5a880',
+    secondaryColor: '#0f172a',
+    accentColor: '#d97706',
+    fontFamily: 'Playfair Display',
+    bodyFont: 'Inter',
+    buttonStyle: 'rounded-xl',
+    borderRadius: '12px',
+    currency: 'EUR',
+    languages: ['fr', 'en'],
+    timezone: 'Europe/Paris'
+  }),
+  JSON.stringify({
+    title: 'L’Atelier BARON — Salon de Coiffure & Barbier d’Exception à Paris',
+    description: 'Prenez rendez-vous en ligne chez L’Atelier BARON. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
+  }),
+  JSON.stringify({
+    phone: '01 42 68 00 00',
+    email: 'contact@latelier-baron.fr',
+    address: '18 Rue Royale, 75008 Paris',
+    instagram: 'https://instagram.com/latelierbaron'
+  })
+);
+
+// 3. Provision the 4 Hair Salon Pages with the 9 blocks
+const salonPages = [
   {
-    id: 'tpl-gamingbm-esport',
-    name: 'AURA — Gaming',
-    headline: 'L’univers gaming d’élite : setups esport cyberpunk, hardware surpuissant et périphériques de précision.',
-    description: 'Une identité visuelle dark mode percutante avec néons bleus/violets. Optimisé pour la vente de tours gaming assemblées, cartes graphiques RTX, claviers mécaniques RGB, écrans 240Hz et fauteuils gaming.'
+    slug: '',
+    title: 'Accueil',
+    is_home: 1,
+    sections: [
+      {
+        type: 'header',
+        name: '01. En-tête & Navigation',
+        settings: {
+          brandName: 'L’Atelier BARON',
+          navLinks: [
+            { label: 'Accueil', url: '/' },
+            { label: 'Prestations & Tarifs', url: '/soins' },
+            { label: 'Notre Équipe', url: '/equipe' },
+            { label: 'Réservation', url: '/reservation' }
+          ],
+          ctaButtonText: 'Prendre Rendez-vous'
+        },
+        styles: { bgColor: '#ffffff', textColor: '#0f172a' }
+      },
+      {
+        type: 'hero',
+        name: '02. Hero / Grande Bannière',
+        settings: {
+          title: 'L’Art de la Coiffure & du Rasage Traditionnel',
+          subtitle: 'Coupes ciseaux de haute précision, rituels de soin aux serviettes chaudes et taille de barbe sur-mesure dans une atmosphère feutrée.',
+          ctaPrimaryText: 'Prendre rendez-vous',
+          ctaPrimaryLink: '/reservation',
+          ctaSecondaryText: 'Découvrir la carte des soins',
+          ctaSecondaryLink: '/soins',
+          bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1600&q=80',
+          overlayOpacity: 55
+        },
+        styles: { paddingTop: '95px', paddingBottom: '95px', textColor: '#ffffff' }
+      },
+      {
+        type: 'presentation',
+        name: '03. Présentation du Salon',
+        settings: {
+          tagline: 'NOTRE MAISON & PHILOSOPHIE',
+          heading: 'Un salon d’artisanat dédié à l’élégance',
+          description: 'Né de la passion du geste juste et des finitions soignées, notre salon associe les techniques séculaires de barbier au savoir-faire contemporain de la haute coiffure.',
+          imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1000&q=80'
+        },
+        styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+      },
+      {
+        type: 'services_featured',
+        name: '04. Prestations Vedettes & Tarifs',
+        settings: {
+          tagline: 'CARTE DES SOINS',
+          heading: 'Nos Prestations Vedettes',
+          description: 'Chaque prestation débute par un diagnostic morphologique et un shampoing massant relaxant.'
+        },
+        styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+      },
+      {
+        type: 'gallery',
+        name: '05. Galerie Photos des Réalisations',
+        settings: {
+          tagline: 'AVANT / APRÈS & CRÉATIONS',
+          heading: 'Nos Réalisations au Salon',
+          description: 'Découvrez les coupes et métamorphoses signées par nos coiffeurs.'
+        },
+        styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+      },
+      {
+        type: 'team',
+        name: '06. Notre Équipe de Coiffeurs',
+        settings: {
+          tagline: 'EXPERTS PASSIONNÉS',
+          heading: 'Rencontrez Nos Maîtres Artisans',
+          description: 'Une équipe de coiffeurs et barbiers dévoués à la mise en valeur de votre personnalité.'
+        },
+        styles: { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+      },
+      {
+        type: 'testimonials',
+        name: '07. Témoignages & Avis Clients',
+        settings: {
+          tagline: 'AVIS CERTIFIÉS GOOGLE (4.9/5)',
+          heading: 'Ce que nos clients fidèles disent de nous'
+        },
+        styles: { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+      },
+      {
+        type: 'cta_banner',
+        name: '08. Appel à l’Action (Réservation)',
+        settings: {
+          title: 'Envie d’une coupe parfaite ou d’un rasage d’exception ?',
+          subtitle: 'Choisissez votre coiffeur préféré et confirmez votre réservation en moins de 2 minutes.',
+          buttonText: 'Prendre rendez-vous en ligne'
+        },
+        styles: { bgColor: '#18181b', textColor: '#ffffff', paddingTop: '75px', paddingBottom: '75px' }
+      },
+      {
+        type: 'salon_footer',
+        name: '09. Coordonnées & Horaires',
+        settings: {
+          copyright: '© 2026 L’Atelier BARON. Tous droits réservés.',
+          phone: '01 42 68 00 00',
+          email: 'contact@latelier-baron.fr',
+          address: '18 Rue Royale, 75008 Paris'
+        },
+        styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
+      }
+    ]
   },
   {
-    id: 'tpl-shopelios-energy',
-    name: 'IGNIS — Énergie & Bois',
-    headline: 'Combustibles écologiques haute performance, pellets certifiés DINplus et solutions de chauffage durable.',
-    description: 'La référence e-commerce pour distributeurs de granulés de bois, bûches compressées et poêles. Inclut calculateur de livraison palette, fiche technique complète et devis pro.'
+    slug: 'soins',
+    title: 'Prestations & Tarifs',
+    is_home: 0,
+    sections: [
+      {
+        type: 'header',
+        name: '01. En-tête & Navigation',
+        settings: { brandName: 'L’Atelier BARON' },
+        styles: { bgColor: '#ffffff', textColor: '#0f172a' }
+      },
+      {
+        type: 'services_featured',
+        name: 'Carte Complète des Prestations',
+        settings: { tagline: 'AU MENU', heading: 'Coupe, Barbe & Rituels Botaniques' },
+        styles: { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+      },
+      {
+        type: 'salon_footer',
+        name: '09. Coordonnées & Horaires',
+        settings: { copyright: '© 2026 L’Atelier BARON. Tous droits réservés.' },
+        styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
+      }
+    ]
   },
   {
-    id: 'tpl-topgart-garden',
-    name: 'TERRA — Espaces Verts & Outillage',
-    headline: 'Matériel de motoculture professionnelle, outillage robuste et équipements de précision pour espaces verts.',
-    description: 'L’univers pour revendeurs de matériel de jardinage et motoculture. Présentation soignée des garanties 2 à 5 ans, pièces détachées et comparateur de motorisations.'
+    slug: 'equipe',
+    title: 'Notre Équipe',
+    is_home: 0,
+    sections: [
+      {
+        type: 'header',
+        name: '01. En-tête & Navigation',
+        settings: { brandName: 'L’Atelier BARON' },
+        styles: { bgColor: '#ffffff', textColor: '#0f172a' }
+      },
+      {
+        type: 'team',
+        name: 'Grille des Coiffeurs & Barbiers',
+        settings: { tagline: 'NOTRE ÉQUIPE', heading: 'Rencontrez Nos Maîtres Artisans' },
+        styles: { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+      },
+      {
+        type: 'salon_footer',
+        name: '09. Coordonnées & Horaires',
+        settings: { copyright: '© 2026 L’Atelier BARON. Tous droits réservés.' },
+        styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
+      }
+    ]
   },
   {
-    id: 'tpl-lenha-design',
-    name: 'NORDIC — Poêles & Design',
-    headline: 'Élégance scandinave, flamme contemporaine et confort thermique haute efficacité Flamme Verte 7*.',
-    description: 'Univers épuré pour cheministes et installateurs de poêles à bois et granulés. Intègre simulateur de puissance en kW, visuels immersifs et demandes d’étude thermique préalable.'
-  },
-  {
-    id: 'tpl-hlg-appliances',
-    name: 'KRONOS — Électroménager & Cuisine',
-    headline: 'Électroménager d’exception, équipements encastrables et technologies silencieuses pour la cuisine moderne.',
-    description: 'Boutique haut de gamme axée sur la clarté et la confiance. Présentation soignée des indices d’énergie, des dimensions d’encastrement et options de livraison avec mise en service.'
-  },
-  {
-    id: 'tpl-woodcraft-pro',
-    name: 'SYLVA — Artisanat & Bois',
-    headline: 'Menuiserie d’art, ébénisterie sur-mesure et aménagements intérieurs durables.',
-    description: 'Template premium pour artisans menuisiers, agenceurs et créateurs d’espaces bois d’exception.'
-  },
-  {
-    id: 'tpl-luxe-barber',
-    name: 'BARON — Soins & Barbier',
-    headline: 'L’art traditionnel du rasage, coupes d’exception et rituels de soin masculin haut de gamme.',
-    description: 'Template élégant au style vintage moderne pour salons de coiffure masculine et barbiers d’élite.'
-  },
-  {
-    id: 'tpl-juris-lex',
-    name: 'JUSTICIA — Droit & Conseil',
-    headline: 'Rigueur, discrétion et excellence juridique au service de vos intérêts et de votre entreprise.',
-    description: 'Template sobre et rassurant pour cabinets d’avocats, notaires et consultants juridiques d’affaires.'
-  },
-  {
-    id: 'tpl-zen-spa',
-    name: 'SERENA — Spa & Bien-Être',
-    headline: 'Un sanctuaire de sérénité dédié à la régénération du corps, à la relaxation et aux soins holistiques.',
-    description: 'Atmosphère apaisante avec tons minéraux, conçu pour instituts de beauté, spas et centres de bien-être.'
-  },
-  {
-    id: 'tpl-minimal-mode',
-    name: 'ÉPURE — Mode & Prêt-à-Porter',
-    headline: 'Vestiaire contemporain éco-responsable, coupes intemporelles et matières d’exception.',
-    description: 'Boutique e-commerce minimaliste et responsive avec panier slide-over, filtres de tailles et fiches produits immersives.'
-  },
-  {
-    id: 'tpl-gourmet-bio',
-    name: 'TERROIR — Gastronomie Fine',
-    headline: 'Sélection rigoureuse de produits du terroir, épicerie artisanale et vins de vignerons passionnés.',
-    description: 'Catalogue gourmand chaleureux avec badges d’origine AOP/BIO, accords mets-vins et commande directe.'
+    slug: 'reservation',
+    title: 'Prendre Rendez-vous',
+    is_home: 0,
+    sections: [
+      {
+        type: 'header',
+        name: '01. En-tête & Navigation',
+        settings: { brandName: 'L’Atelier BARON' },
+        styles: { bgColor: '#ffffff', textColor: '#0f172a' }
+      },
+      {
+        type: 'booking_engine',
+        name: 'Module Interactif de Réservation (7 étapes)',
+        settings: {
+          heading: 'Réservez votre créneau en ligne',
+          subtitle: 'Parcours en 7 étapes : prestation, coiffeur, date et créneau en direct.'
+        },
+        styles: { bgColor: '#f8fafc', paddingTop: '60px', paddingBottom: '80px' }
+      },
+      {
+        type: 'salon_footer',
+        name: '09. Coordonnées & Horaires',
+        settings: { copyright: '© 2026 L’Atelier BARON. Tous droits réservés.' },
+        styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
+      }
+    ]
   }
 ];
 
-for (const t of templatesUpdates) {
-  updateTpl.run(t.name, t.headline, t.description, t.id);
-  console.log(`✓ Mis à jour : ${t.id} -> ${t.name}`);
+let pOrder = 0;
+for (const p of salonPages) {
+  const pageId = `page-${salonSiteId}-${p.slug || 'home'}`;
+  db.prepare(`
+    INSERT OR REPLACE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+    VALUES (?, ?, ?, ?, ?, ?, 1)
+  `).run(pageId, salonSiteId, p.slug, p.title, p.is_home, pOrder++);
+
+  let sOrder = 0;
+  for (const s of p.sections) {
+    db.prepare(`
+      INSERT OR REPLACE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+      VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(
+      `sec-${pageId}-${sOrder}`,
+      pageId,
+      salonSiteId,
+      s.type,
+      s.name,
+      sOrder++,
+      JSON.stringify(s.settings || {}),
+      JSON.stringify(s.styles || {})
+    );
+  }
 }
 
-const all = db.prepare('SELECT id, name FROM templates ORDER BY name ASC').all();
-console.log('\n--- Liste actuelle des templates dans helpot.db ---');
-all.forEach((t) => console.log(`• [${t.id}] ${t.name}`));
+// 4. Seed Services
+db.prepare(`
+  INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
+  VALUES
+  ('srv-baron-1', ?, 'Coupe Signature Ciseaux & Shampoing Massant', 'Diagnostic morphologique, shampoing clarifiant, coupe sur-mesure aux ciseaux japonais et coiffage texturisant.', 'Scissors', 42, '45 min', 'Coiffure Homme', 45, 1),
+  ('srv-baron-2', ?, 'Taille de Barbe Traditionnelle & Serviette Chaude', 'Traçage des contours au rasoir coupe-chou, huile essentielle de santal, serviette chaude et baume bio.', 'Award', 32, '35 min', 'Barbier & Rasage', 35, 1),
+  ('srv-baron-3', ?, 'Protocole Soin Profond & Kératine Botanique', 'Bain réparateur intense, masque fortifiant à la kératine végétale et massage crânien relaxant 15 min.', 'Sparkles', 58, '50 min', 'Soins Capillaires', 50, 0),
+  ('srv-baron-4', ?, 'Forfait Marié Prestige : Coupe, Barbe & Soin Flash', 'L’expérience complète avant le jour J : coupe ciseaux, rasage d’apparat, soin du visage illuminateur.', 'ShieldCheck', 95, '1h 30 min', 'Forfaits Prestige', 90, 1),
+  ('srv-baron-5', ?, 'Coloration Nuance & Camouflage Gris Naturel', 'Atténuation subtile des cheveux blancs sans effet repousse ni démarcation artificielle.', 'Palette', 45, '40 min', 'Coloration', 40, 0)
+`).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
+
+// 5. Seed Team
+db.prepare(`
+  INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
+  VALUES
+  ('team-baron-1', ?, 'Alexandre Vance', 'Maître Barbier & Fondateur', '14 années d’expérience entre Paris et Londres. Spécialiste des dégradés américains et du rasage traditionnel.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80', '["Coupe Ciseaux", "Rasoir Coupe-Chou", "Diagnostic Visage"]', 1, 1),
+  ('team-baron-2', ?, 'Camille Laurent', 'Experte Coloriste & Visagiste', 'Diplômée de l’Académie de Coiffure de Paris. Passionnée par les patines subtiles, l’harmonie des reflets et les coupes structurées.', 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80', '["Balayage & Nuances", "Soins Kératine", "Coupe Tendance"]', 1, 2),
+  ('team-baron-3', ?, 'Thomas Meyer', 'Styliste Coiffeur Créateur', 'Formé aux dernières techniques anglo-saxonnes. Maîtrise des volumes, textures et finitions naturelles sans effort.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dégradé à blanc", "Coiffage Cire Mate", "Taille Précision"]', 1, 3)
+`).run(salonSiteId, salonSiteId, salonSiteId);
+
+// 6. Seed Opening Hours
+const salonHours = [
+  { day: 'Lundi', is_open: 0, open: '', close: '', order: 1 },
+  { day: 'Mardi', is_open: 1, open: '09:00', close: '19:30', order: 2 },
+  { day: 'Mercredi', is_open: 1, open: '09:00', close: '19:30', order: 3 },
+  { day: 'Jeudi', is_open: 1, open: '09:00', close: '20:00', order: 4 },
+  { day: 'Vendredi', is_open: 1, open: '09:00', close: '20:00', order: 5 },
+  { day: 'Samedi', is_open: 1, open: '08:30', close: '19:00', order: 6 },
+  { day: 'Dimanche', is_open: 0, open: '', close: '', order: 7 }
+];
+for (const h of salonHours) {
+  db.prepare(`
+    INSERT OR REPLACE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(`hour-${salonSiteId}-${h.day}`, salonSiteId, h.day, h.is_open, h.open, h.close, h.order);
+}
+
+// 7. Seed Booking
+db.prepare(`
+  INSERT OR REPLACE INTO site_bookings (
+    id, site_id, service_id, service_title, team_member_id, team_member_name,
+    client_name, client_email, client_phone, booking_date, booking_time, duration_minutes,
+    total_price, currency, status, notes
+  ) VALUES (
+    'bk-demo-1', ?, 'srv-baron-1', 'Coupe Signature Ciseaux & Shampoing Massant', 'team-baron-1', 'Alexandre Vance',
+    'Thomas Martin', 'demo@helpot.com', '06 12 34 56 78', '2026-11-30', '14:30', 45,
+    42.00, 'EUR', 'CONFIRMED', 'Client régulier - Café noisette'
+  )
+`).run(salonSiteId);
+
+console.log('✓ Site "site-hairstudio-demo" prêt avec 4 pages, 9 blocs, réservations et coiffeurs !');
