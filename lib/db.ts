@@ -1491,8 +1491,8 @@ function buildHairSalonPages(cfg: any) {
             slide2CtaText: 'Découvrir nos rituels',
             slide2CtaLink: '#prestations',
             slide2ImageUrl: '/images/slides/slide-2.png',
-            bgImageUrl: '/images/slides/slide-1.png',
-            overlayOpacity: 0
+            bgImageUrl: '',
+            overlayOpacity: 45
           },
           styles: { paddingTop: '80px', paddingBottom: '80px', textColor: '#0f172a' }
         },

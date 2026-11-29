@@ -49,6 +49,7 @@ import {
   Star
 } from 'lucide-react';
 import SectionRenderer from '@/components/editor/SectionRenderer';
+import ImageFrameControl from '@/components/editor/ImageFrameControl';
 
 type ActiveNavTab = 'layouts' | 'pages' | 'theme' | 'salon' | 'settings';
 
@@ -1210,6 +1211,24 @@ function VisualEditorContent() {
                           />
                         </div>
                       )}
+
+                      {/* Image de fond BG du Hero dans l'onglet Design */}
+                      {selectedSection.type === 'hero' && (
+                        <div className="pt-2 border-t border-slate-200/80">
+                          <ImageFrameControl
+                            label="Image d'Arrière-Plan (BG du Hero)"
+                            description="Ajoutez ou modifiez la photo de fond du hero"
+                            value={selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || '')}
+                            onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
+                            aspectRatio="video"
+                            quickOptions={[
+                              { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                            ]}
+                          />
+                        </div>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -1319,6 +1338,42 @@ function VisualEditorContent() {
                           </p>
                         </div>
 
+                        {/* Image d'Arrière-Plan (BG du Hero) - Requête utilisateur: "définir l'image du BG et l'image du Hero" */}
+                        <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                          <ImageFrameControl
+                            label="Image de Fond (BG du Hero)"
+                            description="Photo d'arrière-plan du salon avec voile sombre harmonieux"
+                            value={selectedSection.settings?.bgImageUrl === '/images/slides/slide-1.png' ? '' : (selectedSection.settings?.bgImageUrl || '')}
+                            onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
+                            aspectRatio="video"
+                            placeholderText="Entrez l'URL de l'image de fond (ex: https://...)"
+                            quickOptions={[
+                              { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Salon Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' },
+                              { label: 'Atelier Cuir & Bois', url: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1920&q=80' }
+                            ]}
+                          />
+
+                          {/* Contrôle de l'opacité du voile d'assombrissement si une image BG est active */}
+                          {Boolean(selectedSection.settings?.bgImageUrl && selectedSection.settings?.bgImageUrl !== '/images/slides/slide-1.png') && (
+                            <div className="pt-2 border-t border-stone-200/80 space-y-1">
+                              <div className="flex justify-between text-stone-600 text-[11px] font-semibold">
+                                <span>Filtre d'assombrissement (Overlay)</span>
+                                <span className="font-mono">{selectedSection.settings?.overlayOpacity ?? 45} %</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0"
+                                max="90"
+                                value={selectedSection.settings?.overlayOpacity ?? 45}
+                                onChange={(e) => updateSelectedSetting('overlayOpacity', parseInt(e.target.value))}
+                                className="w-full cursor-pointer accent-amber-600"
+                              />
+                            </div>
+                          )}
+                        </div>
+
                         {/* Slide 1 Configuration */}
                         <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                           <div className="flex items-center justify-between border-b border-stone-200 pb-2">
@@ -1379,26 +1434,21 @@ function VisualEditorContent() {
                             </div>
                           </div>
 
-                          <div>
-                            <label className="block text-[11px] font-bold text-stone-700 mb-1">Image Slide 1</label>
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                value={selectedSection.settings?.slide1ImageUrl ?? selectedSection.settings?.heroImageUrl ?? selectedSection.settings?.bgImageUrl ?? '/images/slides/slide-1.png'}
-                                onChange={(e) => updateSelectedSetting('slide1ImageUrl', e.target.value)}
-                                placeholder="/images/slides/slide-1.png"
-                                className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono outline-none focus:border-amber-500"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => updateSelectedSetting('slide1ImageUrl', '/images/slides/slide-1.png')}
-                                className="px-2.5 py-1 bg-stone-200 hover:bg-stone-300 text-stone-800 text-[10px] font-bold rounded-xl flex-shrink-0"
-                                title="Utiliser Slide 1.png"
-                              >
-                                Slide 1
-                              </button>
-                            </div>
-                          </div>
+                          {/* Image Slide 1 avec Frame et actions hover (stylo / corbeille) */}
+                          <ImageFrameControl
+                            label="Image du Hero — Slide 1 (Mannequin / Modèle)"
+                            description="Visuel principal affiché dans le cadre arrondi à droite"
+                            value={selectedSection.settings?.slide1ImageUrl || selectedSection.settings?.heroImageUrl || '/images/slides/slide-1.png'}
+                            onChange={(url) => updateSelectedSetting('slide1ImageUrl', url)}
+                            aspectRatio="portrait"
+                            quickOptions={[
+                              { label: 'Slide 1 (Blonde)', url: '/images/slides/slide-1.png' },
+                              { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' },
+                              { label: 'Coupe Femme', url: '/images/services/coupe-femme.png' },
+                              { label: 'Balayage Lumineux', url: '/images/services/balayage.png' },
+                              { label: 'Coupe Homme', url: '/images/services/coupe-homme.png' }
+                            ]}
+                          />
                         </div>
 
                         {/* Slide 2 Configuration (activé si enableCarousel !== false) */}
@@ -1462,26 +1512,20 @@ function VisualEditorContent() {
                               </div>
                             </div>
 
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-700 mb-1">Image Slide 2</label>
-                              <div className="flex gap-2">
-                                <input
-                                  type="text"
-                                  value={selectedSection.settings?.slide2ImageUrl ?? '/images/slides/slide-2.png'}
-                                  onChange={(e) => updateSelectedSetting('slide2ImageUrl', e.target.value)}
-                                  placeholder="/images/slides/slide-2.png"
-                                  className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono outline-none focus:border-amber-500"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => updateSelectedSetting('slide2ImageUrl', '/images/slides/slide-2.png')}
-                                  className="px-2.5 py-1 bg-stone-200 hover:bg-stone-300 text-stone-800 text-[10px] font-bold rounded-xl flex-shrink-0"
-                                  title="Utiliser Slide 2.png"
-                                >
-                                  Slide 2
-                                </button>
-                              </div>
-                            </div>
+                            {/* Image Slide 2 avec Frame et actions hover (stylo / corbeille) */}
+                            <ImageFrameControl
+                              label="Image du Hero — Slide 2 (Mannequin / Modèle)"
+                              description="Visuel affiché dans le cadre arrondi pour le 2ème slide"
+                              value={selectedSection.settings?.slide2ImageUrl || '/images/slides/slide-2.png'}
+                              onChange={(url) => updateSelectedSetting('slide2ImageUrl', url)}
+                              aspectRatio="portrait"
+                              quickOptions={[
+                                { label: 'Slide 2 (Brunette)', url: '/images/slides/slide-2.png' },
+                                { label: 'Slide 1 (Blonde)', url: '/images/slides/slide-1.png' },
+                                { label: 'Coiffure de Mariée', url: '/images/services/coiffure-de-mariee.png' },
+                                { label: 'Coloration Prestige', url: '/images/services/coloration.png' }
+                              ]}
+                            />
                           </div>
                         )}
                       </div>
@@ -1568,29 +1612,37 @@ function VisualEditorContent() {
                       </div>
                     )}
 
-                    {/* Background Image URL */}
+                    {/* Image d'Arrière-Plan (BG) pour sections générales */}
                     {selectedSection.settings?.bgImageUrl !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Image d'Arrière-Plan (URL)</label>
-                        <input
-                          type="text"
-                          value={selectedSection.settings.bgImageUrl || ''}
-                          onChange={(e) => updateSelectedSetting('bgImageUrl', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
-                        />
-                      </div>
+                      <ImageFrameControl
+                        label="Image d'Arrière-Plan (BG)"
+                        description="Photo de fond pour cette section"
+                        value={selectedSection.settings.bgImageUrl || ''}
+                        onChange={(url) => updateSelectedSetting('bgImageUrl', url)}
+                        aspectRatio="video"
+                        quickOptions={[
+                          { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                          { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                          { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                        ]}
+                      />
                     )}
 
+                    {/* Image d'Illustration pour sections générales (Présentation, etc.) */}
                     {selectedSection.settings?.imageUrl !== undefined && (
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1">Image d'Illustration (URL)</label>
-                        <input
-                          type="text"
-                          value={selectedSection.settings.imageUrl || ''}
-                          onChange={(e) => updateSelectedSetting('imageUrl', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono outline-none focus:border-blue-500"
-                        />
-                      </div>
+                      <ImageFrameControl
+                        label="Image d'Illustration"
+                        description="Image principale illustrant la section"
+                        value={selectedSection.settings.imageUrl || ''}
+                        onChange={(url) => updateSelectedSetting('imageUrl', url)}
+                        aspectRatio="video"
+                        quickOptions={[
+                          { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
+                          { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
+                          { label: 'Slide 1', url: '/images/slides/slide-1.png' },
+                          { label: 'Slide 2', url: '/images/slides/slide-2.png' }
+                        ]}
+                      />
                     )}
                       </>
                     )}

@@ -424,7 +424,7 @@ export default function SectionRenderer({
             subtitle: settings.subtitle || 'Un salon de coiffure d’exception pour sublimer votre style.',
             ctaPrimaryText: settings.ctaPrimaryText || 'Prendre rendez-vous',
             ctaPrimaryLink: settings.ctaPrimaryLink || '/reservation',
-            imageUrl: settings.slide1ImageUrl || settings.heroImageUrl || settings.bgImageUrl || '/images/slides/slide-1.png'
+            imageUrl: settings.slide1ImageUrl || settings.heroImageUrl || '/images/slides/slide-1.png'
           },
           ...(isCarouselEnabled ? [{
             id: 'slide-2',
@@ -439,14 +439,38 @@ export default function SectionRenderer({
 
         const currentSlide = heroSlides[activeHeroSlide % heroSlides.length] || heroSlides[0];
 
+        // Détection de l'image d'arrière-plan du Hero (BG)
+        const hasBgImage = Boolean(settings.bgImageUrl && settings.bgImageUrl.trim() !== '' && settings.bgImageUrl !== '/images/slides/slide-1.png');
+        const bgOverlayOpacity = settings.overlayOpacity !== undefined ? settings.overlayOpacity : 45;
+
         return (
           <section 
-            className="relative overflow-hidden bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]"
+            className={`relative overflow-hidden ${
+              hasBgImage ? 'bg-stone-950' : 'bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]'
+            }`}
             style={{
               paddingTop: styles.paddingTop || '60px',
               paddingBottom: styles.paddingBottom || '60px'
             }}
           >
+            {/* Image d'arrière-plan BG du Hero si définie */}
+            {hasBgImage && (
+              <>
+                <img
+                  src={settings.bgImageUrl}
+                  alt="Hero Background"
+                  className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+                />
+                {/* Voile sombre d'assombrissement avec opacité personnalisable */}
+                <div 
+                  className="absolute inset-0 bg-stone-950 pointer-events-none transition-opacity"
+                  style={{ opacity: bgOverlayOpacity / 100 }}
+                />
+                {/* Dégradé directionnel garantissant la lisibilité du texte à gauche */}
+                <div className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/50 to-transparent pointer-events-none" />
+              </>
+            )}
+
             {/* Flèches de navigation (affichées uniquement si le mode 2 slides est activé) */}
             {heroSlides.length > 1 && (
               <>
@@ -475,13 +499,15 @@ export default function SectionRenderer({
               </>
             )}
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 
                 {/* Colonne Gauche : Titre Playfair avec accentuation dorée */}
                 <div className="lg:col-span-6 space-y-6 text-left pl-6 sm:pl-8">
                   <div className="space-y-1">
-                    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight text-stone-900 leading-[1.15]">
+                    <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight leading-[1.15] ${
+                      hasBgImage ? 'text-white' : 'text-stone-900'
+                    }`}>
                       {currentSlide.titlePrefix}
                     </h1>
                     <h1 
@@ -492,7 +518,9 @@ export default function SectionRenderer({
                     </h1>
                   </div>
 
-                  <p className="text-base sm:text-lg text-stone-600 max-w-lg font-normal leading-relaxed">
+                  <p className={`text-base sm:text-lg max-w-lg font-normal leading-relaxed ${
+                    hasBgImage ? 'text-stone-200' : 'text-stone-600'
+                  }`}>
                     {currentSlide.subtitle}
                   </p>
 
@@ -518,7 +546,9 @@ export default function SectionRenderer({
 
                 {/* Colonne Droite : Visuel HD du Slide actif */}
                 <div className="lg:col-span-6 flex justify-center items-center pr-6 sm:pr-8">
-                  <div className="relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl border-4 border-white/80 bg-stone-100">
+                  <div className={`relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl ${
+                    hasBgImage ? 'border-4 border-white/20 bg-stone-900/40 backdrop-blur-xs' : 'border-4 border-white/80 bg-stone-100'
+                  }`}>
                     <img
                       key={currentSlide.imageUrl}
                       src={currentSlide.imageUrl}
