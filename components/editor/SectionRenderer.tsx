@@ -66,6 +66,18 @@ const TikTokIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   </svg>
 );
 
+// Helper to resolve the matching service photo from the project folder
+const getServiceImage = (title: string, fallbackUrl?: string) => {
+  const t = (title || '').toLowerCase();
+  if (t.includes('femme')) return '/images/services/coupe-femme.png';
+  if (t.includes('homme')) return '/images/services/coupe-homme.png';
+  if (t.includes('enfant')) return '/images/services/coupe-enfant.png';
+  if (t.includes('mari')) return '/images/services/coiffure-de-mariee.png';
+  if (t.includes('coloration') || t.includes('couleur')) return '/images/services/coloration.png';
+  if (t.includes('balayage')) return '/images/services/balayage.png';
+  return fallbackUrl || '/images/services/coupe-femme.png';
+};
+
 export default function SectionRenderer({
   section,
   isSelected,
@@ -94,7 +106,7 @@ export default function SectionRenderer({
   // Hero Multi-slide State
   const [activeHeroSlide, setActiveHeroSlide] = useState<number>(0);
 
-  // Exact 6 services from mockup with fallback
+  // Exact 6 services from mockup with local folder photos
   const servicesList = (siteData?.services && siteData.services.length > 0) ? siteData.services : [
     { 
       id: 'srv-1', 
@@ -104,7 +116,7 @@ export default function SectionRenderer({
       duration_minutes: 45, 
       category_name: 'Femme', 
       description: 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.',
-      image_url: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'
+      image_url: '/images/services/coupe-femme.png'
     },
     { 
       id: 'srv-2', 
@@ -114,7 +126,7 @@ export default function SectionRenderer({
       duration_minutes: 35, 
       category_name: 'Homme', 
       description: 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.',
-      image_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'
+      image_url: '/images/services/coupe-homme.png'
     },
     { 
       id: 'srv-3', 
@@ -124,7 +136,7 @@ export default function SectionRenderer({
       duration_minutes: 30, 
       category_name: 'Enfant', 
       description: 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.',
-      image_url: 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'
+      image_url: '/images/services/coupe-enfant.png'
     },
     { 
       id: 'srv-4', 
@@ -134,7 +146,7 @@ export default function SectionRenderer({
       duration_minutes: 90, 
       category_name: 'Mariage', 
       description: 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.',
-      image_url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'
+      image_url: '/images/services/coiffure-de-mariee.png'
     },
     { 
       id: 'srv-5', 
@@ -144,7 +156,7 @@ export default function SectionRenderer({
       duration_minutes: 60, 
       category_name: 'Couleur', 
       description: 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.',
-      image_url: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'
+      image_url: '/images/services/coloration.png'
     },
     { 
       id: 'srv-6', 
@@ -154,7 +166,7 @@ export default function SectionRenderer({
       duration_minutes: 75, 
       category_name: 'Éclaircissement', 
       description: 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.',
-      image_url: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80'
+      image_url: '/images/services/balayage.png'
     }
   ];
 
@@ -582,7 +594,7 @@ export default function SectionRenderer({
                   {/* Photo de la prestation */}
                   <div className="aspect-[4/3] w-full overflow-hidden bg-stone-100 relative">
                     <img
-                      src={srv.image_url || 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'}
+                      src={getServiceImage(srv.title, srv.image_url)}
                       alt={srv.title}
                       className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
                     />

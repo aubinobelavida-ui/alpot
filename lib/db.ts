@@ -915,12 +915,12 @@ function seedInitialData(db: DatabaseSync) {
   db.prepare(`
     INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
     VALUES
-    ('srv-baron-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'),
-    ('srv-baron-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'),
-    ('srv-baron-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'),
-    ('srv-baron-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'),
-    ('srv-baron-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'),
-    ('srv-baron-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80')
+    ('srv-baron-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, '/images/services/coupe-femme.png'),
+    ('srv-baron-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, '/images/services/coupe-homme.png'),
+    ('srv-baron-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, '/images/services/coupe-enfant.png'),
+    ('srv-baron-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, '/images/services/coiffure-de-mariee.png'),
+    ('srv-baron-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, '/images/services/coloration.png'),
+    ('srv-baron-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, '/images/services/balayage.png')
   `).run(salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId, salonSiteId);
 
   // Seed Hair Salon Team Members
@@ -1077,12 +1077,12 @@ function seedInitialData(db: DatabaseSync) {
   db.prepare(`
     INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
     VALUES
-    ('srv-boj-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=600&q=80'),
-    ('srv-boj-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=600&q=80'),
-    ('srv-boj-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, 'https://images.unsplash.com/photo-1543332164-6e82f355badc?auto=format&fit=crop&w=600&q=80'),
-    ('srv-boj-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80'),
-    ('srv-boj-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=600&q=80'),
-    ('srv-boj-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=600&q=80')
+    ('srv-boj-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, '/images/services/coupe-femme.png'),
+    ('srv-boj-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, '/images/services/coupe-homme.png'),
+    ('srv-boj-3', ?, 'Coupe Enfant', 'Coupe adaptée aux plus jeunes dans un cadre doux, dynamique et rassurant.', 'Sparkles', 25, '30 min', 'Enfant', 30, 1, '/images/services/coupe-enfant.png'),
+    ('srv-boj-4', ?, 'Coiffure de Mariée', 'Essai préalable, chignon d’art, tressage haute couture et pose d’ornements.', 'Award', 80, '1h 30 min', 'Mariage', 90, 1, '/images/services/coiffure-de-mariee.png'),
+    ('srv-boj-5', ?, 'Coloration', 'Coloration végétale ou brillance éclatante sans ammoniaque pour des reflets riches.', 'Palette', 60, '1h 00 min', 'Couleur', 60, 1, '/images/services/coloration.png'),
+    ('srv-boj-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, '/images/services/balayage.png')
   `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
   // Seed Team Members for bojejea
