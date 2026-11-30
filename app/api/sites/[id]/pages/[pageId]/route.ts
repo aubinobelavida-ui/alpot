@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 // GET: Fetch page data and all its sections
 export async function GET(
   request: Request,
@@ -37,6 +39,10 @@ export async function GET(
     return NextResponse.json({
       page,
       sections: formattedSections
+    }, {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'
+      }
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

@@ -115,6 +115,28 @@ export async function PUT(
         }
       }
 
+      // 5. Update Gallery Items if provided
+      if (Array.isArray(galleryItems)) {
+        db.prepare('DELETE FROM site_gallery_items WHERE site_id = ?').run(siteId);
+        const insGallery = db.prepare(`
+          INSERT INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `);
+        let gOrd = 0;
+        for (const g of galleryItems) {
+          const imgUrl = g.image_url || g.imageUrl;
+          if (!imgUrl) continue;
+          insGallery.run(
+            g.id || `gallery-${siteId}-${Date.now()}-${gOrd}`,
+            siteId,
+            g.title || 'Réalisation Coiffure',
+            g.category || 'Réalisations',
+            imgUrl,
+            gOrd++
+          );
+        }
+      }
+
       db.exec('COMMIT;');
       return NextResponse.json({ success: true, message: 'Données métier enregistrées avec succès' });
     } catch (err: any) {
