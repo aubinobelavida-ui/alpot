@@ -141,6 +141,7 @@ export default function ClientDashboardPage() {
 
   const [loading, setLoading] = useState(true);
   const [site, setSite] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   const [pages, setPages] = useState<any[]>([]);
   const [homePageId, setHomePageId] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -197,6 +198,15 @@ export default function ClientDashboardPage() {
           setCurrentThemeKey(savedTheme);
         }
 
+        // Fetch authenticated user
+        try {
+          const authRes = await fetch('/api/auth');
+          const authData = await authRes.json();
+          if (authData.authenticated && authData.user) {
+            setCurrentUser(authData.user);
+          }
+        } catch {}
+
         const res = await fetch(`/api/sites/${siteId}`);
         const data = await res.json();
         if (!res.ok) {
@@ -209,8 +219,8 @@ export default function ClientDashboardPage() {
         setPages(data.pages || []);
 
         // Company info
-        if (s.name) setBrandName(s.name.split('—')[0].trim());
-        if (s.companyInfo?.companyName) setBrandName(s.companyInfo.companyName);
+        const salonName = s.companyInfo?.brandName || s.companyInfo?.companyName || (s.name ? s.name.split('—')[0].trim() : 'BENIE COIFFURE');
+        setBrandName(salonName);
         if (s.companyInfo?.subtitle) setSubtitle(s.companyInfo.subtitle);
         if (s.companyInfo?.logoUrl) setLogoUrl(s.companyInfo.logoUrl);
         if (s.companyInfo?.phone) setPhone(s.companyInfo.phone);
@@ -621,22 +631,30 @@ export default function ClientDashboardPage() {
 
           {/* User Profile Card */}
           <div className="pt-2 border-t border-white/10 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80"
-                alt="Sophie Martin"
-                className="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50 shadow-sm"
-              />
-              <div className="text-left">
-                <div className="text-xs font-bold text-white leading-tight">Sophie Martin</div>
-                <div className="text-[10px] text-slate-400">Propriétaire</div>
+            <div className="flex items-center gap-2.5 min-w-0">
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={brandName}
+                  className="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50 shadow-sm shrink-0"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#d4af37] to-[#7f5a18] flex items-center justify-center text-slate-950 font-black text-xs shrink-0 shadow-sm">
+                  {(currentUser?.fullName || brandName || 'S').charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="text-left min-w-0">
+                <div className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">
+                  {currentUser?.fullName || brandName}
+                </div>
+                <div className="text-[10px] text-[#d4af37]">Propriétaire du salon</div>
               </div>
             </div>
 
             <button
               onClick={() => router.push('/login')}
               title="Déconnexion"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-white/5 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-white/5 transition-colors shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -672,7 +690,7 @@ export default function ClientDashboardPage() {
 
             <div>
               <h2 className="text-base sm:text-lg font-serif font-bold text-slate-900 leading-tight">
-                Bonjour Sophie Martin !
+                Bonjour {currentUser?.fullName || brandName} !
               </h2>
               <p className="text-xs text-slate-500">
                 Voici un aperçu de votre salon aujourd'hui.
@@ -756,7 +774,7 @@ export default function ClientDashboardPage() {
                 {brandName}
               </h2>
               <p className="text-sm sm:text-xl text-[#f3e5ab] font-serif italic font-normal tracking-wide">
-                Votre beauté, notre passion
+                {subtitle || 'Votre beauté, notre passion'}
               </p>
 
               <div className="pt-2">
@@ -1039,30 +1057,19 @@ export default function ClientDashboardPage() {
                     className="w-16 h-20 rounded-xl object-cover shrink-0 shadow-xs"
                   />
                   <div className="space-y-1.5 flex-1 text-xs">
-                    <div className="flex items-center justify-between text-slate-800">
-                      <span className="flex items-center gap-1.5 text-[11px]">
-                        <Check className="w-3 h-3 text-[#d4af37]" /> Coupe Femme
-                      </span>
-                      <span className="font-bold text-[11px]">25 €</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-800">
-                      <span className="flex items-center gap-1.5 text-[11px]">
-                        <Check className="w-3 h-3 text-[#d4af37]" /> Brushing
-                      </span>
-                      <span className="font-bold text-[11px]">30 €</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-800">
-                      <span className="flex items-center gap-1.5 text-[11px]">
-                        <Check className="w-3 h-3 text-[#d4af37]" /> Coloration
-                      </span>
-                      <span className="font-bold text-[11px]">50 €</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-800">
-                      <span className="flex items-center gap-1.5 text-[11px]">
-                        <Check className="w-3 h-3 text-[#d4af37]" /> Soin Capillaire
-                      </span>
-                      <span className="font-bold text-[11px]">35 €</span>
-                    </div>
+                    {(services && services.length > 0 ? services.slice(0, 4) : [
+                      { id: '1', title: 'Coupe Femme', price_starting_at: 45 },
+                      { id: '2', title: 'Coupe Homme', price_starting_at: 35 },
+                      { id: '3', title: 'Coloration', price_starting_at: 60 },
+                      { id: '4', title: 'Balayage', price_starting_at: 70 }
+                    ]).map((srv: any) => (
+                      <div key={srv.id} className="flex items-center justify-between text-slate-800">
+                        <span className="flex items-center gap-1.5 text-[11px] truncate max-w-[130px]">
+                          <Check className="w-3 h-3 text-[#d4af37] shrink-0" /> {srv.title}
+                        </span>
+                        <span className="font-bold text-[11px] shrink-0">{srv.price_starting_at || srv.price || 35} €</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

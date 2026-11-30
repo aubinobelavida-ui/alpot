@@ -43,6 +43,15 @@ export default function LoginPage() {
       if (data.user?.role === 'ADMIN') {
         router.push('/admin');
       } else {
+        try {
+          const sitesRes = await fetch('/api/sites');
+          const sitesData = await sitesRes.json();
+          if (sitesData.sites && sitesData.sites.length === 1) {
+            router.push(`/dashboard/sites/${sitesData.sites[0].id}`);
+            router.refresh();
+            return;
+          }
+        } catch {}
         router.push('/dashboard');
       }
       router.refresh();

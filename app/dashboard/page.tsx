@@ -40,8 +40,15 @@ export default function DashboardPage() {
 
         const sitesRes = await fetch('/api/sites');
         const sitesData = await sitesRes.json();
-        setSites(sitesData.sites || []);
+        const userSites = sitesData.sites || [];
+        setSites(userSites);
         setStats(sitesData.stats || { totalSites: 0, configuring: 0, published: 0 });
+
+        // If client has a single site instance (like bojejea@gmail.com), redirect directly to their luxury owner space!
+        if (userSites.length === 1) {
+          router.replace(`/dashboard/sites/${userSites[0].id}`);
+          return;
+        }
       } catch (err) {
         console.error(err);
       } finally {

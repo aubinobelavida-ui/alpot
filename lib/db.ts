@@ -1135,12 +1135,23 @@ export function syncBojejeaSalonSite(db: DatabaseSync, targetUserId?: string) {
     }
 
     // Synchronize ownership on site_instances
+    const compInfo = JSON.stringify({
+      companyName: 'BENIE COIFFURE',
+      brandName: 'BENIE COIFFURE',
+      subtitle: 'Salon de Coiffure & Barbier d’Exception',
+      phone: '01 42 68 00 00',
+      email: 'bojejea@gmail.com',
+      address: '18 Rue Royale, 75008 Paris',
+      onboardingCompleted: true
+    });
+
     db.prepare(`
       UPDATE site_instances 
-      SET user_id = ?, status = 'PUBLISHED', name = 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception'
+      SET user_id = ?, status = 'PUBLISHED', name = 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception',
+          company_info_json = COALESCE(company_info_json, ?)
       WHERE id = 'site-bojejea-baron'
          OR (user_id IN (SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com') AND template_id = 'tpl-luxe-barber')
-    `).run(effectiveUserId);
+    `).run(effectiveUserId, compInfo);
 
     // Synchronize order
     db.prepare(`
