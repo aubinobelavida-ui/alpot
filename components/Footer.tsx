@@ -1,8 +1,25 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Sparkles, ShieldCheck, Zap, Headphones, CheckCircle } from 'lucide-react';
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Hide platform Footer completely on private client/owner spaces, editor, onboarding, and generated sites
+  const isPrivateSpace = 
+    pathname?.startsWith('/dashboard') || 
+    pathname?.startsWith('/editor') || 
+    pathname?.startsWith('/onboarding') || 
+    pathname?.startsWith('/sites') || 
+    pathname?.startsWith('/preview');
+
+  if (isPrivateSpace) {
+    return null;
+  }
+
   return (
     <footer className="bg-slate-900 text-slate-400 pt-16 pb-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

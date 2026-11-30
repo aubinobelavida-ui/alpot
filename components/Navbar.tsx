@@ -23,6 +23,19 @@ import { getLocalCart } from '@/lib/cart';
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
+
+  // Hide Navbar completely on private client/owner spaces, editor, onboarding, and generated sites
+  const isPrivateSpace = 
+    pathname?.startsWith('/dashboard') || 
+    pathname?.startsWith('/editor') || 
+    pathname?.startsWith('/onboarding') || 
+    pathname?.startsWith('/sites') || 
+    pathname?.startsWith('/preview');
+
+  if (isPrivateSpace) {
+    return null;
+  }
+
   const [user, setUser] = useState<{ fullName: string; role: string; email: string } | null>(null);
   const [cartCount, setCartCount] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
