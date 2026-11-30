@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
 
-// GET: List all bookings for a site (Protected or for client calendar)
+function timeToMins(t: string): number {
+  if (!t) return 0;
+  const parts = t.split(':').map(Number);
+  return (parts[0] || 0) * 60 + (parts[1] || 0);
+}
+
+// GET: List all bookings for a site (Protected for dashboard, anonymized schedule for public clients)
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -11,19 +18,38 @@ export async function GET(
     const { id: siteId } = await params;
     const db = getDb();
 
-    const bookings = db.prepare(`
+    // Check if requester is authenticated owner
+    const user = await getCurrentUser();
+    const isOwner = user ? await verifySiteAccess(siteId, user) : false;
+
+    const rawBookings = db.prepare(`
       SELECT * FROM site_bookings
-      WHERE site_id = ?
+      WHERE site_id = ? AND status != 'CANCELLED'
       ORDER BY booking_date DESC, booking_time ASC
     `).all(siteId) as any[];
 
-    return NextResponse.json({ bookings });
+    if (isOwner) {
+      return NextResponse.json({ bookings: rawBookings });
+    }
+
+    // Public client: return only scheduling information to protect privacy
+    const publicSchedule = rawBookings.map(b => ({
+      id: b.id,
+      team_member_id: b.team_member_id,
+      team_member_name: b.team_member_name,
+      booking_date: b.booking_date,
+      booking_time: b.booking_time,
+      duration_minutes: b.duration_minutes,
+      status: b.status
+    }));
+
+    return NextResponse.json({ bookings: publicSchedule });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
-// POST: Public booking journey confirmation (7-step booking engine)
+// POST: Public booking journey confirmation (with real-time team assignment & slot collision prevention)
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -61,29 +87,68 @@ export async function POST(
 
     const db = getDb();
 
-    // 2. Prevent double bookings for the same hairdresser or salon at the exact same slot
-    let conflictQuery = `
-      SELECT id FROM site_bookings
-      WHERE site_id = ? 
-        AND booking_date = ? 
-        AND booking_time = ? 
-        AND status != 'CANCELLED'
-    `;
-    const conflictParams: any[] = [siteId, bookingDate, bookingTime];
+    // 2. Query active team members for this salon
+    const activeTeam = db.prepare(`
+      SELECT id, name, role FROM site_team_members 
+      WHERE site_id = ? AND is_active = 1
+      ORDER BY sort_order ASC
+    `).all(siteId) as any[];
+
+    // 3. Query existing non-cancelled bookings on the target date
+    const dayBookings = db.prepare(`
+      SELECT id, team_member_id, team_member_name, booking_time, duration_minutes
+      FROM site_bookings
+      WHERE site_id = ? AND booking_date = ? AND status != 'CANCELLED'
+    `).all(siteId, bookingDate) as any[];
+
+    // 4. Time range calculation for requested appointment
+    const newStart = timeToMins(bookingTime);
+    const newDuration = Number(durationMinutes) || 45;
+    const newEnd = newStart + newDuration;
+
+    // Detect overlapping appointments
+    const collidingBookings = dayBookings.filter(b => {
+      const bStart = timeToMins(b.booking_time);
+      const bEnd = bStart + (Number(b.duration_minutes) || 45);
+      return Math.max(newStart, bStart) < Math.min(newEnd, bEnd);
+    });
+
+    let finalStaffId = teamMemberId;
+    let finalStaffName = teamMemberName;
 
     if (teamMemberId && teamMemberId !== 'any') {
-      conflictQuery += ` AND (team_member_id = ? OR team_member_id = 'any')`;
-      conflictParams.push(teamMemberId);
+      // Specific hairdresser / colorist chosen
+      const isBusy = collidingBookings.some(b => 
+        b.team_member_id === teamMemberId ||
+        (b.team_member_name && teamMemberName && b.team_member_name.toLowerCase().trim() === teamMemberName.toLowerCase().trim())
+      );
+
+      if (isBusy) {
+        return NextResponse.json({ 
+          error: `Le créneau de ${bookingTime} est déjà réservé pour ${teamMemberName || 'ce membre de l’équipe'}. Veuillez choisir un autre horaire.` 
+        }, { status: 409 });
+      }
+    } else {
+      // "Peu importe / Premier disponible"
+      const busyStaffIds = new Set(collidingBookings.map(b => b.team_member_id));
+      const availableMember = activeTeam.find(m => !busyStaffIds.has(m.id));
+
+      if (!availableMember && activeTeam.length > 0 && collidingBookings.length >= activeTeam.length) {
+        return NextResponse.json({ 
+          error: `Tous les coiffeurs du salon sont complets le ${bookingDate} à ${bookingTime}. Veuillez choisir un autre créneau.` 
+        }, { status: 409 });
+      }
+
+      if (availableMember) {
+        finalStaffId = availableMember.id;
+        finalStaffName = availableMember.name;
+      } else {
+        finalStaffId = 'any';
+        finalStaffName = 'Premier coiffeur disponible';
+      }
     }
 
-    const conflict = db.prepare(conflictQuery).get(...conflictParams);
-    if (conflict) {
-      return NextResponse.json({ 
-        error: 'Ce créneau vient d’être réservé ou n’est plus disponible. Veuillez choisir un autre horaire.' 
-      }, { status: 409 });
-    }
-
-    // 3. Insert confirmed booking
+    // 5. Insert confirmed booking into database
     const bookingId = `bk-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
     db.prepare(`
       INSERT INTO site_bookings (
@@ -100,35 +165,52 @@ export async function POST(
       siteId,
       serviceId || null,
       serviceTitle,
-      teamMemberId || 'any',
-      teamMemberName || 'Premier coiffeur disponible',
+      finalStaffId || 'any',
+      finalStaffName || 'Premier coiffeur disponible',
       clientName.trim(),
       clientEmail.trim(),
       clientPhone.trim(),
       bookingDate,
       bookingTime,
-      Number(durationMinutes) || 45,
+      newDuration,
       Number(totalPrice) || 0,
       currency,
       notes.trim()
     );
 
-    // 4. Return success response with reference
+    // 6. Invalidate Next.js cache so the dashboard and public site immediately reflect the booking
+    try {
+      const site = db.prepare('SELECT subdomain_slug, custom_domain FROM site_instances WHERE id = ?').get(siteId) as any;
+      if (site) {
+        revalidatePath(`/sites/${site.subdomain_slug}`);
+        if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
+        revalidatePath(`/sites/${siteId}`);
+      }
+      revalidatePath(`/dashboard/sites/${siteId}`);
+    } catch (e) {
+      console.warn('revalidatePath notice:', e);
+    }
+
+    // 7. Return success response with confirmed details
     return NextResponse.json({
       success: true,
       booking: {
         id: bookingId,
+        serviceId,
         serviceTitle,
-        teamMemberName: teamMemberName || 'Premier coiffeur disponible',
+        teamMemberId: finalStaffId,
+        teamMemberName: finalStaffName,
         bookingDate,
         bookingTime,
-        durationMinutes,
-        totalPrice,
+        durationMinutes: newDuration,
+        totalPrice: Number(totalPrice) || 0,
         currency,
-        clientName,
+        clientName: clientName.trim(),
+        clientEmail: clientEmail.trim(),
+        clientPhone: clientPhone.trim(),
         status: 'CONFIRMED'
       },
-      message: 'Votre réservation a été confirmée avec succès ! Un récapitulatif vous a été transmis.'
+      message: `Votre réservation pour ${serviceTitle} avec ${finalStaffName} le ${bookingDate} à ${bookingTime} est confirmée !`
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

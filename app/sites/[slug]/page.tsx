@@ -151,6 +151,7 @@ export default async function PublicPublishedSitePage({
   let openingHours: any[] = [];
   let galleryItems: any[] = [];
   let reviews: any[] = [];
+  let bookings: any[] = [];
 
   // Fetch live business elements from DB
   if (db && site?.id) {
@@ -160,6 +161,7 @@ export default async function PublicPublishedSitePage({
     try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
     try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
     try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { bookings = db.prepare('SELECT id, team_member_id, team_member_name, booking_date, booking_time, duration_minutes, status FROM site_bookings WHERE site_id = ? AND status != "CANCELLED"').all(site.id) as any[]; } catch { }
   }
 
   // If a published release snapshot exists, use it as source of truth for the published site
@@ -269,12 +271,15 @@ export default async function PublicPublishedSitePage({
   const plainSections = toPlain(formattedSections);
   const plainTheme = toPlain(globalTheme);
   const plainSiteData = toPlain({
+    siteId: site.id,
+    subdomain: site.subdomain_slug,
     products,
     services,
     teamMembers,
     openingHours,
     galleryItems,
-    reviews
+    reviews,
+    bookings
   });
 
   return (

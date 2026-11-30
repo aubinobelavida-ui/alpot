@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   ArrowRight,
@@ -21,7 +21,8 @@ import {
   AlertCircle,
   Gem,
   Heart,
-  Smile
+  Smile,
+  X
 } from 'lucide-react';
 
 interface SectionRendererProps {
@@ -37,6 +38,8 @@ interface SectionRendererProps {
   onSelect?: () => void;
   siteTheme?: any;
   siteData?: {
+    siteId?: string;
+    subdomain?: string;
     products?: any[];
     services?: any[];
     teamMembers?: any[];
@@ -103,6 +106,30 @@ export default function SectionRenderer({
   const [bookingSubmitted, setBookingSubmitted] = useState<any>(null);
   const [bookingSubmitting, setBookingSubmitting] = useState<boolean>(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState<boolean>(false);
+
+  // Synchronised site bookings
+  const [localBookings, setLocalBookings] = useState<any[]>(siteData?.bookings || []);
+
+  useEffect(() => {
+    if (siteData?.bookings) {
+      setLocalBookings(siteData.bookings);
+    }
+  }, [siteData?.bookings]);
+
+  useEffect(() => {
+    const sId = siteData?.siteId;
+    if (sId && !isEditor) {
+      fetch(`/api/sites/${sId}/bookings`)
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data.bookings)) {
+            setLocalBookings(data.bookings);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [siteData?.siteId, isEditor]);
 
   // Hero Multi-slide State (synchronisé avec l'inspecteur si activeSlideIndex est défini)
   const [internalActiveHeroSlide, setInternalActiveHeroSlide] = useState<number>(0);
@@ -265,39 +292,638 @@ export default function SectionRenderer({
     }
   ]);
 
-  const availableSlots = ['09:30', '10:15', '11:00', '14:00', '14:45', '15:30', '16:15', '17:00', '17:45', '18:30'];
+  // Helpers for time conversion & slot calculations
+  const timeToMins = (t: string) => {
+    if (!t) return 0;
+    const parts = t.split(':').map(Number);
+    return (parts[0] || 0) * 60 + (parts[1] || 0);
+  };
 
-  const scrollToBooking = (srv?: any) => {
-    if (srv) {
-      setSelectedService(srv);
-      setBookingStep(2);
-    }
-    const el = document.getElementById('reservation-flow') || document.getElementById('reservation');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Standard appointment slots in hair salons
+  const allSalonSlots = ['09:00', '09:45', '10:30', '11:15', '14:00', '14:45', '15:30', '16:15', '17:00', '17:45', '18:30'];
+
+  // Check opening hours for the selected date
+  const getSelectedDayInfo = (dateStr: string) => {
+    try {
+      const d = new Date(dateStr + 'T12:00:00');
+      const dayIndex = d.getDay(); // 0 is Sunday, 1 is Monday...
+      const dayNames = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+      const currentDayName = dayNames[dayIndex];
+      const foundHour = (siteData?.openingHours || []).find((h: any) => 
+        (h.day_of_week && h.day_of_week.toLowerCase() === currentDayName.toLowerCase()) ||
+        (h.day && h.day.toLowerCase() === currentDayName.toLowerCase())
+      );
+      if (foundHour) {
+        return {
+          dayName: currentDayName,
+          isOpen: Boolean(foundHour.is_open),
+          openTime: foundHour.open_time || foundHour.open || '09:00',
+          closeTime: foundHour.close_time || foundHour.close || '19:00'
+        };
+      }
+      // Default: closed Sunday and Monday, open Tuesday to Saturday
+      return {
+        dayName: currentDayName,
+        isOpen: dayIndex >= 2 && dayIndex <= 6,
+        openTime: '09:00',
+        closeTime: dayIndex === 6 ? '18:30' : '19:00'
+      };
+    } catch {
+      return { dayName: '', isOpen: true, openTime: '09:00', closeTime: '19:00' };
     }
   };
 
-  const handleConfirmBooking = () => {
+  // Dynamically check whether a slot is available for the chosen staff on selectedDate
+  const getSlotAvailability = (slotTime: string) => {
+    const dayInfo = getSelectedDayInfo(selectedDate);
+    if (!dayInfo.isOpen) {
+      return { available: false, reason: 'Salon fermé ce jour' };
+    }
+
+    const slotStart = timeToMins(slotTime);
+    const srvDuration = Number(selectedService?.duration_minutes) || 45;
+    const slotEnd = slotStart + srvDuration;
+
+    // Check if slot exceeds closing time
+    const salonClose = timeToMins(dayInfo.closeTime);
+    if (slotEnd > salonClose + 15) {
+      return { available: false, reason: 'Après fermeture' };
+    }
+
+    // Check if slot is in the past for today
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    if (selectedDate === todayStr) {
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      if (slotStart <= nowMins + 15) {
+        return { available: false, reason: 'Créneau passé' };
+      }
+    }
+
+    // Check collision against booked appointments on this date
+    const dayBookings = localBookings.filter((b: any) => 
+      b.booking_date === selectedDate && b.status !== 'CANCELLED'
+    );
+
+    const collidingBookings = dayBookings.filter((b: any) => {
+      const bStart = timeToMins(b.booking_time);
+      const bDuration = Number(b.duration_minutes) || 45;
+      const bEnd = bStart + bDuration;
+      return Math.max(slotStart, bStart) < Math.min(slotEnd, bEnd);
+    });
+
+    if (selectedStaff && selectedStaff.id !== 'any') {
+      // Specific hairdresser or colorist selected
+      const staffBusy = collidingBookings.some((b: any) => 
+        b.team_member_id === selectedStaff.id ||
+        (b.team_member_name && selectedStaff.name && b.team_member_name.toLowerCase().trim() === selectedStaff.name.toLowerCase().trim())
+      );
+      if (staffBusy) {
+        return { available: false, reason: 'Déjà réservé' };
+      }
+      return { available: true, reason: '' };
+    } else {
+      // "Peu importe / Premier disponible"
+      const activeMembers = teamList.filter((m: any) => m.is_active !== 0);
+      const activeCount = Math.max(activeMembers.length, 1);
+      const busyStaffCount = new Set(collidingBookings.map((b: any) => b.team_member_id || b.team_member_name)).size;
+      if (busyStaffCount >= activeCount || collidingBookings.length >= activeCount) {
+        return { available: false, reason: 'Complet' };
+      }
+      return { available: true, reason: '' };
+    }
+  };
+
+  const getTodayIso = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  const scrollToBooking = (srv?: any, staff?: any) => {
+    if (srv) {
+      setSelectedService(srv);
+      if (staff) {
+        setSelectedStaff(staff);
+        setBookingStep(3);
+      } else {
+        setBookingStep(selectedStaff ? 3 : 2);
+      }
+    } else if (staff) {
+      setSelectedStaff(staff);
+      setBookingStep(selectedService ? 3 : 1);
+    } else {
+      if (!selectedService) setBookingStep(1);
+    }
+    const el = typeof document !== 'undefined' ? (document.getElementById('reservation-flow') || document.getElementById('reservation')) : null;
+    if (el && typeof window !== 'undefined' && window.location.search.includes('reservation')) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      setIsBookingModalOpen(true);
+    }
+  };
+
+  const handleConfirmBooking = async () => {
     if (!clientInfo.name || !clientInfo.email || !clientInfo.phone) {
       setBookingError('Veuillez renseigner votre nom, email et numéro de téléphone.');
       return;
     }
+    if (!selectedSlot) {
+      setBookingError('Veuillez sélectionner un créneau horaire disponible.');
+      return;
+    }
+
     setBookingSubmitting(true);
     setBookingError(null);
-    setTimeout(() => {
-      setBookingSubmitting(false);
-      setBookingSubmitted({
-        reference: `HAIR-${Math.floor(100000 + Math.random() * 900000)}`,
-        service: selectedService?.title || servicesList[0].title,
-        barber: selectedStaff?.name || 'Sophie Martin (Styliste)',
-        date: selectedDate,
-        time: selectedSlot || '14:00',
-        price: selectedService?.price_starting_at || servicesList[0].price_starting_at,
-        client: clientInfo.name
+
+    const srv = selectedService || servicesList[0];
+    const staff = selectedStaff || { id: 'any', name: 'Premier disponible' };
+    const effectiveSiteId = siteData?.siteId || 'site-bojejea-baron';
+
+    try {
+      const res = await fetch(`/api/sites/${effectiveSiteId}/bookings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceId: srv.id,
+          serviceTitle: srv.title,
+          teamMemberId: staff.id,
+          teamMemberName: staff.name,
+          clientName: clientInfo.name,
+          clientEmail: clientInfo.email,
+          clientPhone: clientInfo.phone,
+          bookingDate: selectedDate,
+          bookingTime: selectedSlot,
+          durationMinutes: srv.duration_minutes || 45,
+          totalPrice: srv.price_starting_at || srv.price || 45,
+          currency: siteTheme?.currency || 'EUR',
+          notes: clientInfo.notes
+        })
       });
-      setBookingStep(6);
-    }, 550);
+
+      const data = await res.json();
+
+      if (res.ok && data.booking) {
+        setLocalBookings(prev => [...prev, data.booking]);
+        setBookingSubmitted({
+          reference: data.booking.id,
+          service: data.booking.serviceTitle || srv.title,
+          barber: data.booking.teamMemberName || staff.name,
+          date: data.booking.bookingDate,
+          time: data.booking.bookingTime,
+          price: data.booking.totalPrice || srv.price_starting_at,
+          client: data.booking.clientName
+        });
+        setBookingStep(5);
+      } else {
+        setBookingError(data.error || 'Erreur lors de la réservation. Veuillez choisir un autre créneau.');
+      }
+    } catch {
+      setBookingError('Erreur réseau. Veuillez vérifier votre connexion et réessayer.');
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
+  const renderBookingFlow = () => {
+    const dayInfo = getSelectedDayInfo(selectedDate);
+
+    return (
+      <div className="space-y-6">
+        {/* Stepper progress indicator */}
+        <div className="flex items-center justify-between pb-4 border-b border-stone-200">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-amber-500 text-stone-950 flex items-center justify-center font-bold text-xs">
+              {bookingStep}
+            </span>
+            <span className="font-bold text-stone-900 text-xs sm:text-sm">
+              {bookingStep === 1 && '1. Choix de la Prestation'}
+              {bookingStep === 2 && '2. Choix du Coiffeur / Coloriste'}
+              {bookingStep === 3 && '3. Date & Créneau Horaire'}
+              {bookingStep === 4 && '4. Vos Coordonnées'}
+              {bookingStep === 5 && '5. Confirmation'}
+            </span>
+          </div>
+          <div className="text-[11px] font-medium text-stone-400">
+            {bookingStep < 5 ? `Étape ${bookingStep} sur 4` : 'Rendez-vous confirmé'}
+          </div>
+        </div>
+
+        {/* STEP 1: SELECT SERVICE */}
+        {bookingStep === 1 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm sm:text-base font-bold text-stone-900">
+                Choisissez votre soin ou coiffure :
+              </h3>
+              {selectedStaff && selectedStaff.id !== 'any' && (
+                <span className="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200 font-semibold">
+                  Coiffeur : {selectedStaff.name}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+              {servicesList.map((srv) => (
+                <div
+                  key={srv.id}
+                  onClick={() => {
+                    setSelectedService(srv);
+                    setBookingStep(selectedStaff ? 3 : 2);
+                  }}
+                  className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between hover:shadow-xs ${
+                    selectedService?.id === srv.id
+                      ? 'border-amber-600 bg-amber-50/70 ring-2 ring-amber-500/20'
+                      : 'border-stone-200 hover:border-amber-400 hover:bg-stone-50'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold uppercase text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                      {srv.category_name}
+                    </span>
+                    <h4 className="text-xs sm:text-sm font-bold text-stone-900">{srv.title}</h4>
+                    <p className="text-[11px] text-stone-500 line-clamp-1">{srv.description}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0 pl-3">
+                    <div className="text-sm sm:text-base font-bold text-stone-900">
+                      {srv.price_starting_at || srv.price} {currencySymbol}
+                    </div>
+                    <span className="text-[11px] text-stone-400">
+                      {srv.duration || `${srv.duration_minutes || 45} min`}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2: SELECT COIFFEUR */}
+        {bookingStep === 2 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-stone-900">
+                  Choisissez votre coiffeur / coloriste :
+                </h3>
+                <p className="text-xs text-stone-500">
+                  Pour « {selectedService?.title || 'Votre prestation'} »
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingStep(1)}
+                className="text-xs text-stone-400 hover:text-stone-700 underline cursor-pointer"
+              >
+                Changer de prestation
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Option: Peu importe / Premier disponible */}
+              <div
+                onClick={() => {
+                  setSelectedStaff({ id: 'any', name: 'Peu importe / Premier disponible' });
+                  setSelectedSlot('');
+                  setBookingStep(3);
+                }}
+                className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 hover:shadow-xs ${
+                  selectedStaff?.id === 'any'
+                    ? 'border-amber-600 bg-amber-50/70 ring-2 ring-amber-500/20'
+                    : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50'
+                }`}
+              >
+                <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+                  <User className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-stone-900">Peu importe</div>
+                  <p className="text-[10px] text-stone-500 mt-0.5">Premier disponible (gain de temps)</p>
+                </div>
+              </div>
+
+              {/* Real team members */}
+              {teamList.map((tm) => (
+                <div
+                  key={tm.id}
+                  onClick={() => {
+                    setSelectedStaff(tm);
+                    setSelectedSlot('');
+                    setBookingStep(3);
+                  }}
+                  className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 hover:shadow-xs ${
+                    selectedStaff?.id === tm.id
+                      ? 'border-amber-600 bg-amber-50/70 ring-2 ring-amber-500/20'
+                      : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50'
+                  }`}
+                >
+                  <img
+                    src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
+                    alt={tm.name}
+                    className="w-12 h-12 rounded-full object-cover mx-auto ring-2 ring-amber-500/30"
+                  />
+                  <div>
+                    <div className="text-xs font-bold text-stone-900">{tm.name}</div>
+                    <p className="text-[10px] text-amber-700 font-semibold">{tm.role}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: DATE & CRENEAUX DYNAMIQUES */}
+        {bookingStep === 3 && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-stone-900">
+                  Sélectionnez la date & votre créneau :
+                </h3>
+                <p className="text-xs text-stone-500">
+                  Avec <span className="font-semibold text-stone-800">{selectedStaff?.name || 'Premier disponible'}</span> • {selectedService?.title || 'Prestation'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingStep(2)}
+                className="text-xs text-stone-400 hover:text-stone-700 underline cursor-pointer"
+              >
+                Changer de coiffeur
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              {/* Date selection & Day info */}
+              <div className="space-y-3 bg-stone-50 p-4 rounded-2xl border border-stone-200">
+                <label className="block text-xs font-bold text-stone-700">
+                  Date du rendez-vous :
+                </label>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  min={getTodayIso()}
+                  onChange={(e) => {
+                    setSelectedDate(e.target.value);
+                    setSelectedSlot('');
+                  }}
+                  className="w-full p-2.5 rounded-xl border border-stone-200 text-xs font-bold text-stone-800 outline-none focus:border-amber-600 bg-white"
+                />
+
+                <div className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
+                  dayInfo.isOpen
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-amber-50 border-amber-200 text-amber-800'
+                }`}>
+                  <span className={`w-2 h-2 rounded-full ${dayInfo.isOpen ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                  <span className="font-medium text-[11px]">
+                    {dayInfo.isOpen
+                      ? `${dayInfo.dayName} : Ouvert de ${dayInfo.openTime} à ${dayInfo.closeTime}`
+                      : `${dayInfo.dayName} : Salon fermé (choisissez un autre jour)`}
+                  </span>
+                </div>
+
+                <div className="text-[11px] text-stone-400 space-y-1 pt-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-stone-900 inline-block" />
+                    <span>Créneau sélectionné</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-stone-100 border border-stone-200 inline-block" />
+                    <span className="line-through text-stone-400">Créneau indisponible / déjà réservé</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic slots grid */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-stone-700">
+                  Créneaux horaires disponibles :
+                </label>
+
+                {!dayInfo.isOpen ? (
+                  <div className="p-6 text-center rounded-2xl border border-stone-200 bg-stone-50 text-stone-500 text-xs">
+                    Le salon est fermé ce jour-là. Veuillez sélectionner une autre date ci-contre.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {allSalonSlots.map((slot) => {
+                      const avail = getSlotAvailability(slot);
+                      const isUnavailable = !avail.available;
+                      const isChosen = selectedSlot === slot;
+
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          disabled={isUnavailable}
+                          onClick={() => {
+                            if (!isUnavailable) setSelectedSlot(slot);
+                          }}
+                          className={`py-2 px-1 text-center rounded-xl border text-xs font-mono font-bold transition-all flex flex-col items-center justify-center ${
+                            isUnavailable
+                              ? 'bg-stone-100/90 text-stone-400 border-stone-200/80 cursor-not-allowed opacity-60'
+                              : isChosen
+                              ? 'bg-stone-900 text-white border-stone-900 shadow-md ring-2 ring-amber-500/30'
+                              : 'bg-white text-stone-800 border-stone-200 hover:border-amber-400 hover:bg-amber-50/40 cursor-pointer'
+                          }`}
+                        >
+                          <span className={isUnavailable ? 'line-through' : ''}>{slot}</span>
+                          {isUnavailable && (
+                            <span className="text-[8px] font-sans font-medium text-stone-400 mt-0.5 truncate max-w-full">
+                              {avail.reason}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-between items-center border-t border-stone-100">
+              <span className="text-xs text-stone-500 font-medium">
+                {selectedSlot ? `Créneau choisi : ${selectedSlot}` : 'Veuillez sélectionner un horaire'}
+              </span>
+              <button
+                type="button"
+                disabled={!selectedSlot || !dayInfo.isOpen}
+                onClick={() => setBookingStep(4)}
+                className="px-6 py-2.5 rounded-full bg-stone-900 hover:bg-stone-800 disabled:opacity-40 text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <span>Continuer vers mes coordonnées</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: CLIENT COORDINATES */}
+        {bookingStep === 4 && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm sm:text-base font-bold text-stone-900">
+                Vos coordonnées de contact :
+              </h3>
+              <button
+                type="button"
+                onClick={() => setBookingStep(3)}
+                className="text-xs text-stone-400 hover:text-stone-700 underline cursor-pointer"
+              >
+                Modifier l'horaire
+              </button>
+            </div>
+
+            {bookingError && (
+              <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-2 border border-red-200">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{bookingError}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">Nom & Prénom *</label>
+                <input
+                  type="text"
+                  placeholder="Marie Dupont"
+                  value={clientInfo.name}
+                  onChange={(e) => setClientInfo({ ...clientInfo, name: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-stone-200 outline-none focus:border-amber-600 font-medium"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">Téléphone mobile (SMS de rappel) *</label>
+                <input
+                  type="tel"
+                  placeholder="06 12 34 56 78"
+                  value={clientInfo.phone}
+                  onChange={(e) => setClientInfo({ ...clientInfo, phone: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-stone-200 outline-none focus:border-amber-600 font-medium"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block font-bold text-stone-700 mb-1">Adresse Email (confirmation) *</label>
+                <input
+                  type="email"
+                  placeholder="marie.dupont@exemple.fr"
+                  value={clientInfo.email}
+                  onChange={(e) => setClientInfo({ ...clientInfo, email: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-stone-200 outline-none focus:border-amber-600 font-medium"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block font-bold text-stone-700 mb-1">Remarques ou souhaits particuliers (optionnel)</label>
+                <textarea
+                  rows={2}
+                  placeholder="Ex: Cheveux très épais, envie d'un rafraîchissement des pointes..."
+                  value={clientInfo.notes}
+                  onChange={(e) => setClientInfo({ ...clientInfo, notes: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-stone-200 outline-none focus:border-amber-600"
+                />
+              </div>
+            </div>
+
+            {/* Recap card */}
+            <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-2">
+              <div className="flex justify-between font-bold text-stone-900 border-b border-stone-200 pb-2">
+                <span>{selectedService?.title || 'Prestation'}</span>
+                <span>{selectedService?.price_starting_at || 45} {currencySymbol}</span>
+              </div>
+              <div className="flex justify-between text-stone-600 text-[11px]">
+                <span>Coiffeur : <strong>{selectedStaff?.name || 'Premier disponible'}</strong></span>
+                <span>{selectedDate} à <strong>{selectedSlot}</strong> ({selectedService?.duration || '45 min'})</span>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-between items-center">
+              <span className="text-[11px] text-stone-400">
+                Paiement sur place le jour du rendez-vous
+              </span>
+              <button
+                type="button"
+                onClick={handleConfirmBooking}
+                disabled={bookingSubmitting}
+                className="px-7 py-3 rounded-full text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                style={{
+                  backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                  color: section.styles?.buttonTextColor || '#ffffff'
+                }}
+              >
+                {bookingSubmitting ? 'Validation en cours...' : 'Confirmer mon rendez-vous'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 5: CONFIRMATION SUCCESS */}
+        {bookingStep === 5 && bookingSubmitted && (
+          <div className="text-center py-6 space-y-5">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md">
+              <Check className="w-8 h-8" />
+            </div>
+
+            <div>
+              <h3 className="text-2xl font-serif font-bold text-stone-900">Rendez-vous Confirmé !</h3>
+              <p className="text-xs text-stone-500 mt-1">
+                Merci {bookingSubmitted.client}. Un email et un SMS de confirmation vous ont été transmis.
+              </p>
+            </div>
+
+            <div className="max-w-md mx-auto p-4 bg-stone-50 rounded-2xl border border-stone-200 text-left text-xs space-y-2">
+              <div className="flex justify-between font-mono font-bold text-stone-900 pb-2 border-b border-stone-200">
+                <span>RÉFÉRENCE</span>
+                <span className="text-amber-700">{bookingSubmitted.reference}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Prestation :</span>
+                <span className="font-bold text-stone-800">{bookingSubmitted.service}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Coiffeur / Collaborateur :</span>
+                <span className="font-bold text-stone-800">{bookingSubmitted.barber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Date & Heure :</span>
+                <span className="font-bold text-stone-800">{bookingSubmitted.date} à {bookingSubmitted.time}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Règlement sur place :</span>
+                <span className="font-bold text-stone-900">{bookingSubmitted.price} {currencySymbol}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingStep(1);
+                  setBookingSubmitted(null);
+                  setSelectedSlot('');
+                  setSelectedService(null);
+                  setSelectedStaff(null);
+                }}
+                className="px-5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer"
+              >
+                Prendre un autre rendez-vous
+              </button>
+              {isBookingModalOpen && (
+                <button
+                  type="button"
+                  onClick={() => setIsBookingModalOpen(false)}
+                  className="px-5 py-2.5 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Fermer
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
   if (!section || (section.is_hidden && !isEditor)) return null;
@@ -897,8 +1523,7 @@ export default function SectionRenderer({
                     <div
                       key={m.id || idx}
                       onClick={() => {
-                        setSelectedStaff(m);
-                        scrollToBooking();
+                        scrollToBooking(undefined, m);
                       }}
                       className="text-center group cursor-pointer"
                     >
@@ -1310,7 +1935,7 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          10. MODULE INTERACTIF DE RÉSERVATION EN TEMPS RÉEL (7 ÉTAPES)
+          10. MODULE INTERACTIF DE RÉSERVATION EN TEMPS RÉEL (5 ÉTAPES)
           ========================================================================= */}
       {section.type === 'booking_engine' && (
         <section
@@ -1329,328 +1954,50 @@ export default function SectionRenderer({
                 {settings.heading || 'Réservez votre moment beauté'}
               </h2>
               <p className="text-xs sm:text-sm text-stone-500">
-                {settings.subtitle || 'Sélectionnez votre prestation, votre coiffeur et confirmez votre créneau en 1 minute.'}
+                {settings.subtitle || 'Sélectionnez votre prestation, votre coiffeur et confirmez votre créneau en toute simplicité.'}
               </p>
             </div>
 
             {/* Carte interactive */}
-            <div className="bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden">
-
-              {/* Stepper bar */}
-              <div className="p-4 sm:p-5 bg-stone-900 text-white flex items-center justify-between text-xs border-b border-stone-800">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-amber-500 text-stone-950 flex items-center justify-center font-bold text-xs">
-                    {bookingStep}
-                  </span>
-                  <span className="font-bold text-white">
-                    {bookingStep === 1 && '1. Choix de la Prestation'}
-                    {bookingStep === 2 && '2. Choix du Coiffeur'}
-                    {bookingStep === 3 && '3. Date du Rendez-vous'}
-                    {bookingStep === 4 && '4. Créneau Horaire'}
-                    {bookingStep === 5 && '5. Coordonnées'}
-                    {bookingStep === 6 && '6. Confirmation'}
-                  </span>
-                </div>
-                <div className="text-[11px] text-stone-400">
-                  Étape {bookingStep} sur 6
-                </div>
-              </div>
-
-              {/* Step Content */}
-              <div className="p-6 sm:p-8">
-
-                {/* STEP 1: SELECT SERVICE */}
-                {bookingStep === 1 && (
-                  <div className="space-y-4">
-                    <h3 className="text-sm sm:text-base font-bold text-stone-900">Choisissez votre prestation :</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {servicesList.map((srv) => (
-                        <div
-                          key={srv.id}
-                          onClick={() => {
-                            setSelectedService(srv);
-                            setBookingStep(2);
-                          }}
-                          className={`p-4 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between ${selectedService?.id === srv.id
-                              ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20'
-                              : 'border-stone-200 hover:border-amber-400 hover:bg-stone-50'
-                            }`}
-                        >
-                          <div className="space-y-1">
-                            <span className="text-[10px] font-bold uppercase text-amber-700 bg-amber-100/60 px-2 py-0.5 rounded-full">
-                              {srv.category_name}
-                            </span>
-                            <h4 className="text-xs sm:text-sm font-bold text-stone-900">{srv.title}</h4>
-                            <p className="text-[11px] text-stone-500 line-clamp-1">{srv.description}</p>
-                          </div>
-                          <div className="text-right flex-shrink-0 pl-3">
-                            <div className="text-base font-bold text-stone-900">
-                              {srv.price_starting_at || srv.price} {currencySymbol}
-                            </div>
-                            <span className="text-[11px] text-stone-400">
-                              {srv.duration || `${srv.duration_minutes || 45} min`}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 2: SELECT COIFFEUR */}
-                {bookingStep === 2 && (
-                  <div className="space-y-5">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm sm:text-base font-bold text-stone-900">Choisissez votre coiffeur / coloriste :</h3>
-                      <button onClick={() => setBookingStep(1)} className="text-xs text-stone-400 hover:text-stone-600 underline">
-                        Modifier prestation
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      {/* Option Peu Importe */}
-                      <div
-                        onClick={() => {
-                          setSelectedStaff({ id: 'any', name: 'Peu importe / Premier disponible' });
-                          setBookingStep(3);
-                        }}
-                        className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 ${selectedStaff?.id === 'any'
-                            ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20'
-                            : 'border-stone-200 hover:bg-stone-50'
-                          }`}
-                      >
-                        <div className="w-12 h-12 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center mx-auto">
-                          <User className="w-5 h-5" />
-                        </div>
-                        <div className="text-xs font-bold text-stone-900">Peu importe</div>
-                        <p className="text-[10px] text-stone-500">Premier coiffeur disponible</p>
-                      </div>
-
-                      {teamList.map((tm) => (
-                        <div
-                          key={tm.id}
-                          onClick={() => {
-                            setSelectedStaff(tm);
-                            setBookingStep(3);
-                          }}
-                          className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 ${selectedStaff?.id === tm.id
-                              ? 'border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20'
-                              : 'border-stone-200 hover:bg-stone-50'
-                            }`}
-                        >
-                          <img
-                            src={tm.avatar_url}
-                            alt={tm.name}
-                            className="w-12 h-12 rounded-full object-cover mx-auto ring-2 ring-amber-500/30"
-                          />
-                          <div className="text-xs font-bold text-stone-900">{tm.name}</div>
-                          <p className="text-[10px] text-amber-700 font-semibold">{tm.role}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 3 & 4: DATE & CRÉNEAUX */}
-                {bookingStep === 3 && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm sm:text-base font-bold text-stone-900">Sélectionnez date et horaire :</h3>
-                      <button onClick={() => setBookingStep(2)} className="text-xs text-stone-400 hover:text-stone-600 underline">
-                        Modifier le coiffeur
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 mb-2">Date souhaitée :</label>
-                        <input
-                          type="date"
-                          value={selectedDate}
-                          min="2026-11-30"
-                          onChange={(e) => setSelectedDate(e.target.value)}
-                          className="w-full p-3 rounded-xl border border-stone-200 text-xs font-bold text-stone-800 outline-none focus:border-amber-600"
-                        />
-                        <p className="text-[11px] text-stone-400 mt-1">Salon ouvert du mardi au samedi.</p>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 mb-2">Créneaux disponibles :</label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {availableSlots.map((slot) => (
-                            <button
-                              key={slot}
-                              type="button"
-                              onClick={() => setSelectedSlot(slot)}
-                              className={`py-2 px-1 text-xs font-mono font-bold rounded-xl border transition-all ${selectedSlot === slot
-                                  ? 'bg-stone-900 text-white border-stone-900 shadow-sm'
-                                  : 'bg-stone-50 text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-white'
-                                }`}
-                            >
-                              {slot}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 flex justify-end">
-                      <button
-                        type="button"
-                        disabled={!selectedSlot}
-                        onClick={() => setBookingStep(5)}
-                        className="px-6 py-3 rounded-full bg-stone-900 hover:bg-stone-800 disabled:opacity-40 text-white text-xs font-bold shadow-md transition-all flex items-center gap-2"
-                      >
-                        <span>Continuer vers mes coordonnées</span>
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 5: COORDONNÉES */}
-                {bookingStep === 5 && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm sm:text-base font-bold text-stone-900">Renseignez vos coordonnées :</h3>
-                      <button onClick={() => setBookingStep(3)} className="text-xs text-stone-400 hover:text-stone-600 underline">
-                        Modifier l'horaire
-                      </button>
-                    </div>
-
-                    {bookingError && (
-                      <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-2 border border-red-200">
-                        <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                        <span>{bookingError}</span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <label className="block font-bold text-stone-700 mb-1">Nom & Prénom *</label>
-                        <input
-                          type="text"
-                          placeholder="Marie Dupont"
-                          value={clientInfo.name}
-                          onChange={(e) => setClientInfo({ ...clientInfo, name: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-stone-200 outline-none focus:border-amber-600 font-medium"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-bold text-stone-700 mb-1">Téléphone portable *</label>
-                        <input
-                          type="tel"
-                          placeholder="06 12 34 56 78"
-                          value={clientInfo.phone}
-                          onChange={(e) => setClientInfo({ ...clientInfo, phone: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-stone-200 outline-none focus:border-amber-600 font-medium"
-                        />
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="block font-bold text-stone-700 mb-1">Adresse Email *</label>
-                        <input
-                          type="email"
-                          placeholder="marie@exemple.fr"
-                          value={clientInfo.email}
-                          onChange={(e) => setClientInfo({ ...clientInfo, email: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-stone-200 outline-none focus:border-amber-600 font-medium"
-                        />
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="block font-bold text-stone-700 mb-1">Remarques (optionnel)</label>
-                        <textarea
-                          rows={2}
-                          placeholder="Précisions sur vos cheveux, souhaits particuliers..."
-                          value={clientInfo.notes}
-                          onChange={(e) => setClientInfo({ ...clientInfo, notes: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-stone-200 outline-none focus:border-amber-600"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Résumé avant validation */}
-                    <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 text-xs space-y-1.5">
-                      <div className="flex justify-between font-bold text-stone-900">
-                        <span>{selectedService?.title || servicesList[0].title}</span>
-                        <span>{selectedService?.price_starting_at || servicesList[0].price_starting_at} {currencySymbol}</span>
-                      </div>
-                      <div className="flex justify-between text-stone-500 text-[11px]">
-                        <span>Coiffeur : {selectedStaff?.name || 'Sophie Martin'}</span>
-                        <span>{selectedDate} à {selectedSlot || '14:00'} ({selectedService?.duration || '45 min'})</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2 flex justify-between items-center">
-                      <span className="text-[11px] text-stone-400">Aucun paiement requis en ligne</span>
-                      <button
-                        type="button"
-                        onClick={handleConfirmBooking}
-                        disabled={bookingSubmitting}
-                        className="px-7 py-3 rounded-full text-white text-xs font-bold shadow-md transition-all flex items-center gap-2"
-                        style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || '#ffffff' }}
-                      >
-                        {bookingSubmitting ? 'Validation en cours...' : 'Confirmer mon rendez-vous'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* STEP 6: CONFIRMATION SUCCESS */}
-                {bookingStep === 6 && bookingSubmitted && (
-                  <div className="text-center py-6 space-y-5">
-                    <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md">
-                      <Check className="w-8 h-8" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-2xl font-serif font-bold text-stone-900">Rendez-vous Confirmé !</h3>
-                      <p className="text-xs text-stone-500 mt-1">
-                        Un SMS et un email de confirmation vous ont été envoyés.
-                      </p>
-                    </div>
-
-                    <div className="max-w-md mx-auto p-4 bg-stone-50 rounded-2xl border border-stone-200 text-left text-xs space-y-2">
-                      <div className="flex justify-between font-mono font-bold text-stone-900 pb-2 border-b border-stone-200">
-                        <span>RÉFÉRENCE</span>
-                        <span className="text-amber-700">{bookingSubmitted.reference}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-stone-500">Prestation :</span>
-                        <span className="font-bold text-stone-800">{bookingSubmitted.service}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-stone-500">Coiffeur :</span>
-                        <span className="font-bold text-stone-800">{bookingSubmitted.barber}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-stone-500">Date & Heure :</span>
-                        <span className="font-bold text-stone-800">{bookingSubmitted.date} à {bookingSubmitted.time}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-stone-500">Montant à régler sur place :</span>
-                        <span className="font-bold text-stone-900">{bookingSubmitted.price} {currencySymbol}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBookingStep(1);
-                        setBookingSubmitted(null);
-                        setSelectedSlot('');
-                      }}
-                      className="px-5 py-2.5 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold"
-                    >
-                      Prendre un autre rendez-vous
-                    </button>
-                  </div>
-                )}
-
-              </div>
+            <div className="bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden p-6 sm:p-8">
+              {renderBookingFlow()}
             </div>
 
           </div>
         </section>
+      )}
+
+      {/* Global interactive booking modal (accessible anywhere on the site) */}
+      {isBookingModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="p-4 sm:p-5 bg-stone-900 text-white flex items-center justify-between border-b border-stone-800">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-400" />
+                <span className="font-bold text-sm">Réservation en Ligne</span>
+                <span className="text-[11px] text-stone-400 ml-2">
+                  Étape {bookingStep} sur 4
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsBookingModalOpen(false);
+                  if (bookingStep === 5) {
+                    setBookingStep(1);
+                    setBookingSubmitted(null);
+                  }
+                }}
+                className="w-8 h-8 rounded-full bg-stone-800 text-stone-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 sm:p-8 overflow-y-auto flex-1">
+              {renderBookingFlow()}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Fallback for unknown or showcase sections */}

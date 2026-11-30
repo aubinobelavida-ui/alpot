@@ -1133,6 +1133,17 @@ function seedInitialData(db: DatabaseSync) {
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(`hour-${bojejeaSiteId}-${h.day}`, bojejeaSiteId, h.day, h.is_open, h.open, h.close, h.order);
   }
+
+  // Seed sample Initial Bookings for bojejea (demonstrates calendar and real-time slot conflict)
+  db.prepare(`
+    INSERT OR IGNORE INTO site_bookings (
+      id, site_id, service_id, service_title, team_member_id, team_member_name,
+      client_name, client_email, client_phone, booking_date, booking_time, duration_minutes,
+      total_price, currency, status, notes
+    ) VALUES 
+    ('bk-boj-1', ?, 'srv-boj-1', 'Coupe Femme', 'team-boj-1', 'Sophie Martin', 'Marie Dubois', 'marie.dubois@gmail.com', '01 42 68 00 00', '2026-12-01', '14:00', 45, 45.00, 'EUR', 'CONFIRMED', 'Brushing glamour'),
+    ('bk-boj-2', ?, 'srv-boj-5', 'Coloration', 'team-boj-2', 'Julien Dubois', 'Claire Bernard', 'claire.b@hotmail.fr', '01 42 68 00 00', '2026-12-01', '10:30', 60, 60.00, 'EUR', 'CONFIRMED', 'Coloration sans ammoniaque')
+  `).run(bojejeaSiteId, bojejeaSiteId);
 }
 
 // Resilient synchronizer to ensure BENIE COIFFURE / bojejea@gmail.com always has their hair salon site instance
