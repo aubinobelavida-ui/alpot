@@ -175,6 +175,37 @@ const DASHBOARD_THEMES: Record<DashboardThemeKey, DashboardTheme> = {
   }
 };
 
+// Helper to resolve the matching service photo from the project folder
+const getServiceImage = (title: string, fallbackUrl?: string) => {
+  if (fallbackUrl && fallbackUrl.trim() !== '') return fallbackUrl;
+  const t = (title || '').toLowerCase();
+  if (t.includes('femme')) return '/images/services/coupe-femme.png';
+  if (t.includes('homme')) return '/images/services/coupe-homme.png';
+  if (t.includes('enfant')) return '/images/services/coupe-enfant.png';
+  if (t.includes('mari')) return '/images/services/coiffure-de-mariee.png';
+  if (t.includes('coloration') || t.includes('couleur')) return '/images/services/coloration.png';
+  if (t.includes('balayage')) return '/images/services/balayage.png';
+  return '/images/services/coupe-femme.png';
+};
+
+const PRESET_SERVICE_PHOTOS = [
+  { label: 'Coupe Femme', url: '/images/services/coupe-femme.png' },
+  { label: 'Coupe Homme', url: '/images/services/coupe-homme.png' },
+  { label: 'Balayage Lumineux', url: '/images/services/balayage.png' },
+  { label: 'Coloration Végétale', url: '/images/services/coloration.png' },
+  { label: 'Coiffure de Mariée', url: '/images/services/coiffure-de-mariee.png' },
+  { label: 'Coupe Enfant', url: '/images/services/coupe-enfant.png' },
+];
+
+const PRESET_TEAM_AVATARS = [
+  { label: 'Sophie Martin (Styliste)', url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80' },
+  { label: 'Julien Dubois (Coloriste)', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80' },
+  { label: 'Claire Bernard (Balayage)', url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80' },
+  { label: 'Thomas Petit (Barbier)', url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80' },
+  { label: 'Camille Laurent (Visagiste)', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80' },
+  { label: 'Alexandre Roux (Expert)', url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=500&q=80' },
+];
+
 export default function ClientDashboardPage() {
   const params = useParams();
   const router = useRouter();
@@ -206,8 +237,8 @@ export default function ClientDashboardPage() {
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
 
-  // Active navigation section: 'dashboard' | 'bookings' | 'services' | 'team'
-  const [activeNavSection, setActiveNavSection] = useState<'dashboard' | 'bookings' | 'services' | 'team'>('dashboard');
+  // Active navigation section: 'dashboard' | 'bookings' | 'services' | 'team' | 'support'
+  const [activeNavSection, setActiveNavSection] = useState<'dashboard' | 'bookings' | 'services' | 'team' | 'support'>('dashboard');
 
   // Side Drawer state for adding appointments (panneau latéral droit)
   const [isBookingDrawerOpen, setIsBookingDrawerOpen] = useState(false);
@@ -226,15 +257,31 @@ export default function ClientDashboardPage() {
   const [bookingFilterStatus, setBookingFilterStatus] = useState<'ALL' | 'CONFIRMED' | 'PENDING' | 'CANCELLED'>('ALL');
   const [bookingSearch, setBookingSearch] = useState('');
 
-  // Prestation creation & filter state
+  // Prestation creation & editing & filter state
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
   const [newServiceTitle, setNewServiceTitle] = useState('');
   const [newServiceCategory, setNewServiceCategory] = useState('Coupe Femme');
   const [newServicePrice, setNewServicePrice] = useState(45);
   const [newServiceDuration, setNewServiceDuration] = useState('45 min');
   const [newServiceDescription, setNewServiceDescription] = useState('');
+  const [newServiceImage, setNewServiceImage] = useState('');
+  const [uploadingServicePhoto, setUploadingServicePhoto] = useState(false);
+
+  const [showEditServiceModal, setShowEditServiceModal] = useState(false);
+  const [editingService, setEditingService] = useState<any>(null);
+  const [uploadingEditServicePhoto, setUploadingEditServicePhoto] = useState(false);
+
   const [serviceSearch, setServiceSearch] = useState('');
   const [selectedServiceCategory, setSelectedServiceCategory] = useState('all');
+
+  // Team editing & photo upload state
+  const [showEditMemberModal, setShowEditMemberModal] = useState(false);
+  const [editingMember, setEditingMember] = useState<any>(null);
+  const [uploadingMemberPhoto, setUploadingMemberPhoto] = useState(false);
+  const [uploadingEditMemberPhoto, setUploadingEditMemberPhoto] = useState(false);
+
+  // FAQ accordion state for Aide & Support
+  const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
 
   // Modals state
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -602,6 +649,7 @@ export default function ClientDashboardPage() {
       alert('Veuillez renseigner le titre de la prestation');
       return;
     }
+    const finalImage = newServiceImage || getServiceImage(newServiceTitle);
     const newSrv = {
       id: `srv-${Date.now()}`,
       title: newServiceTitle.trim(),
@@ -611,7 +659,8 @@ export default function ClientDashboardPage() {
       duration_minutes: parseInt(newServiceDuration) || 45,
       description: newServiceDescription.trim() || 'Prestation sur-mesure au salon',
       icon: 'Scissors',
-      is_featured: 1
+      is_featured: 1,
+      image_url: finalImage
     };
     const updatedServices = [...services, newSrv];
     setServices(updatedServices);
@@ -619,7 +668,51 @@ export default function ClientDashboardPage() {
     setShowAddServiceModal(false);
     setNewServiceTitle('');
     setNewServiceDescription('');
+    setNewServiceImage('');
     triggerToast(`Prestation « ${newSrv.title} » ajoutée !`);
+
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ services: updatedServices })
+      });
+    } catch { }
+  };
+
+  const handleOpenEditService = (srv: any) => {
+    setEditingService({
+      ...srv,
+      image_url: srv.image_url || getServiceImage(srv.title)
+    });
+    setShowEditServiceModal(true);
+  };
+
+  const handleSaveEditedService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingService || !editingService.title.trim()) return;
+
+    const updatedServices = services.map(s => {
+      if (s.id === editingService.id) {
+        return {
+          ...s,
+          title: editingService.title.trim(),
+          category_name: editingService.category_name,
+          price_starting_at: Number(editingService.price_starting_at) || 35,
+          duration: editingService.duration || '45 min',
+          duration_minutes: parseInt(editingService.duration) || 45,
+          description: editingService.description || '',
+          image_url: editingService.image_url || getServiceImage(editingService.title)
+        };
+      }
+      return s;
+    });
+
+    setServices(updatedServices);
+    setEditablePrices(prev => ({ ...prev, [editingService.id]: Number(editingService.price_starting_at) || 35 }));
+    setShowEditServiceModal(false);
+    setEditingService(null);
+    triggerToast(`Prestation « ${editingService.title} » mise à jour !`);
 
     try {
       await fetch(`/api/sites/${siteId}/business-data`, {
@@ -646,6 +739,42 @@ export default function ClientDashboardPage() {
   };
 
   // Team management
+  const handleOpenEditMember = (member: any) => {
+    setEditingMember({ ...member });
+    setShowEditMemberModal(true);
+  };
+
+  const handleSaveEditedMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMember || !editingMember.name.trim()) return;
+
+    const updatedTeam = teamMembers.map(m => {
+      if (m.id === editingMember.id) {
+        return {
+          ...m,
+          name: editingMember.name.trim(),
+          role: editingMember.role.trim() || 'Coiffeur & Styliste',
+          avatar_url: editingMember.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80',
+          is_active: editingMember.is_active !== undefined ? editingMember.is_active : 1
+        };
+      }
+      return m;
+    });
+
+    setTeamMembers(updatedTeam);
+    setShowEditMemberModal(false);
+    setEditingMember(null);
+    triggerToast(`Membre « ${editingMember.name} » mis à jour !`);
+
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamMembers: updatedTeam })
+      });
+    } catch { }
+  };
+
   const handleDeleteMember = async (memberId: string) => {
     const member = teamMembers.find(m => m.id === memberId);
     if (!window.confirm(`Retirer « ${member?.name || ''} » de l'équipe ?`)) return;
@@ -727,7 +856,7 @@ export default function ClientDashboardPage() {
     } catch { }
   };
 
-  // Gallery handlers
+  // Gallery handlers (Supports single & bulk/grouped photo upload)
   const handleSaveGallery = async (items: any[]) => {
     setSavingGallery(true);
     setGalleryItems(items);
@@ -750,25 +879,39 @@ export default function ClientDashboardPage() {
   };
 
   const handleUploadGalleryPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
     setUploadingGallery(true);
     try {
       const formData = new FormData();
-      formData.append('file', file);
+      for (let i = 0; i < files.length; i++) {
+        formData.append('files', files[i]);
+      }
       const res = await fetch('/api/upload', {
         method: 'POST',
         body: formData
       });
       const data = await res.json();
-      if (res.ok && data.url) {
+      if (res.ok && data.urls && data.urls.length > 0) {
+        // Bulk import: add all photos directly to gallery
+        const newItems = data.urls.map((url: string, idx: number) => ({
+          id: `gallery-${siteId}-${Date.now()}-${idx}`,
+          title: files[idx]?.name?.split('.')[0]?.replace(/[-_]/g, ' ') || 'Réalisation Coiffure',
+          category: newGalleryPhoto.category || 'Réalisations',
+          image_url: url
+        }));
+        const updated = [...newItems, ...galleryItems];
+        await handleSaveGallery(updated);
+        triggerToast(`${newItems.length} photo(s) ajoutée(s) à la galerie !`);
+        setNewGalleryPhoto(prev => ({ ...prev, image_url: data.urls[0] }));
+      } else if (res.ok && data.url) {
         setNewGalleryPhoto(prev => ({ ...prev, image_url: data.url }));
         triggerToast('Photo importée avec succès !');
       } else {
         alert(data.error || 'Erreur lors du téléchargement');
       }
     } catch {
-      alert('Erreur lors du téléchargement');
+      alert('Erreur réseau lors du téléchargement');
     } finally {
       setUploadingGallery(false);
     }
@@ -919,9 +1062,8 @@ export default function ClientDashboardPage() {
             {/* Tableau de bord */}
             <button
               onClick={() => setActiveNavSection('dashboard')}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-                activeNavSection === 'dashboard' ? 'shadow-md' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
-              }`}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${activeNavSection === 'dashboard' ? 'shadow-md' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+                }`}
               style={activeNavSection === 'dashboard' ? {
                 background: currentTheme.buttonBg,
                 color: currentTheme.buttonText
@@ -934,9 +1076,8 @@ export default function ClientDashboardPage() {
             {/* Rendez-vous (with notification badge showing real count) */}
             <button
               onClick={() => setActiveNavSection('bookings')}
-              className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs transition-all ${
-                activeNavSection === 'bookings' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
-              }`}
+              className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs transition-all ${activeNavSection === 'bookings' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+                }`}
               style={activeNavSection === 'bookings' ? {
                 background: currentTheme.buttonBg,
                 color: currentTheme.buttonText
@@ -946,9 +1087,8 @@ export default function ClientDashboardPage() {
                 <Calendar className="w-4 h-4" style={activeNavSection === 'bookings' ? {} : { color: currentTheme.accent }} />
                 <span>Rendez-vous</span>
               </div>
-              <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm ${
-                activeNavSection === 'bookings' ? 'bg-black/30 text-white' : 'bg-red-600 text-white'
-              }`}>
+              <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm ${activeNavSection === 'bookings' ? 'bg-black/30 text-white' : 'bg-red-600 text-white'
+                }`}>
                 {activeBookings.length}
               </span>
             </button>
@@ -956,9 +1096,8 @@ export default function ClientDashboardPage() {
             {/* Prestations */}
             <button
               onClick={() => setActiveNavSection('services')}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${
-                activeNavSection === 'services' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
-              }`}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${activeNavSection === 'services' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+                }`}
               style={activeNavSection === 'services' ? {
                 background: currentTheme.buttonBg,
                 color: currentTheme.buttonText
@@ -971,9 +1110,8 @@ export default function ClientDashboardPage() {
             {/* Équipe */}
             <button
               onClick={() => setActiveNavSection('team')}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${
-                activeNavSection === 'team' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
-              }`}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${activeNavSection === 'team' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+                }`}
               style={activeNavSection === 'team' ? {
                 background: currentTheme.buttonBg,
                 color: currentTheme.buttonText
@@ -1010,12 +1148,18 @@ export default function ClientDashboardPage() {
               <span>Paramètres</span>
             </button>
 
-            {/* Aide */}
+            {/* Aide & Support */}
             <button
-              onClick={() => setShowAssistanceModal(true)}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              onClick={() => setActiveNavSection('support')}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${
+                activeNavSection === 'support' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+              style={activeNavSection === 'support' ? {
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
+              } : {}}
             >
-              <HelpCircle className="w-4 h-4 text-slate-400" />
+              <HelpCircle className="w-4 h-4" style={activeNavSection === 'support' ? {} : { color: currentTheme.accent }} />
               <span>Aide & Support</span>
             </button>
           </nav>
@@ -1181,568 +1325,568 @@ export default function ClientDashboardPage() {
               {/* ======================================================== */}
               {/* 3. PANORAMIC HERO BANNER WITH CAMERA BUTTON              */}
               {/* ======================================================== */}
-          <div
-            className="relative rounded-3xl overflow-hidden shadow-lg border min-h-[220px] sm:min-h-[260px] flex items-center transition-colors"
-            style={{ borderColor: currentTheme.cardBorder }}
-          >
-            {/* Banner Background Photo */}
-            <img
-              src={bannerImageUrl}
-              alt="Hero Banner"
-              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500"
-              onError={() => setBannerImageUrl('/images/slides/slide-1.png')}
-            />
-
-            {/* Dark Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
-
-            {/* Floating Camera Button */}
-            <div className="absolute top-4 right-4 z-10">
-              <button
-                onClick={() => setShowCameraModal(true)}
-                className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-white text-white hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/20 transition-all shadow-lg"
-                title="Changer la photo de la bannière"
-              >
-                <Camera className="w-4 h-4 transition-colors" style={{ color: currentTheme.accent }} />
-                <span className="hidden sm:inline">Changer la bannière</span>
-              </button>
-            </div>
-
-            {/* Banner Center/Left Content */}
-            <div className="relative z-10 p-6 sm:p-10 max-w-2xl text-white space-y-3">
-              <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-wide">
-                {brandName}
-              </h2>
-              <p
-                className="text-sm sm:text-xl font-serif italic font-normal tracking-wide"
-                style={{ color: currentTheme.taglineColor }}
-              >
-                {subtitle || 'Votre beauté, notre passion'}
-              </p>
-
-              <div className="pt-2">
-                <Link
-                  href={`/editor/${siteId}`}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs shadow-md transition-all hover:scale-105"
-                  style={{
-                    background: currentTheme.buttonBg,
-                    color: currentTheme.buttonText
-                  }}
-                >
-                  <Paintbrush className="w-3.5 h-3.5" />
-                  <span>Personnaliser mon site</span>
-                </Link>
-              </div>
-            </div>
-
-          </div>
-
-          {/* ======================================================== */}
-          {/* 4. 4 DYNAMIC KPI STAT CARDS                              */}
-          {/* ======================================================== */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-
-            {/* KPI 1: Rendez-vous programmés (Dynamique) */}
-            <div
-              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeBookings.length}</span>
-                <p className="text-xs text-slate-500 font-medium">Rendez-vous programmés</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
-                  <span>✓ {confirmedCount} confirmés</span>
-                </div>
-              </div>
               <div
-                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
-                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+                className="relative rounded-3xl overflow-hidden shadow-lg border min-h-[220px] sm:min-h-[260px] flex items-center transition-colors"
+                style={{ borderColor: currentTheme.cardBorder }}
               >
-                <Calendar className="w-6 h-6" style={{ color: currentTheme.accent }} />
-              </div>
-            </div>
+                {/* Banner Background Photo */}
+                <img
+                  src={bannerImageUrl}
+                  alt="Hero Banner"
+                  className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500"
+                  onError={() => setBannerImageUrl('/images/slides/slide-1.png')}
+                />
 
-            {/* KPI 2: Prestations actives (Dynamique) */}
-            <div
-              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeServicesCount}</span>
-                <p className="text-xs text-slate-500 font-medium">Prestations au catalogue</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
-                  <span>✓ 100% actives</span>
-                </div>
-              </div>
-              <div
-                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
-                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
-              >
-                <Scissors className="w-6 h-6" style={{ color: currentTheme.accent }} />
-              </div>
-            </div>
+                {/* Dark Gradient Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
 
-            {/* KPI 3: Membres de l'équipe (Dynamique) */}
-            <div
-              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeMembersCount}</span>
-                <p className="text-xs text-slate-500 font-medium">Membres de l'équipe</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
-                  <span>→ 100% actifs</span>
-                  <div className="flex -space-x-1.5 ml-1">
-                    {teamMembers.slice(0, 3).map((tm, idx) => (
-                      <img
-                        key={idx}
-                        className="w-4 h-4 rounded-full border border-white object-cover"
-                        src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=50&q=80'}
-                        alt={tm.name}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div
-                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
-                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
-              >
-                <Users className="w-6 h-6" style={{ color: currentTheme.accent }} />
-              </div>
-            </div>
-
-            {/* KPI 4: Chiffre d'affaires estimé (Dynamique) */}
-            <div
-              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">{totalRevenue.toLocaleString('fr-FR')} €</span>
-                <p className="text-xs text-slate-500 font-medium">Chiffre d'affaires réservé</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
-                  <span>↑ Sur réservations</span>
-                </div>
-              </div>
-              <div
-                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
-                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
-              >
-                <TrendingUp className="w-6 h-6" style={{ color: currentTheme.accent }} />
-              </div>
-            </div>
-
-          </div>
-
-          {/* ======================================================== */}
-          {/* 5. SPLIT MIDDLE ROW: PROCHAINS RENDEZ-VOUS & GESTION     */}
-          {/* ======================================================== */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            {/* Left (~60%): Prochains rendez-vous (Dynamique) */}
-            <div
-              className="lg:col-span-7 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  <h3 className="text-sm font-bold text-slate-900">Prochains rendez-vous</h3>
-                </div>
-                <div className="flex items-center gap-3">
+                {/* Floating Camera Button */}
+                <div className="absolute top-4 right-4 z-10">
                   <button
-                    onClick={() => setActiveNavSection('bookings')}
-                    className="text-xs font-semibold flex items-center gap-1 transition-colors"
-                    style={{ color: currentTheme.accentText }}
+                    onClick={() => setShowCameraModal(true)}
+                    className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-white text-white hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/20 transition-all shadow-lg"
+                    title="Changer la photo de la bannière"
                   >
-                    <span>Voir tout ({bookings.length})</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => setIsBookingDrawerOpen(true)}
-                    className="text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1"
-                    style={{
-                      borderColor: currentTheme.accentBorder,
-                      backgroundColor: currentTheme.accentLight,
-                      color: currentTheme.accentText
-                    }}
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Créneau</span>
+                    <Camera className="w-4 h-4 transition-colors" style={{ color: currentTheme.accent }} />
+                    <span className="hidden sm:inline">Changer la bannière</span>
                   </button>
                 </div>
-              </div>
 
-              {/* Bookings List */}
-              <div className="space-y-3">
-                {bookings.length === 0 ? (
-                  <div className="py-8 text-center text-slate-400 text-xs">
-                    Aucun rendez-vous pour le moment. Cliquez sur « Ajouter un rendez-vous » pour enregistrer un créneau.
-                  </div>
-                ) : (
-                  bookings.slice(0, 4).map((bk) => (
-                    <div
-                      key={bk.id}
-                      className="p-3.5 rounded-2xl bg-stone-50/80 hover:bg-stone-50 border border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                {/* Banner Center/Left Content */}
+                <div className="relative z-10 p-6 sm:p-10 max-w-2xl text-white space-y-3">
+                  <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-wide">
+                    {brandName}
+                  </h2>
+                  <p
+                    className="text-sm sm:text-xl font-serif italic font-normal tracking-wide"
+                    style={{ color: currentTheme.taglineColor }}
+                  >
+                    {subtitle || 'Votre beauté, notre passion'}
+                  </p>
+
+                  <div className="pt-2">
+                    <Link
+                      href={`/editor/${siteId}`}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs shadow-md transition-all hover:scale-105"
+                      style={{
+                        background: currentTheme.buttonBg,
+                        color: currentTheme.buttonText
+                      }}
                     >
-                      {/* Client info & avatar */}
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={bk.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
-                          alt={bk.client_name}
-                          className="w-9 h-9 rounded-full object-cover border border-stone-200 shrink-0"
-                        />
-                        <div>
-                          <div className="text-xs font-bold text-slate-900">{bk.client_name}</div>
-                          <div className="text-[11px] text-slate-400">
-                            {bk.booking_date} • <span className="font-semibold text-slate-600">{bk.booking_time}</span>
+                      <Paintbrush className="w-3.5 h-3.5" />
+                      <span>Personnaliser mon site</span>
+                    </Link>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* ======================================================== */}
+              {/* 4. 4 DYNAMIC KPI STAT CARDS                              */}
+              {/* ======================================================== */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+
+                {/* KPI 1: Rendez-vous programmés (Dynamique) */}
+                <div
+                  className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="space-y-1">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeBookings.length}</span>
+                    <p className="text-xs text-slate-500 font-medium">Rendez-vous programmés</p>
+                    <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                      <span>✓ {confirmedCount} confirmés</span>
+                    </div>
+                  </div>
+                  <div
+                    className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                    style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+                  >
+                    <Calendar className="w-6 h-6" style={{ color: currentTheme.accent }} />
+                  </div>
+                </div>
+
+                {/* KPI 2: Prestations actives (Dynamique) */}
+                <div
+                  className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="space-y-1">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeServicesCount}</span>
+                    <p className="text-xs text-slate-500 font-medium">Prestations au catalogue</p>
+                    <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                      <span>✓ 100% actives</span>
+                    </div>
+                  </div>
+                  <div
+                    className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                    style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+                  >
+                    <Scissors className="w-6 h-6" style={{ color: currentTheme.accent }} />
+                  </div>
+                </div>
+
+                {/* KPI 3: Membres de l'équipe (Dynamique) */}
+                <div
+                  className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="space-y-1">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeMembersCount}</span>
+                    <p className="text-xs text-slate-500 font-medium">Membres de l'équipe</p>
+                    <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                      <span>→ 100% actifs</span>
+                      <div className="flex -space-x-1.5 ml-1">
+                        {teamMembers.slice(0, 3).map((tm, idx) => (
+                          <img
+                            key={idx}
+                            className="w-4 h-4 rounded-full border border-white object-cover"
+                            src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=50&q=80'}
+                            alt={tm.name}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                    style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+                  >
+                    <Users className="w-6 h-6" style={{ color: currentTheme.accent }} />
+                  </div>
+                </div>
+
+                {/* KPI 4: Chiffre d'affaires estimé (Dynamique) */}
+                <div
+                  className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="space-y-1">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">{totalRevenue.toLocaleString('fr-FR')} €</span>
+                    <p className="text-xs text-slate-500 font-medium">Chiffre d'affaires réservé</p>
+                    <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                      <span>↑ Sur réservations</span>
+                    </div>
+                  </div>
+                  <div
+                    className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                    style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+                  >
+                    <TrendingUp className="w-6 h-6" style={{ color: currentTheme.accent }} />
+                  </div>
+                </div>
+
+              </div>
+
+              {/* ======================================================== */}
+              {/* 5. SPLIT MIDDLE ROW: PROCHAINS RENDEZ-VOUS & GESTION     */}
+              {/* ======================================================== */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                {/* Left (~60%): Prochains rendez-vous (Dynamique) */}
+                <div
+                  className="lg:col-span-7 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                      <h3 className="text-sm font-bold text-slate-900">Prochains rendez-vous</h3>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => setActiveNavSection('bookings')}
+                        className="text-xs font-semibold flex items-center gap-1 transition-colors"
+                        style={{ color: currentTheme.accentText }}
+                      >
+                        <span>Voir tout ({bookings.length})</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => setIsBookingDrawerOpen(true)}
+                        className="text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1"
+                        style={{
+                          borderColor: currentTheme.accentBorder,
+                          backgroundColor: currentTheme.accentLight,
+                          color: currentTheme.accentText
+                        }}
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Créneau</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Bookings List */}
+                  <div className="space-y-3">
+                    {bookings.length === 0 ? (
+                      <div className="py-8 text-center text-slate-400 text-xs">
+                        Aucun rendez-vous pour le moment. Cliquez sur « Ajouter un rendez-vous » pour enregistrer un créneau.
+                      </div>
+                    ) : (
+                      bookings.slice(0, 4).map((bk) => (
+                        <div
+                          key={bk.id}
+                          className="p-3.5 rounded-2xl bg-stone-50/80 hover:bg-stone-50 border border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                        >
+                          {/* Client info & avatar */}
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={bk.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                              alt={bk.client_name}
+                              className="w-9 h-9 rounded-full object-cover border border-stone-200 shrink-0"
+                            />
+                            <div>
+                              <div className="text-xs font-bold text-slate-900">{bk.client_name}</div>
+                              <div className="text-[11px] text-slate-400">
+                                {bk.booking_date} • <span className="font-semibold text-slate-600">{bk.booking_time}</span>
+                              </div>
+                            </div>
                           </div>
+
+                          {/* Service & Staff */}
+                          <div className="text-xs text-left sm:text-right space-y-0.5">
+                            <div className="font-semibold text-slate-800">{bk.service_title}</div>
+                            <div className="text-[11px] text-slate-500">{bk.team_member_name}</div>
+                          </div>
+
+                          {/* Status Pill & Actions */}
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
+                              className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${bk.status === 'CONFIRMED'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                                }`}
+                              title="Cliquer pour basculer le statut"
+                            >
+                              {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
+                            </button>
+
+                            <button
+                              onClick={() => triggerToast(`Détails du rendez-vous #${bk.id}`)}
+                              className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+                          </div>
+
                         </div>
+                      ))
+                    )}
+                  </div>
+
+                </div>
+
+                {/* Right (~40%): Gestion rapide (Cartes interactives avec modales) */}
+                <div
+                  className="lg:col-span-5 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="flex items-center gap-2 pb-3 border-b border-stone-100">
+                    <Sparkles className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                    <h3 className="text-sm font-bold text-slate-900">Gestion rapide</h3>
+                  </div>
+
+                  {/* 3x2 Action Cards Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+
+                    {/* 1. Ajouter un rendez-vous */}
+                    <button
+                      onClick={() => setIsBookingDrawerOpen(true)}
+                      className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                      style={{
+                        backgroundColor: currentTheme.accentLight,
+                        borderColor: currentTheme.accentBorder
+                      }}
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <CalendarPlus className="w-4 h-4" style={{ color: currentTheme.accent }} />
                       </div>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                        Ajouter un rdv
+                      </span>
+                    </button>
 
-                      {/* Service & Staff */}
-                      <div className="text-xs text-left sm:text-right space-y-0.5">
-                        <div className="font-semibold text-slate-800">{bk.service_title}</div>
-                        <div className="text-[11px] text-slate-500">{bk.team_member_name}</div>
+                    {/* 2. Ajouter un membre */}
+                    <button
+                      onClick={() => setShowAddMemberModal(true)}
+                      className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                      style={{
+                        backgroundColor: currentTheme.accentLight,
+                        borderColor: currentTheme.accentBorder
+                      }}
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <UserPlus className="w-4 h-4" style={{ color: currentTheme.accent }} />
                       </div>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                        Ajouter membre
+                      </span>
+                    </button>
 
-                      {/* Status Pill & Actions */}
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
-                          className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${bk.status === 'CONFIRMED'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                              : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                            }`}
-                          title="Cliquer pour basculer le statut"
-                        >
-                          {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
-                        </button>
-
-                        <button
-                          onClick={() => triggerToast(`Détails du rendez-vous #${bk.id}`)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
+                    {/* 3. Ajouter des photos */}
+                    <button
+                      onClick={() => setShowGalleryModal(true)}
+                      className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                      style={{
+                        backgroundColor: currentTheme.accentLight,
+                        borderColor: currentTheme.accentBorder
+                      }}
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
                       </div>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                        Ajouter photos
+                      </span>
+                    </button>
 
+                    {/* 4. Modifier les tarifs */}
+                    <button
+                      onClick={() => setActiveNavSection('services')}
+                      className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                      style={{
+                        backgroundColor: currentTheme.accentLight,
+                        borderColor: currentTheme.accentBorder
+                      }}
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Tag className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                        Gérer tarifs
+                      </span>
+                    </button>
+
+                    {/* 5. Gérer les offres spéciales */}
+                    <button
+                      onClick={() => triggerToast('Module promotions & remises activé pour votre salon')}
+                      className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                      style={{
+                        backgroundColor: currentTheme.accentLight,
+                        borderColor: currentTheme.accentBorder
+                      }}
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Gift className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                        Offres spéciales
+                      </span>
+                    </button>
+
+                    {/* 6. Modifier le style du site */}
+                    <Link
+                      href={`/editor/${siteId}?tab=theme`}
+                      className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                      style={{
+                        backgroundColor: currentTheme.accentLight,
+                        borderColor: currentTheme.accentBorder
+                      }}
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Paintbrush className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                        Style du site
+                      </span>
+                    </Link>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* ======================================================== */}
+              {/* 6. BOTTOM ROW: 4 FEATURE MODULE CARDS                    */}
+              {/* ======================================================== */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                {/* Module 1: Vos prestations (Rendu 100% Dynamique) */}
+                <div
+                  className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <Scissors className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                        <span>Vos prestations</span>
+                      </div>
+                      <button onClick={() => setActiveNavSection('services')} className="text-[11px] text-slate-400 hover:text-slate-700">
+                        Gérer tout →
+                      </button>
                     </div>
-                  ))
-                )}
-              </div>
 
-            </div>
-
-            {/* Right (~40%): Gestion rapide (Cartes interactives avec modales) */}
-            <div
-              className="lg:col-span-5 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div className="flex items-center gap-2 pb-3 border-b border-stone-100">
-                <Sparkles className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                <h3 className="text-sm font-bold text-slate-900">Gestion rapide</h3>
-              </div>
-
-              {/* 3x2 Action Cards Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-
-                {/* 1. Ajouter un rendez-vous */}
-                <button
-                  onClick={() => setIsBookingDrawerOpen(true)}
-                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
-                  style={{
-                    backgroundColor: currentTheme.accentLight,
-                    borderColor: currentTheme.accentBorder
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <CalendarPlus className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Ajouter un rdv
-                  </span>
-                </button>
-
-                {/* 2. Ajouter un membre */}
-                <button
-                  onClick={() => setShowAddMemberModal(true)}
-                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
-                  style={{
-                    backgroundColor: currentTheme.accentLight,
-                    borderColor: currentTheme.accentBorder
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <UserPlus className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Ajouter membre
-                  </span>
-                </button>
-
-                {/* 3. Ajouter des photos */}
-                <button
-                  onClick={() => setShowGalleryModal(true)}
-                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
-                  style={{
-                    backgroundColor: currentTheme.accentLight,
-                    borderColor: currentTheme.accentBorder
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Ajouter photos
-                  </span>
-                </button>
-
-                {/* 4. Modifier les tarifs */}
-                <button
-                  onClick={() => setActiveNavSection('services')}
-                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
-                  style={{
-                    backgroundColor: currentTheme.accentLight,
-                    borderColor: currentTheme.accentBorder
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Tag className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Gérer tarifs
-                  </span>
-                </button>
-
-                {/* 5. Gérer les offres spéciales */}
-                <button
-                  onClick={() => triggerToast('Module promotions & remises activé pour votre salon')}
-                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
-                  style={{
-                    backgroundColor: currentTheme.accentLight,
-                    borderColor: currentTheme.accentBorder
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Gift className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Offres spéciales
-                  </span>
-                </button>
-
-                {/* 6. Modifier le style du site */}
-                <Link
-                  href={`/editor/${siteId}?tab=theme`}
-                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
-                  style={{
-                    backgroundColor: currentTheme.accentLight,
-                    borderColor: currentTheme.accentBorder
-                  }}
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Paintbrush className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Style du site
-                  </span>
-                </Link>
-
-              </div>
-
-            </div>
-
-          </div>
-
-          {/* ======================================================== */}
-          {/* 6. BOTTOM ROW: 4 FEATURE MODULE CARDS                    */}
-          {/* ======================================================== */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-            {/* Module 1: Vos prestations (Rendu 100% Dynamique) */}
-            <div
-              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <Scissors className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                    <span>Vos prestations</span>
-                  </div>
-                  <button onClick={() => setActiveNavSection('services')} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Gérer tout →
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-3 pt-3">
-                  <img
-                    src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=150&q=80"
-                    alt="Prestation"
-                    className="w-16 h-20 rounded-xl object-cover shrink-0 shadow-xs"
-                  />
-                  <div className="space-y-1.5 flex-1 text-xs">
-                    {(services && services.length > 0 ? services.slice(0, 4) : [
-                      { id: '1', title: 'Coupe Femme', price_starting_at: 45 },
-                      { id: '2', title: 'Coupe Homme', price_starting_at: 35 },
-                      { id: '3', title: 'Coloration', price_starting_at: 60 },
-                      { id: '4', title: 'Balayage', price_starting_at: 70 }
-                    ]).map((srv: any) => (
-                      <div key={srv.id} className="flex items-center justify-between text-slate-800">
-                        <span className="flex items-center gap-1.5 text-[11px] truncate max-w-[130px]">
-                          <Check className="w-3 h-3 shrink-0" style={{ color: currentTheme.accent }} /> {srv.title}
-                        </span>
-                        <span className="font-bold text-[11px] shrink-0">{srv.price_starting_at || srv.price || 35} €</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setActiveNavSection('services')}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
-              >
-                Gérer les prestations ({services.length})
-              </button>
-            </div>
-
-            {/* Module 2: Votre équipe (Rendu 100% Dynamique) */}
-            <div
-              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <Users className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                    <span>Votre équipe</span>
-                  </div>
-                  <button onClick={() => setShowAddMemberModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Ajouter →
-                  </button>
-                </div>
-
-                {/* Team circular photos */}
-                <div className="grid grid-cols-4 gap-2 text-center pt-3">
-                  {teamMembers.slice(0, 4).map((tm) => (
-                    <div key={tm.id} className="space-y-1">
+                    <div className="flex items-center gap-3 pt-3">
                       <img
-                        src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80'}
-                        alt={tm.name}
-                        className="w-12 h-12 rounded-full object-cover mx-auto border-2 border-stone-100 shadow-xs"
+                        src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=150&q=80"
+                        alt="Prestation"
+                        className="w-16 h-20 rounded-xl object-cover shrink-0 shadow-xs"
                       />
-                      <div className="text-[11px] font-bold text-slate-900 truncate">{tm.name}</div>
-                      <div className="text-[9px] text-slate-400 truncate">{tm.role}</div>
+                      <div className="space-y-1.5 flex-1 text-xs">
+                        {(services && services.length > 0 ? services.slice(0, 4) : [
+                          { id: '1', title: 'Coupe Femme', price_starting_at: 45 },
+                          { id: '2', title: 'Coupe Homme', price_starting_at: 35 },
+                          { id: '3', title: 'Coloration', price_starting_at: 60 },
+                          { id: '4', title: 'Balayage', price_starting_at: 70 }
+                        ]).map((srv: any) => (
+                          <div key={srv.id} className="flex items-center justify-between text-slate-800">
+                            <span className="flex items-center gap-1.5 text-[11px] truncate max-w-[130px]">
+                              <Check className="w-3 h-3 shrink-0" style={{ color: currentTheme.accent }} /> {srv.title}
+                            </span>
+                            <span className="font-bold text-[11px] shrink-0">{srv.price_starting_at || srv.price || 35} €</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                onClick={() => setActiveNavSection('team')}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
-              >
-                Gérer l'équipe ({teamMembers.length})
-              </button>
-            </div>
-
-            {/* Module 3: Votre galerie */}
-            <div
-              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                    <span>Votre galerie</span>
                   </div>
-                  <button onClick={() => setShowGalleryModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Modifier →
+
+                  <button
+                    onClick={() => setActiveNavSection('services')}
+                    className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    Gérer les prestations ({services.length})
                   </button>
                 </div>
 
-                {/* Gallery thumbnails */}
-                <div className="grid grid-cols-4 gap-2 pt-3">
-                  {galleryItems.slice(0, 4).map((gi, idx) => (
-                    <div key={idx} className="aspect-3/4 rounded-xl overflow-hidden bg-stone-100 shadow-xs border border-stone-100">
-                      <img
-                        src={gi.image_url || 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=200&q=80'}
-                        alt="Galerie"
-                        className="w-full h-full object-cover"
-                      />
+                {/* Module 2: Votre équipe (Rendu 100% Dynamique) */}
+                <div
+                  className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <Users className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                        <span>Votre équipe</span>
+                      </div>
+                      <button onClick={() => setShowAddMemberModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
+                        Ajouter →
+                      </button>
                     </div>
-                  ))}
+
+                    {/* Team circular photos */}
+                    <div className="grid grid-cols-4 gap-2 text-center pt-3">
+                      {teamMembers.slice(0, 4).map((tm) => (
+                        <div key={tm.id} className="space-y-1">
+                          <img
+                            src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80'}
+                            alt={tm.name}
+                            className="w-12 h-12 rounded-full object-cover mx-auto border-2 border-stone-100 shadow-xs"
+                          />
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{tm.name}</div>
+                          <div className="text-[9px] text-slate-400 truncate">{tm.role}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setActiveNavSection('team')}
+                    className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    Gérer l'équipe ({teamMembers.length})
+                  </button>
                 </div>
+
+                {/* Module 3: Votre galerie */}
+                <div
+                  className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                        <span>Votre galerie</span>
+                      </div>
+                      <button onClick={() => setShowGalleryModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
+                        Modifier →
+                      </button>
+                    </div>
+
+                    {/* Gallery thumbnails */}
+                    <div className="grid grid-cols-4 gap-2 pt-3">
+                      {galleryItems.slice(0, 4).map((gi, idx) => (
+                        <div key={idx} className="aspect-3/4 rounded-xl overflow-hidden bg-stone-100 shadow-xs border border-stone-100">
+                          <img
+                            src={gi.image_url || 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=200&q=80'}
+                            alt="Galerie"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setShowGalleryModal(true)}
+                    className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    Gérer la galerie
+                  </button>
+                </div>
+
+                {/* Module 4: Personnalisation du site */}
+                <div
+                  className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                        <Palette className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                        <span>Personnalisation du site</span>
+                      </div>
+                    </div>
+
+                    {/* Miniature Site Preview Card */}
+                    <div className="mt-3 relative aspect-16/9 rounded-xl overflow-hidden border border-stone-200 shadow-inner group">
+                      <img
+                        src={bannerImageUrl}
+                        alt="Site miniature"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-2 text-center">
+                        <span className="text-white text-[11px] font-serif font-black">{brandName}</span>
+                      </div>
+                    </div>
+
+                    {/* Status checks */}
+                    <div className="pt-3 space-y-1 text-[11px] text-slate-600">
+                      <div className="flex items-center gap-1.5">
+                        <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Thème : Élégance</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Ambiance : {currentTheme.name}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Sections : 8/8 actives</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/editor/${siteId}`}
+                    className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    Personnaliser maintenant
+                  </Link>
+                </div>
+
               </div>
-
-              <button
-                onClick={() => setShowGalleryModal(true)}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
-              >
-                Gérer la galerie
-              </button>
-            </div>
-
-            {/* Module 4: Personnalisation du site */}
-            <div
-              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
-              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-            >
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <Palette className="w-4 h-4" style={{ color: currentTheme.accent }} />
-                    <span>Personnalisation du site</span>
-                  </div>
-                </div>
-
-                {/* Miniature Site Preview Card */}
-                <div className="mt-3 relative aspect-16/9 rounded-xl overflow-hidden border border-stone-200 shadow-inner group">
-                  <img
-                    src={bannerImageUrl}
-                    alt="Site miniature"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-2 text-center">
-                    <span className="text-white text-[11px] font-serif font-black">{brandName}</span>
-                  </div>
-                </div>
-
-                {/* Status checks */}
-                <div className="pt-3 space-y-1 text-[11px] text-slate-600">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Thème : Élégance</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Ambiance : {currentTheme.name}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Sections : 8/8 actives</span>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                href={`/editor/${siteId}`}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
-              >
-                Personnaliser maintenant
-              </Link>
-            </div>
-
-          </div>
-          </>
-        )}
+            </>
+          )}
 
           {/* ======================================================== */}
           {/* TAB 2: GESTION DES RENDEZ-VOUS                          */}
@@ -1844,31 +1988,28 @@ export default function ClientDashboardPage() {
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                   <button
                     onClick={() => setBookingFilterStatus('ALL')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      bookingFilterStatus === 'ALL'
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${bookingFilterStatus === 'ALL'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
+                      }`}
                   >
                     Tous ({bookings.length})
                   </button>
                   <button
                     onClick={() => setBookingFilterStatus('CONFIRMED')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      bookingFilterStatus === 'CONFIRMED'
-                        ? 'bg-emerald-700 text-white shadow-xs'
-                        : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${bookingFilterStatus === 'CONFIRMED'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      }`}
                   >
                     Confirmés ({confirmedCount})
                   </button>
                   <button
                     onClick={() => setBookingFilterStatus('PENDING')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      bookingFilterStatus === 'PENDING'
-                        ? 'bg-blue-700 text-white shadow-xs'
-                        : 'bg-blue-50 text-blue-800 hover:bg-blue-100'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${bookingFilterStatus === 'PENDING'
+                      ? 'bg-blue-700 text-white shadow-xs'
+                      : 'bg-blue-50 text-blue-800 hover:bg-blue-100'
+                      }`}
                   >
                     En attente ({activeBookings.filter(b => b.status !== 'CONFIRMED').length})
                   </button>
@@ -1921,11 +2062,10 @@ export default function ClientDashboardPage() {
 
                         <button
                           onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
-                          className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${
-                            bk.status === 'CONFIRMED'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                              : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                          }`}
+                          className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${bk.status === 'CONFIRMED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                            }`}
                           title="Cliquer pour basculer le statut"
                         >
                           {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
@@ -2070,11 +2210,10 @@ export default function ClientDashboardPage() {
                     <button
                       key={cat}
                       onClick={() => setSelectedServiceCategory(cat)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                        selectedServiceCategory === cat
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${selectedServiceCategory === cat
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
+                        }`}
                     >
                       {cat === 'all' ? 'Toutes les catégories' : cat}
                     </button>
@@ -2114,48 +2253,84 @@ export default function ClientDashboardPage() {
                   {filteredServices.map((srv) => (
                     <div
                       key={srv.id}
-                      className="rounded-2xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 group"
+                      className="rounded-3xl p-4 sm:p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 group overflow-hidden"
                       style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
                     >
                       <div>
-                        {/* Top Category Badge & Delete */}
-                        <div className="flex items-center justify-between mb-3">
-                          <span
-                            className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
-                            style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
-                          >
-                            {srv.category_name || 'Coupe & Coiffage'}
-                          </span>
-                          <button
-                            onClick={() => handleDeleteService(srv.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                            title="Supprimer cette prestation"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                        {/* Service Photo with Badges & Quick Action Overlay */}
+                        <div className="relative h-48 w-full rounded-2xl overflow-hidden bg-stone-100 mb-3.5 group/img border border-stone-100">
+                          <img
+                            src={srv.image_url || getServiceImage(srv.title)}
+                            alt={srv.title}
+                            className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = '/images/services/coupe-femme.png';
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />
+
+                          {/* Top Category Badge */}
+                          <div className="absolute top-3 left-3">
+                            <span
+                              className="text-[11px] font-bold px-3 py-1 rounded-full shadow-md backdrop-blur-md"
+                              style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                            >
+                              {srv.category_name || 'Coupe & Coiffage'}
+                            </span>
+                          </div>
+
+                          {/* Top-Right Action Buttons: Edit & Delete */}
+                          <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleOpenEditService(srv)}
+                              className="p-2 rounded-xl bg-black/60 hover:bg-black text-white backdrop-blur-md transition-all shadow-md hover:scale-105"
+                              title="Modifier la prestation et sa photo"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteService(srv.id)}
+                              className="p-2 rounded-xl bg-red-600/80 hover:bg-red-600 text-white backdrop-blur-md transition-all shadow-md hover:scale-105"
+                              title="Supprimer cette prestation"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+
+                          {/* Bottom duration on image */}
+                          <div className="absolute bottom-2.5 left-3 flex items-center gap-1.5 text-white text-[11px] font-semibold drop-shadow-md">
+                            <Clock className="w-3.5 h-3.5 text-amber-300" />
+                            <span>{srv.duration || `${srv.duration_minutes || 45} min`}</span>
+                          </div>
                         </div>
 
                         {/* Title & Description */}
-                        <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                          {srv.title}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2">
-                          {srv.description || 'Prestation sur-mesure réalisée par nos experts.'}
-                        </p>
+                        <div className="space-y-1">
+                          <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                            {srv.title}
+                          </h3>
+                          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
+                            {srv.description || 'Prestation sur-mesure réalisée par nos experts.'}
+                          </p>
+                        </div>
                       </div>
 
-                      {/* Footer: Duration & Price */}
-                      <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{srv.duration || `${srv.duration_minutes || 45} min`}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span className="text-xs text-slate-400">À partir de</span>
+                      {/* Footer: Price & Direct Edit Button */}
+                      <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+                        <div className="flex flex-col">
+                          <span className="text-[10px] text-slate-400 font-medium">Tarif salon</span>
                           <span className="text-lg font-black text-slate-900" style={{ color: currentTheme.accentText }}>
                             {srv.price_starting_at || srv.price || 35} €
                           </span>
                         </div>
+
+                        <button
+                          onClick={() => handleOpenEditService(srv)}
+                          className="px-3.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-slate-800 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
+                        >
+                          <Pencil className="w-3 h-3" style={{ color: currentTheme.accent }} />
+                          <span>Modifier</span>
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -2265,40 +2440,56 @@ export default function ClientDashboardPage() {
                   {teamMembers.map((tm) => (
                     <div
                       key={tm.id}
-                      className="rounded-2xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 text-center group"
+                      className="rounded-3xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 text-center group relative overflow-hidden"
                       style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
                     >
-                      {/* Top Row: Active status toggle & Delete */}
+                      {/* Top Row: Active status toggle & Actions (Edit + Delete) */}
                       <div className="flex items-center justify-between">
                         <button
                           onClick={() => handleToggleMemberActive(tm.id)}
-                          className={`text-[10px] font-bold px-2.5 py-1 rounded-full border transition-all flex items-center gap-1 ${
-                            tm.is_active !== 0
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-stone-100 text-stone-500 border-stone-200'
-                          }`}
+                          className={`text-[10px] font-bold px-2.5 py-1 rounded-full border transition-all flex items-center gap-1 ${tm.is_active !== 0
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-stone-100 text-stone-500 border-stone-200'
+                            }`}
                           title="Cliquer pour basculer disponibilité"
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${tm.is_active !== 0 ? 'bg-emerald-500' : 'bg-stone-400'}`} />
                           <span>{tm.is_active !== 0 ? 'Actif' : 'En pause'}</span>
                         </button>
-                        <button
-                          onClick={() => handleDeleteMember(tm.id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                          title="Retirer ce membre de l'équipe"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleOpenEditMember(tm)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-stone-100 transition-colors"
+                            title="Modifier ce membre et sa photo"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteMember(tm.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            title="Retirer ce membre de l'équipe"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
 
-                      {/* Avatar */}
-                      <div className="relative mx-auto">
+                      {/* Avatar with Click to Edit */}
+                      <div
+                        onClick={() => handleOpenEditMember(tm)}
+                        className="relative mx-auto cursor-pointer group/avatar"
+                        title="Cliquer pour changer la photo"
+                      >
                         <img
                           src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'}
                           alt={tm.name}
-                          className="w-24 h-24 rounded-full object-cover mx-auto border-4 shadow-sm"
+                          className="w-24 h-24 rounded-full object-cover mx-auto border-4 shadow-sm group-hover/avatar:scale-105 transition-transform"
                           style={{ borderColor: currentTheme.accentBorder }}
                         />
+                        <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex items-center justify-center text-white">
+                          <Camera className="w-5 h-5 drop-shadow-md" />
+                        </div>
                       </div>
 
                       {/* Info */}
@@ -2309,15 +2500,294 @@ export default function ClientDashboardPage() {
                         </p>
                       </div>
 
-                      {/* Bottom Footer */}
+                      {/* Bottom Footer with Edit Button */}
                       <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-slate-500">
-                        <span className="text-[11px] text-slate-400">Réservable en ligne</span>
-                        <Check className="w-4 h-4 text-emerald-600" />
+                        <span className="text-[11px] text-slate-400">Réservable</span>
+                        <button
+                          onClick={() => handleOpenEditMember(tm)}
+                          className="px-3 py-1 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 transition-colors"
+                        >
+                          <Pencil className="w-3 h-3" style={{ color: currentTheme.accent }} />
+                          <span>Modifier</span>
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* TAB 5: CENTRE D'AIDE & SUPPORT SALON                     */}
+          {/* ======================================================== */}
+          {activeNavSection === 'support' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Header with Title */}
+              <div
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-3xl border shadow-xs transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                <div>
+                  <button
+                    onClick={() => setActiveNavSection('dashboard')}
+                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-medium mb-2 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Retour au tableau de bord</span>
+                  </button>
+                  <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
+                    <Headphones className="w-7 h-7" style={{ color: currentTheme.accent }} />
+                    <span>Centre d'Aide & Support Salon</span>
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Retrouvez les guides essentiels pour votre salon, résolvez vos questions et contactez votre conseiller dédié.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Support en ligne (&lt; 3 min)</span>
+                </div>
+              </div>
+
+              {/* 4 Quick Guide Shortcut Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <Link
+                  href={`/editor/${siteId}`}
+                  className="p-5 rounded-2xl border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3 group"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.accentLight }}>
+                    <Paintbrush className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                      Personnaliser la vitrine
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Modifier logo, photos de bannière, textes et design.</p>
+                  </div>
+                  <span className="text-[11px] font-bold text-amber-700 flex items-center gap-1">
+                    <span>Ouvrir l'éditeur</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+
+                <button
+                  onClick={() => setActiveNavSection('services')}
+                  className="p-5 rounded-2xl border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3 group text-left"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.accentLight }}>
+                    <Scissors className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                      Carte des Prestations
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Créer des soins, ajuster les tarifs et modifier les photos.</p>
+                  </div>
+                  <span className="text-[11px] font-bold text-amber-700 flex items-center gap-1">
+                    <span>Gérer les prestations</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setActiveNavSection('bookings')}
+                  className="p-5 rounded-2xl border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3 group text-left"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.accentLight }}>
+                    <Calendar className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                      Agenda & Réservations
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Consulter les réservations et enregistrer un créneau.</p>
+                  </div>
+                  <span className="text-[11px] font-bold text-amber-700 flex items-center gap-1">
+                    <span>Voir les rendez-vous</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setActiveNavSection('team')}
+                  className="p-5 rounded-2xl border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3 group text-left"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.accentLight }}>
+                    <Users className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                      Gestion de l'Équipe
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Mettre à jour les photos et les spécialités de vos collaborateurs.</p>
+                  </div>
+                  <span className="text-[11px] font-bold text-amber-700 flex items-center gap-1">
+                    <span>Gérer l'équipe</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+              </div>
+
+              {/* Split Content: Left FAQ Accordion / Right Support Direct Form & Contacts */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                {/* Left (7 cols): Questions Fréquentes & Guides */}
+                <div
+                  className="lg:col-span-7 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="flex items-center gap-2 pb-3 border-b border-stone-100">
+                    <HelpCircle className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                    <h3 className="text-sm font-bold text-slate-900">Questions fréquentes & Tutoriels</h3>
+                  </div>
+
+                  <div className="space-y-3">
+                    {[
+                      {
+                        q: "Comment ajouter une nouvelle prestation avec sa photo ?",
+                        a: "Rendez-vous dans l'onglet « Prestations », cliquez sur « + Nouvelle Prestation », indiquez le nom, le tarif, la durée et choisissez ou importez directement une photo depuis votre PC. Cliquez sur « Ajouter au catalogue » pour sauvegarder instantanément."
+                      },
+                      {
+                        q: "Comment modifier la photo d'un membre de l'équipe déjà enregistré ?",
+                        a: "Allez dans l'onglet « Équipe », cliquez sur le bouton « Modifier » ou directement sur la photo du collaborateur. Vous pourrez alors téléverser une nouvelle image ou choisir parmi nos modèles haute définition."
+                      },
+                      {
+                        q: "Comment importer plusieurs photos à la fois dans la galerie ?",
+                        a: "Dans l'onglet « Galerie », sélectionnez « Importer du PC » et choisissez plusieurs photos en même temps (Ctrl + clic). Le système les traite en lot et les intègre automatiquement à votre vitrine."
+                      },
+                      {
+                        q: "Comment ajouter un rendez-vous manuellement pour un client ?",
+                        a: "Depuis l'onglet « Rendez-vous » ou le tableau de bord, cliquez sur « Ajouter un rendez-vous ». Le volet latéral droit s'ouvre pour saisir le nom du client, la prestation, le coiffeur assigné et l'horaire souhaité."
+                      },
+                      {
+                        q: "Comment changer les couleurs de l'espace propriétaire ?",
+                        a: "Cliquez sur le bouton « Couleurs de l'espace » situé dans la barre supérieure pour choisir parmi 5 palettes de luxe : Noir & Or Intense, Douceur & Poudré, Émeraude Impériale, Saphir Nocturne ou Chocolat & Ambre."
+                      }
+                    ].map((faq, idx) => (
+                      <div key={idx} className="border border-stone-200/80 rounded-2xl overflow-hidden bg-white">
+                        <button
+                          onClick={() => setExpandedFaq(expandedFaq === idx ? null : idx)}
+                          className="w-full p-4 text-left flex items-center justify-between gap-3 text-xs font-bold text-slate-900 hover:bg-stone-50 transition-colors"
+                        >
+                          <span>{faq.q}</span>
+                          <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expandedFaq === idx ? 'rotate-180 text-amber-700' : 'text-slate-400'}`} />
+                        </button>
+                        {expandedFaq === idx && (
+                          <div className="px-4 pb-4 text-xs text-slate-600 leading-relaxed border-t border-stone-100 pt-3 bg-stone-50/50">
+                            {faq.a}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right (5 cols): Direct Message Form & Contact Channels */}
+                <div
+                  className="lg:col-span-5 rounded-3xl p-6 border shadow-xs space-y-5 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="flex items-center gap-2 pb-3 border-b border-stone-100">
+                    <MessageSquare className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                    <h3 className="text-sm font-bold text-slate-900">Contacter un conseiller</h3>
+                  </div>
+
+                  {supportSent ? (
+                    <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-2">
+                      <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
+                      <h4 className="text-xs font-bold text-emerald-950">Message bien transmis !</h4>
+                      <p className="text-[11px] text-emerald-800 leading-relaxed">
+                        Votre conseiller salon a pris en charge votre demande. Vous recevrez une notification et un retour sous quelques minutes.
+                      </p>
+                      <button
+                        onClick={() => setSupportSent(false)}
+                        className="mt-2 text-xs text-emerald-900 underline font-semibold"
+                      >
+                        Envoyer une autre demande
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSendSupportMessage} className="space-y-3.5 text-xs">
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">Objet de votre demande</label>
+                        <select
+                          value={supportCategory}
+                          onChange={(e) => setSupportCategory(e.target.value)}
+                          className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-slate-900 text-xs focus:outline-none focus:border-amber-600"
+                        >
+                          <option value="Question générale">Question générale sur mon salon</option>
+                          <option value="Prestations & Tarifs">Aide pour les prestations & photos</option>
+                          <option value="Rendez-vous">Gestion des réservations clients</option>
+                          <option value="Personnalisation vitrine">Personnalisation du site web</option>
+                          <option value="Support technique">Signaler un dysfonctionnement</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-700 font-semibold mb-1">Votre message</label>
+                        <textarea
+                          rows={3}
+                          required
+                          value={supportMessage}
+                          onChange={(e) => setSupportMessage(e.target.value)}
+                          placeholder="Expliquez votre besoin à notre équipe..."
+                          className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-slate-900 text-xs focus:outline-none focus:border-amber-600 resize-none"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-xl font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2"
+                        style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Envoyer ma demande</span>
+                      </button>
+                    </form>
+                  )}
+
+                  {/* Direct Contact Badges */}
+                  <div className="pt-2 border-t border-stone-100 space-y-2">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Canaux directs</span>
+
+                    <a
+                      href="tel:+33189712200"
+                      className="p-3 bg-stone-50 hover:bg-stone-100 border border-stone-200/80 rounded-xl flex items-center gap-3 transition-colors group"
+                    >
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.accentLight }}>
+                        <Phone className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] text-slate-400">Ligne prioritaire</div>
+                        <div className="text-xs font-bold text-slate-900 group-hover:text-amber-800">01 89 71 22 00</div>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-200 text-slate-700">Lun-Sam</span>
+                    </a>
+
+                    <a
+                      href="mailto:support@helpot.fr?subject=Assistance%20Salon%20BENIE%20COIFFURE"
+                      className="p-3 bg-stone-50 hover:bg-stone-100 border border-stone-200/80 rounded-xl flex items-center gap-3 transition-colors group"
+                    >
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.accentLight }}>
+                        <Mail className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[10px] text-slate-400">E-mail dédié</div>
+                        <div className="text-xs font-bold text-slate-900 group-hover:text-amber-800 truncate">support@helpot.fr</div>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">&lt; 2h</span>
+                    </a>
+                  </div>
+
+                </div>
+
+              </div>
             </div>
           )}
 
@@ -2487,8 +2957,8 @@ export default function ClientDashboardPage() {
                     key={key}
                     onClick={() => handleThemeChange(key)}
                     className={`p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all ${isSelected
-                        ? 'bg-white/10 border-white/40 shadow-md'
-                        : 'border-white/10 bg-[#0e1014] hover:border-white/30'
+                      ? 'bg-white/10 border-white/40 shadow-md'
+                      : 'border-white/10 bg-[#0e1014] hover:border-white/30'
                       }`}
                     style={isSelected ? { borderColor: t.accent } : {}}
                   >
@@ -3479,10 +3949,10 @@ export default function ClientDashboardPage() {
       {showAddServiceModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
-            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
             style={{ borderColor: currentTheme.accentBorder }}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2">
                 <Scissors className="w-5 h-5" style={{ color: currentTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Ajouter une prestation au catalogue</h3>
@@ -3496,6 +3966,94 @@ export default function ClientDashboardPage() {
             </div>
 
             <form onSubmit={handleAddService} className="space-y-4 text-xs">
+              {/* Photo selector & preview */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1.5">Photo de la prestation</label>
+                {newServiceImage ? (
+                  <div className="relative h-36 w-full rounded-2xl overflow-hidden border border-white/20 bg-stone-900 group">
+                    <img src={newServiceImage} alt="Prévisualisation" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <label className="p-2 rounded-lg bg-white/20 hover:bg-white/30 text-white cursor-pointer" title="Changer l'image">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            setUploadingServicePhoto(true);
+                            try {
+                              const fd = new FormData();
+                              fd.append('file', f);
+                              const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                              const data = await res.json();
+                              if (res.ok && data.url) setNewServiceImage(data.url);
+                            } finally {
+                              setUploadingServicePhoto(false);
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <Pencil className="w-4 h-4" />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setNewServiceImage('')}
+                        className="p-2 rounded-lg bg-red-600/80 hover:bg-red-600 text-white"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed border-white/20 hover:border-amber-400/60 bg-[#0e1014] cursor-pointer transition-colors group">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          setUploadingServicePhoto(true);
+                          try {
+                            const fd = new FormData();
+                            fd.append('file', f);
+                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                            const data = await res.json();
+                            if (res.ok && data.url) setNewServiceImage(data.url);
+                          } finally {
+                            setUploadingServicePhoto(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                      <Upload className="w-6 h-6 mb-1 text-slate-400 group-hover:text-amber-400 transition-colors" />
+                      <span className="text-xs font-semibold text-slate-300">
+                        {uploadingServicePhoto ? 'Téléversement en cours...' : 'Cliquer pour importer une photo depuis votre PC'}
+                      </span>
+                      <span className="text-[10px] text-slate-500 mt-0.5">JPG, PNG ou WebP</span>
+                    </label>
+
+                    {/* Quick Presets */}
+                    <div className="pt-1">
+                      <span className="text-[10px] text-slate-400 block mb-1">Ou choisir parmi nos photos modèles :</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {PRESET_SERVICE_PHOTOS.map((p, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setNewServiceImage(p.url)}
+                            className="px-2.5 py-1 rounded-lg bg-[#0e1014] hover:bg-white/10 border border-white/10 text-[10px] text-slate-300 font-medium transition-colors"
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Nom de la prestation *</label>
                 <input
@@ -3551,7 +4109,7 @@ export default function ClientDashboardPage() {
               <div>
                 <label className="block text-slate-300 font-semibold mb-1">Description</label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={newServiceDescription}
                   onChange={(e) => setNewServiceDescription(e.target.value)}
                   placeholder="Description détaillée de la prestation pour vos clients..."
@@ -3559,7 +4117,7 @@ export default function ClientDashboardPage() {
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="pt-2 flex items-center justify-end gap-3 sticky bottom-0 bg-[#15181f]">
                 <button
                   type="button"
                   onClick={() => setShowAddServiceModal(false)}
@@ -3573,6 +4131,340 @@ export default function ClientDashboardPage() {
                   style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
                 >
                   Ajouter au catalogue
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 17. MODAL: MODIFIER UNE PRESTATION & SA PHOTO             */}
+      {/* ======================================================== */}
+      {showEditServiceModal && editingService && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
+              <div className="flex items-center gap-2">
+                <Pencil className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <h3 className="text-base font-bold text-white">Modifier la prestation & sa photo</h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowEditServiceModal(false);
+                  setEditingService(null);
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedService} className="space-y-4 text-xs">
+              {/* Photo actuelle & Modification */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1.5">Photo de la prestation</label>
+                <div className="relative h-44 w-full rounded-2xl overflow-hidden border border-white/20 bg-stone-900 group">
+                  <img
+                    src={editingService.image_url || getServiceImage(editingService.title)}
+                    alt={editingService.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                    <label className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer backdrop-blur-md">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          setUploadingEditServicePhoto(true);
+                          try {
+                            const fd = new FormData();
+                            fd.append('file', f);
+                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                            const data = await res.json();
+                            if (res.ok && data.url) {
+                              setEditingService((prev: any) => ({ ...prev, image_url: data.url }));
+                              triggerToast('Photo mise à jour !');
+                            }
+                          } finally {
+                            setUploadingEditServicePhoto(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                      <Camera className="w-4 h-4" />
+                      <span>{uploadingEditServicePhoto ? 'Téléversement...' : 'Remplacer la photo (PC)'}</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Quick Presets */}
+                <div className="pt-2">
+                  <span className="text-[10px] text-slate-400 block mb-1">Ou appliquer un modèle haute définition :</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_SERVICE_PHOTOS.map((p, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setEditingService((prev: any) => ({ ...prev, image_url: p.url }))}
+                        className="px-2.5 py-1 rounded-lg bg-[#0e1014] hover:bg-white/10 border border-white/10 text-[10px] text-slate-300 font-medium transition-colors"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Nom de la prestation *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingService.title || ''}
+                  onChange={(e) => setEditingService((prev: any) => ({ ...prev, title: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Catégorie</label>
+                  <select
+                    value={editingService.category_name || 'Coupe Femme'}
+                    onChange={(e) => setEditingService((prev: any) => ({ ...prev, category_name: e.target.value }))}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="Coupe Femme">Coupe Femme</option>
+                    <option value="Coupe Homme">Coupe Homme</option>
+                    <option value="Coloration & Mèches">Coloration & Mèches</option>
+                    <option value="Soins & Traitements">Soins & Traitements</option>
+                    <option value="Coiffage & Événements">Coiffage & Événements</option>
+                    <option value="Mariage">Mariage</option>
+                    <option value="Enfant">Enfant</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Tarif (€) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={editingService.price_starting_at !== undefined ? editingService.price_starting_at : (editingService.price || 35)}
+                    onChange={(e) => setEditingService((prev: any) => ({ ...prev, price_starting_at: Number(e.target.value) }))}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Durée estimée</label>
+                <input
+                  type="text"
+                  value={editingService.duration || '45 min'}
+                  onChange={(e) => setEditingService((prev: any) => ({ ...prev, duration: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Description</label>
+                <textarea
+                  rows={2}
+                  value={editingService.description || ''}
+                  onChange={(e) => setEditingService((prev: any) => ({ ...prev, description: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3 sticky bottom-0 bg-[#15181f]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditServiceModal(false);
+                    setEditingService(null);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Enregistrer les modifications
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 18. MODAL: MODIFIER UN MEMBRE DE L'ÉQUIPE & SA PHOTO     */}
+      {/* ======================================================== */}
+      {showEditMemberModal && editingMember && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
+              <div className="flex items-center gap-2">
+                <Users className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <h3 className="text-base font-bold text-white">Modifier le profil collaborateur</h3>
+              </div>
+              <button
+                onClick={() => {
+                  setShowEditMemberModal(false);
+                  setEditingMember(null);
+                }}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedMember} className="space-y-4 text-xs">
+              {/* Avatar Preview & Photo Change */}
+              <div className="flex flex-col items-center text-center space-y-3">
+                <div className="relative group/editavatar">
+                  <img
+                    src={editingMember.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
+                    alt={editingMember.name}
+                    className="w-24 h-24 rounded-full object-cover border-4 shadow-md"
+                    style={{ borderColor: currentTheme.accentBorder }}
+                  />
+                  <label className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover/editavatar:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer backdrop-blur-xs">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        setUploadingEditMemberPhoto(true);
+                        try {
+                          const fd = new FormData();
+                          fd.append('file', f);
+                          const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                          const data = await res.json();
+                          if (res.ok && data.url) {
+                            setEditingMember((prev: any) => ({ ...prev, avatar_url: data.url }));
+                            triggerToast('Photo du profil mise à jour !');
+                          }
+                        } finally {
+                          setUploadingEditMemberPhoto(false);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <Camera className="w-6 h-6" />
+                  </label>
+                </div>
+
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[11px] font-semibold cursor-pointer transition-colors border border-white/10">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setUploadingEditMemberPhoto(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append('file', f);
+                        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                        const data = await res.json();
+                        if (res.ok && data.url) {
+                          setEditingMember((prev: any) => ({ ...prev, avatar_url: data.url }));
+                          triggerToast('Photo mise à jour !');
+                        }
+                      } finally {
+                        setUploadingEditMemberPhoto(false);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                  <Upload className="w-3.5 h-3.5" style={{ color: currentTheme.accent }} />
+                  <span>{uploadingEditMemberPhoto ? 'Importation...' : 'Changer la photo depuis le PC'}</span>
+                </label>
+
+                {/* Preset Avatars */}
+                <div className="w-full text-left pt-1">
+                  <span className="text-[10px] text-slate-400 block mb-1">Ou choisir parmi les modèles de profil :</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_TEAM_AVATARS.map((av, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setEditingMember((prev: any) => ({ ...prev, avatar_url: av.url }))}
+                        className="px-2.5 py-1 rounded-lg bg-[#0e1014] hover:bg-white/10 border border-white/10 text-[10px] text-slate-300 font-medium transition-colors"
+                      >
+                        {av.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Prénom & Nom du collaborateur *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingMember.name || ''}
+                  onChange={(e) => setEditingMember((prev: any) => ({ ...prev, name: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Spécialité / Fonction dans le salon</label>
+                <input
+                  type="text"
+                  value={editingMember.role || ''}
+                  onChange={(e) => setEditingMember((prev: any) => ({ ...prev, role: e.target.value }))}
+                  placeholder="Ex: Coloriste Expert, Maître Barbier..."
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Statut & Disponibilité en ligne</label>
+                <select
+                  value={editingMember.is_active !== undefined ? editingMember.is_active : 1}
+                  onChange={(e) => setEditingMember((prev: any) => ({ ...prev, is_active: Number(e.target.value) }))}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                >
+                  <option value={1}>Actif (Disponible pour les rendez-vous en ligne)</option>
+                  <option value={0}>En pause / Absent (Non réservable)</option>
+                </select>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3 sticky bottom-0 bg-[#15181f]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditMemberModal(false);
+                    setEditingMember(null);
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Enregistrer les modifications
                 </button>
               </div>
             </form>

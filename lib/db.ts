@@ -41,8 +41,12 @@ export function getDb(): DatabaseSync {
     // Ignore if WAL pragma is not supported on ephemeral /tmp
   }
 
-  initSchema(db);
-  seedInitialData(db);
+  try {
+    initSchema(db);
+    seedInitialData(db);
+  } catch (err) {
+    console.warn('Database initialization/seed notice:', err);
+  }
 
   dbInstance = db;
   return dbInstance;

@@ -25,33 +25,42 @@ export default async function PublicPublishedSitePage({
     console.error('Error resolving params in PublicPublishedSitePage:', err);
   }
 
-  const db = getDb();
+  let db: any = null;
+  try {
+    db = getDb();
+  } catch (err) {
+    console.error('Failed to get database connection:', err);
+  }
 
   // 1. Find site instance by subdomain slug, custom domain, or site id (case-insensitive)
   let site: any = null;
-  try {
-    site = db.prepare(`
-      SELECT * FROM site_instances
-      WHERE LOWER(subdomain_slug) = LOWER(?) 
-         OR LOWER(custom_domain) = LOWER(?)
-         OR id = ?
-    `).get(slug, slug, slug) as any;
-  } catch (err) {
-    console.error('Error querying site instance:', err);
-  }
-
-  // Resilient fallback for benie-coiffure / bojejea
-  if (!site && (slug.toLowerCase().includes('benie') || slug.toLowerCase().includes('bojejea'))) {
+  if (db) {
     try {
-      syncBojejeaSalonSite(db);
       site = db.prepare(`
         SELECT * FROM site_instances
         WHERE LOWER(subdomain_slug) = LOWER(?) 
            OR LOWER(custom_domain) = LOWER(?)
            OR id = ?
-      `).get(slug, slug, slug) as any;
-    } catch (e) {
-      console.warn('syncBojejeaSalonSite fallback error:', e);
+           OR (LOWER(?) LIKE '%benie%' AND (id = 'site-bojejea-baron' OR LOWER(subdomain_slug) = 'benie-coiffure'))
+      `).get(slug, slug, slug, slug) as any;
+    } catch (err) {
+      console.error('Error querying site instance:', err);
+    }
+
+    // Resilient fallback for benie-coiffure / bojejea
+    if (!site && (slug.toLowerCase().includes('benie') || slug.toLowerCase().includes('bojejea'))) {
+      try {
+        syncBojejeaSalonSite(db);
+        site = db.prepare(`
+          SELECT * FROM site_instances
+          WHERE id = 'site-bojejea-baron'
+             OR LOWER(subdomain_slug) = 'benie-coiffure'
+             OR LOWER(subdomain_slug) = LOWER(?) 
+             OR id = ?
+        `).get(slug, slug) as any;
+      } catch (e) {
+        console.warn('syncBojejeaSalonSite fallback error:', e);
+      }
     }
   }
 
@@ -92,22 +101,24 @@ export default async function PublicPublishedSitePage({
 
   // 2. Fetch pages for this site
   let pages: any[] = [];
-  try {
-    pages = db.prepare(`
-      SELECT * FROM site_pages
-      WHERE site_id = ? AND is_published = 1
-      ORDER BY sort_order ASC
-    `).all(site.id) as any[];
-
-    if (pages.length === 0) {
+  if (db && site?.id) {
+    try {
       pages = db.prepare(`
         SELECT * FROM site_pages
-        WHERE site_id = ?
+        WHERE site_id = ? AND is_published = 1
         ORDER BY sort_order ASC
       `).all(site.id) as any[];
+
+      if (pages.length === 0) {
+        pages = db.prepare(`
+          SELECT * FROM site_pages
+          WHERE site_id = ?
+          ORDER BY sort_order ASC
+        `).all(site.id) as any[];
+      }
+    } catch (err) {
+      console.error('Error fetching site pages:', err);
     }
-  } catch (err) {
-    console.error('Error fetching site pages:', err);
   }
 
   if (pages.length === 0) {
@@ -130,14 +141,16 @@ export default async function PublicPublishedSitePage({
 
   // 3. Fetch sections for active page
   let sections: any[] = [];
-  try {
-    sections = db.prepare(`
-      SELECT * FROM site_sections
-      WHERE page_id = ? AND site_id = ? AND is_hidden = 0
-      ORDER BY sort_order ASC
-    `).all(activePage.id, site.id) as any[];
-  } catch (err) {
-    console.error('Error fetching sections:', err);
+  if (db && activePage?.id && site?.id) {
+    try {
+      sections = db.prepare(`
+        SELECT * FROM site_sections
+        WHERE page_id = ? AND site_id = ? AND is_hidden = 0
+        ORDER BY sort_order ASC
+      `).all(activePage.id, site.id) as any[];
+    } catch (err) {
+      console.error('Error fetching sections:', err);
+    }
   }
 
   const safeJsonParse = (str: string | null | undefined, fallback: any = {}) => {
@@ -163,12 +176,14 @@ export default async function PublicPublishedSitePage({
   let galleryItems: any[] = [];
   let reviews: any[] = [];
 
-  try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(site.id) as any[]; } catch { }
-  try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(site.id) as any[]; } catch { }
-  try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(site.id) as any[]; } catch { }
-  try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
-  try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
-  try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  if (db && site?.id) {
+    try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
+    try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
+    try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  }
 
   const globalTheme = safeJsonParse(site.global_theme_json);
   const companyInfo = safeJsonParse(site.company_info_json);
