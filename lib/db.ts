@@ -1011,75 +1011,81 @@ function seedInitialData(db: DatabaseSync) {
     )
   `).run(orderItemIdBojejea, orderIdBojejea);
 
-  // Provisioned Hair Salon Site for bojejea@gmail.com
-  db.prepare(`
-    INSERT OR REPLACE INTO site_instances (
-      id, user_id, template_id, order_item_id, name, subdomain_slug, status, type,
-      global_theme_json, seo_meta_json, company_info_json
-    ) VALUES (
-      ?, ?, 'tpl-luxe-barber', ?, 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception', 'benie-coiffure', 'PUBLISHED', 'SERVICE_SHOWCASE',
-      ?, ?, ?
-    )
-  `).run(
-    bojejeaSiteId,
-    bojejeaUserId,
-    orderItemIdBojejea,
-    JSON.stringify({
-      primaryColor: '#c5a880',
-      secondaryColor: '#0f172a',
-      accentColor: '#d97706',
-      fontFamily: 'Playfair Display',
-      bodyFont: 'Inter',
-      buttonStyle: 'rounded-xl',
-      borderRadius: '12px',
-      currency: 'EUR',
-      languages: ['fr', 'en'],
-      timezone: 'Europe/Paris'
-    }),
-    JSON.stringify({
-      title: 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception',
-      description: 'Prenez rendez-vous en ligne chez BENIE COIFFURE. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
-    }),
-    JSON.stringify({
-      phone: '01 42 68 00 00',
-      email: 'bojejea@gmail.com',
-      address: '18 Rue Royale, 75008 Paris',
-      instagram: 'https://instagram.com/beniecoiffure'
-    })
-  );
-
-  // Clone Hair Salon Blueprint Pages for bojejea@gmail.com
-  let bPageOrder = 0;
-  for (const bpPage of salonBlueprint) {
-    const pageId = `page-${bojejeaSiteId}-${bpPage.slug || 'home'}`;
+  // Provisioned Hair Salon Site for bojejea@gmail.com (ONLY if not already existing)
+  const existingBojejeaSite = db.prepare("SELECT id FROM site_instances WHERE id = ?").get(bojejeaSiteId) as any;
+  if (!existingBojejeaSite) {
     db.prepare(`
-      INSERT OR REPLACE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
-      VALUES (?, ?, ?, ?, ?, ?, 1)
-    `).run(pageId, bojejeaSiteId, bpPage.slug, bpPage.title, bpPage.is_home, bPageOrder++);
+      INSERT INTO site_instances (
+        id, user_id, template_id, order_item_id, name, subdomain_slug, status, type,
+        global_theme_json, seo_meta_json, company_info_json
+      ) VALUES (
+        ?, ?, 'tpl-luxe-barber', ?, 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception', 'benie-coiffure', 'PUBLISHED', 'SERVICE_SHOWCASE',
+        ?, ?, ?
+      )
+    `).run(
+      bojejeaSiteId,
+      bojejeaUserId,
+      orderItemIdBojejea,
+      JSON.stringify({
+        primaryColor: '#c5a880',
+        secondaryColor: '#0f172a',
+        accentColor: '#d97706',
+        fontFamily: 'Playfair Display',
+        bodyFont: 'Inter',
+        buttonStyle: 'rounded-xl',
+        borderRadius: '12px',
+        currency: 'EUR',
+        languages: ['fr', 'en'],
+        timezone: 'Europe/Paris'
+      }),
+      JSON.stringify({
+        title: 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception',
+        description: 'Prenez rendez-vous en ligne chez BENIE COIFFURE. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
+      }),
+      JSON.stringify({
+        phone: '01 42 68 00 00',
+        email: 'bojejea@gmail.com',
+        address: '18 Rue Royale, 75008 Paris',
+        instagram: 'https://instagram.com/beniecoiffure'
+      })
+    );
+  }
 
-    let secOrder = 0;
-    for (const s of bpPage.sections) {
+  // Clone Hair Salon Blueprint Pages for bojejea@gmail.com (ONLY if no sections exist yet)
+  const existingSecCount = db.prepare("SELECT count(*) as count FROM site_sections WHERE site_id = ?").get(bojejeaSiteId) as any;
+  if (!existingSecCount || existingSecCount.count === 0) {
+    let bPageOrder = 0;
+    for (const bpPage of salonBlueprint) {
+      const pageId = `page-${bojejeaSiteId}-${bpPage.slug || 'home'}`;
       db.prepare(`
-        INSERT OR REPLACE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        `sec-${pageId}-${secOrder}`,
-        pageId,
-        bojejeaSiteId,
-        s.type,
-        s.name,
-        secOrder,
-        0,
-        JSON.stringify(s.settings),
-        JSON.stringify(s.styles)
-      );
-      secOrder++;
+        INSERT OR IGNORE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+        VALUES (?, ?, ?, ?, ?, ?, 1)
+      `).run(pageId, bojejeaSiteId, bpPage.slug, bpPage.title, bpPage.is_home, bPageOrder++);
+
+      let secOrder = 0;
+      for (const s of bpPage.sections) {
+        db.prepare(`
+          INSERT OR IGNORE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          `sec-${pageId}-${secOrder}`,
+          pageId,
+          bojejeaSiteId,
+          s.type,
+          s.name,
+          secOrder,
+          0,
+          JSON.stringify(s.settings),
+          JSON.stringify(s.styles)
+        );
+        secOrder++;
+      }
     }
   }
 
-  // Seed Hair Salon Services for bojejea
+  // Seed Hair Salon Services for bojejea (preserve user modifications)
   db.prepare(`
-    INSERT OR REPLACE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
+    INSERT OR IGNORE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
     VALUES
     ('srv-boj-1', ?, 'Coupe Femme', 'Diagnostic personnalisé, shampoing relaxant, coupe ciseaux et brushing glamour.', 'Scissors', 45, '45 min', 'Femme', 45, 1, '/images/services/coupe-femme.png'),
     ('srv-boj-2', ?, 'Coupe Homme', 'Coupe ciseaux ou tondeuse, finition nuque au rasoir, coiffage texturé.', 'Scissors', 35, '35 min', 'Homme', 35, 1, '/images/services/coupe-homme.png'),
@@ -1089,9 +1095,9 @@ function seedInitialData(db: DatabaseSync) {
     ('srv-boj-6', ?, 'Balayage', 'Éclaircissement fondu sur-mesure pour un effet soleil naturel et lumineux.', 'Sparkles', 70, '1h 15 min', 'Éclaircissement', 75, 1, '/images/services/balayage.png')
   `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
-  // Seed Team Members for bojejea
+  // Seed Team Members for bojejea (preserve user modifications)
   db.prepare(`
-    INSERT OR REPLACE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
+    INSERT OR IGNORE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
     VALUES
     ('team-boj-1', ?, 'Sophie Martin', 'Coiffeuse Styliste', 'Spécialiste des coupes modernes et du coiffage structuré.', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80', '["Coupe Stylisée", "Brushing Glamour", "Diagnostic"]', 1, 1),
     ('team-boj-2', ?, 'Julien Dubois', 'Coloriste Expert', 'Maître des patines subtiles et des reflets éclatants.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Coloration", "Nuances", "Soins Profonds"]', 1, 2),
@@ -1099,9 +1105,9 @@ function seedInitialData(db: DatabaseSync) {
     ('team-boj-4', ?, 'Thomas Petit', 'Barbier', 'Précision du rasoir traditionnel et entretien des barbes.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Taille Barbe", "Rasoir Coupe-Chou", "Dégradé Homme"]', 1, 4)
   `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
-  // Seed Gallery Items for bojejea
+  // Seed Gallery Items for bojejea (preserve user modifications)
   db.prepare(`
-    INSERT OR REPLACE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+    INSERT OR IGNORE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
     VALUES
     ('gal-boj-1', ?, 'Coupe Pixie Blonde', 'Coupe Femme', 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80', 1),
     ('gal-boj-2', ?, 'Portrait Wavy Brunette', 'Coiffage Stylé', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80', 2),
@@ -1111,19 +1117,19 @@ function seedInitialData(db: DatabaseSync) {
     ('gal-boj-6', ?, 'Carré Plongeant Texturé', 'Coupe Tendance', 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80', 6)
   `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
-  // Seed Verified Reviews for bojejea
+  // Seed Verified Reviews for bojejea (preserve user modifications)
   db.prepare(`
-    INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+    INSERT OR IGNORE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
     VALUES
     ('rev-boj-1', ?, 'Marie D.', 5, 'Un salon exceptionnel ! Une équipe au top et un résultat magnifique.', 'Il y a 3 jours', 'Balayage & Coupe', 1),
     ('rev-boj-2', ?, 'Thomas R.', 5, 'Accueil chaleureux et coiffure parfaite. Je recommande vivement !', 'Il y a 1 semaine', 'Coupe Homme & Barbe', 1),
     ('rev-boj-3', ?, 'Isabelle L.', 5, 'Le meilleur salon de la ville. Merci pour votre professionnalisme.', 'Il y a 2 semaines', 'Coloration & Brushing', 1)
   `).run(bojejeaSiteId, bojejeaSiteId, bojejeaSiteId);
 
-  // Seed Opening Hours for bojejea
+  // Seed Opening Hours for bojejea (preserve user modifications)
   for (const h of salonHours) {
     db.prepare(`
-      INSERT OR REPLACE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
+      INSERT OR IGNORE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(`hour-${bojejeaSiteId}-${h.day}`, bojejeaSiteId, h.day, h.is_open, h.open, h.close, h.order);
   }

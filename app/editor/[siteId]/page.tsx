@@ -1317,6 +1317,78 @@ function VisualEditorContent() {
                                   />
                                 </div>
                               )}
+                              {/* Button Color for this Section */}
+                              <div className="pt-3 border-t border-slate-200/80 space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-500 block">
+                                    Couleur des boutons de ce bloc
+                                  </span>
+                                  {selectedSection.styles?.buttonColor && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        updateSelectedStyle('buttonColor', undefined);
+                                        updateSelectedStyle('buttonTextColor', undefined);
+                                      }}
+                                      className="text-[10px] text-amber-600 hover:underline"
+                                    >
+                                      Défaut
+                                    </button>
+                                  )}
+                                </div>
+
+                                {/* Swatches */}
+                                <div className="grid grid-cols-6 gap-1.5">
+                                  {[
+                                    { name: 'Or Prestige', bg: '#c5a880', text: '#1c1917' },
+                                    { name: 'Ambre & Miel', bg: '#B45309', text: '#ffffff' },
+                                    { name: 'Chocolat Intense', bg: '#78350F', text: '#ffffff' },
+                                    { name: 'Rose Poudré', bg: '#BE185D', text: '#ffffff' },
+                                    { name: 'Framboise', bg: '#9D174D', text: '#ffffff' },
+                                    { name: 'Émeraude', bg: '#059669', text: '#ffffff' },
+                                    { name: 'Saphir Nocturne', bg: '#1D4ED8', text: '#ffffff' },
+                                    { name: 'Noir Onyx', bg: '#0F172A', text: '#ffffff' },
+                                    { name: 'Terracotta', bg: '#C2410C', text: '#ffffff' },
+                                    { name: 'Violet Impérial', bg: '#7C3AED', text: '#ffffff' },
+                                    { name: 'Rouge Carmin', bg: '#DC2626', text: '#ffffff' },
+                                    { name: 'Blanc Pur', bg: '#FFFFFF', text: '#1c1917' }
+                                  ].map((b, idx) => {
+                                    const isSel = (selectedSection.styles?.buttonColor === b.bg) || (!selectedSection.styles?.buttonColor && (site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880') === b.bg);
+                                    return (
+                                      <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => {
+                                          updateSelectedStyle('buttonColor', b.bg);
+                                          updateSelectedStyle('buttonTextColor', b.text);
+                                        }}
+                                        className={`h-7 rounded-lg border transition-all flex items-center justify-center ${
+                                          isSel ? 'ring-2 ring-amber-500 border-white scale-105 shadow-sm' : 'border-slate-300 hover:scale-102'
+                                        }`}
+                                        style={{ backgroundColor: b.bg }}
+                                        title={b.name}
+                                      >
+                                        {isSel && <Check className="w-3 h-3 stroke-[3]" style={{ color: b.text }} />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="flex items-center justify-between pt-1">
+                                  <span className="text-slate-600 font-medium text-[11px]">Nuancier personnalisé</span>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="color"
+                                      value={selectedSection.styles?.buttonColor || site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
+                                      onChange={(e) => updateSelectedStyle('buttonColor', e.target.value)}
+                                      className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                    />
+                                    <span className="font-mono text-[11px] text-slate-600">
+                                      {selectedSection.styles?.buttonColor || site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
                             </div>
                           </>
                         ) : (
@@ -1350,6 +1422,25 @@ function VisualEditorContent() {
                                 />
                                 <span className="font-mono text-[11px] text-slate-700">
                                   {site?.globalTheme?.primaryColor || '#c5a880'}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-600 font-semibold text-amber-900">Couleur des boutons (Site Global)</span>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
+                                  onChange={(e) => {
+                                    const updatedTheme = { ...site?.globalTheme, buttonColor: e.target.value };
+                                    setSite({ ...site, globalTheme: updatedTheme });
+                                    saveSiteData(updatedTheme);
+                                  }}
+                                  className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                />
+                                <span className="font-mono text-[11px] text-slate-700 font-bold">
+                                  {site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
                                 </span>
                               </div>
                             </div>
@@ -1461,6 +1552,23 @@ function VisualEditorContent() {
                                     placeholderText="Texte du bouton..."
                                     placeholderLink="#reservation"
                                   />
+                                  <div className="flex items-center justify-between pt-1 border-t border-stone-200/80">
+                                    <span className="text-[11px] text-stone-600 font-medium">Couleur du bouton En-tête</span>
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="color"
+                                        value={selectedSection.styles?.buttonColor || selectedSection.settings?.buttonColor || site?.globalTheme?.buttonColor || '#c5a880'}
+                                        onChange={(e) => {
+                                          updateSelectedStyle('buttonColor', e.target.value);
+                                          updateSelectedSetting('buttonColor', e.target.value);
+                                        }}
+                                        className="w-6 h-6 rounded-lg cursor-pointer border border-stone-300"
+                                      />
+                                      <span className="font-mono text-[10px] text-stone-600">
+                                        {selectedSection.styles?.buttonColor || selectedSection.settings?.buttonColor || site?.globalTheme?.buttonColor || '#c5a880'}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
 
                                 {/* Section 3 : Barre Supérieure (Top Bar) */}
@@ -1701,6 +1809,25 @@ function VisualEditorContent() {
                                       placeholderText="Texte du bouton..."
                                       placeholderLink="/reservation"
                                     />
+
+                                    <div className="flex items-center justify-between pt-1 border-t border-stone-200/80">
+                                      <span className="text-[11px] text-stone-600 font-medium">Couleur du bouton Hero</span>
+                                      <div className="flex items-center gap-2">
+                                        <input
+                                          type="color"
+                                          value={selectedSection.styles?.buttonColor || selectedSection.settings?.buttonColor || selectedSection.settings?.slide1ButtonColor || site?.globalTheme?.buttonColor || '#c5a880'}
+                                          onChange={(e) => {
+                                            updateSelectedStyle('buttonColor', e.target.value);
+                                            updateSelectedSetting('buttonColor', e.target.value);
+                                            updateSelectedSetting('slide1ButtonColor', e.target.value);
+                                          }}
+                                          className="w-6 h-6 rounded-lg cursor-pointer border border-stone-300"
+                                        />
+                                        <span className="font-mono text-[10px] text-stone-600">
+                                          {selectedSection.styles?.buttonColor || selectedSection.settings?.buttonColor || selectedSection.settings?.slide1ButtonColor || site?.globalTheme?.buttonColor || '#c5a880'}
+                                        </span>
+                                      </div>
+                                    </div>
 
                                     {/* Image Background du Slide 1 */}
                                     <div className="space-y-2 pt-1 border-t border-stone-200/60">
@@ -2278,6 +2405,78 @@ function VisualEditorContent() {
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Supprimer ce bloc</span>
                               </button>
+                              {/* Button Color for this Section */}
+                              <div className="pt-3 border-t border-slate-200/80 space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-500 block">
+                                    Couleur des boutons de ce bloc
+                                  </span>
+                                  {selectedSection.styles?.buttonColor && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        updateSelectedStyle('buttonColor', undefined);
+                                        updateSelectedStyle('buttonTextColor', undefined);
+                                      }}
+                                      className="text-[10px] text-amber-600 hover:underline"
+                                    >
+                                      Défaut
+                                    </button>
+                                  )}
+                                </div>
+
+                                {/* Swatches */}
+                                <div className="grid grid-cols-6 gap-1.5">
+                                  {[
+                                    { name: 'Or Prestige', bg: '#c5a880', text: '#1c1917' },
+                                    { name: 'Ambre & Miel', bg: '#B45309', text: '#ffffff' },
+                                    { name: 'Chocolat Intense', bg: '#78350F', text: '#ffffff' },
+                                    { name: 'Rose Poudré', bg: '#BE185D', text: '#ffffff' },
+                                    { name: 'Framboise', bg: '#9D174D', text: '#ffffff' },
+                                    { name: 'Émeraude', bg: '#059669', text: '#ffffff' },
+                                    { name: 'Saphir Nocturne', bg: '#1D4ED8', text: '#ffffff' },
+                                    { name: 'Noir Onyx', bg: '#0F172A', text: '#ffffff' },
+                                    { name: 'Terracotta', bg: '#C2410C', text: '#ffffff' },
+                                    { name: 'Violet Impérial', bg: '#7C3AED', text: '#ffffff' },
+                                    { name: 'Rouge Carmin', bg: '#DC2626', text: '#ffffff' },
+                                    { name: 'Blanc Pur', bg: '#FFFFFF', text: '#1c1917' }
+                                  ].map((b, idx) => {
+                                    const isSel = (selectedSection.styles?.buttonColor === b.bg) || (!selectedSection.styles?.buttonColor && (site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880') === b.bg);
+                                    return (
+                                      <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => {
+                                          updateSelectedStyle('buttonColor', b.bg);
+                                          updateSelectedStyle('buttonTextColor', b.text);
+                                        }}
+                                        className={`h-7 rounded-lg border transition-all flex items-center justify-center ${
+                                          isSel ? 'ring-2 ring-amber-500 border-white scale-105 shadow-sm' : 'border-slate-300 hover:scale-102'
+                                        }`}
+                                        style={{ backgroundColor: b.bg }}
+                                        title={b.name}
+                                      >
+                                        {isSel && <Check className="w-3 h-3 stroke-[3]" style={{ color: b.text }} />}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="flex items-center justify-between pt-1">
+                                  <span className="text-slate-600 font-medium text-[11px]">Nuancier personnalisé</span>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="color"
+                                      value={selectedSection.styles?.buttonColor || site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
+                                      onChange={(e) => updateSelectedStyle('buttonColor', e.target.value)}
+                                      className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
+                                    />
+                                    <span className="font-mono text-[11px] text-slate-600">
+                                      {selectedSection.styles?.buttonColor || site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
                             </div>
                           </>
                         ) : (

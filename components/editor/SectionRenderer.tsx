@@ -89,6 +89,8 @@ export default function SectionRenderer({
   const settings = section?.settings || {};
   const styles = section?.styles || {};
   const primaryColor = siteTheme?.primaryColor || '#c5a880';
+  const globalBtnBg = siteTheme?.buttonColor || siteTheme?.primaryColor || '#c5a880';
+  const globalBtnText = siteTheme?.buttonTextColor || (siteTheme?.darkTheme ? '#ffffff' : '#1c1917');
   const currencySymbol = siteTheme?.currency === 'USD' ? '$' : siteTheme?.currency === 'GBP' ? '£' : siteTheme?.currency === 'XOF' ? 'CFA' : '€';
 
   // Interactive booking engine state for testing live in canvas
@@ -481,7 +483,7 @@ export default function SectionRenderer({
                       }
                     }}
                     className="px-5 sm:px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer"
-                    style={{ backgroundColor: primaryColor }}
+                    style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff' }}
                   >
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{ctaTextVal}</span>
@@ -641,11 +643,14 @@ export default function SectionRenderer({
                             scrollToBooking();
                           }
                         }}
-                        className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm text-stone-900 shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5 cursor-pointer"
-                        style={{ backgroundColor: primaryColor }}
+                        className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5 cursor-pointer"
+                        style={{
+                          backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || (currentSlide as any).buttonColor || globalBtnBg,
+                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || (currentSlide as any).buttonTextColor || globalBtnText
+                        }}
                       >
                         <span>{currentSlide.ctaPrimaryText}</span>
-                        <ArrowRight className="w-4 h-4 text-stone-900" />
+                        <ArrowRight className="w-4 h-4" style={{ color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || (currentSlide as any).buttonTextColor || globalBtnText }} />
                       </button>
                     </div>
                   )}
@@ -1043,7 +1048,7 @@ export default function SectionRenderer({
                 type="button"
                 onClick={() => scrollToBooking()}
                 className="px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer"
-                style={{ backgroundColor: primaryColor }}
+                style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || '#ffffff' }}
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>Prendre rendez-vous</span>
@@ -1206,12 +1211,15 @@ export default function SectionRenderer({
                   <button
                     type="button"
                     onClick={() => scrollToBooking()}
-                    className="px-7 py-3 rounded-full text-stone-950 font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2"
-                    style={{ backgroundColor: primaryColor }}
+                    className="px-7 py-3 rounded-full font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2"
+                    style={{
+                      backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                      color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
+                    }}
                   >
-                    <Calendar className="w-4 h-4 text-stone-950" />
+                    <Calendar className="w-4 h-4" style={{ color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText }} />
                     <span>{settings.buttonText || settings.ctaPrimaryText}</span>
-                    <ArrowRight className="w-4 h-4 text-stone-950" />
+                    <ArrowRight className="w-4 h-4" style={{ color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText }} />
                   </button>
                 </div>
               )}
@@ -1579,7 +1587,7 @@ export default function SectionRenderer({
                         onClick={handleConfirmBooking}
                         disabled={bookingSubmitting}
                         className="px-7 py-3 rounded-full text-white text-xs font-bold shadow-md transition-all flex items-center gap-2"
-                        style={{ backgroundColor: primaryColor }}
+                        style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || '#ffffff' }}
                       >
                         {bookingSubmitting ? 'Validation en cours...' : 'Confirmer mon rendez-vous'}
                       </button>

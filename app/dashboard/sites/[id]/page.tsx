@@ -53,7 +53,9 @@ import {
   UserX,
   CalendarDays,
   SlidersHorizontal,
-  Globe
+  Globe,
+  ShieldAlert,
+  FileDown
 } from 'lucide-react';
 
 // Comprehensive Theme Presets for the entire Client Space
@@ -324,6 +326,15 @@ export default function ClientDashboardPage() {
   });
   const [previewingTemplate, setPreviewingTemplate] = useState<string | null>(null);
   const [testEmailSending, setTestEmailSending] = useState(false);
+  const [customTemplates, setCustomTemplates] = useState<Record<string, { subject?: string; body?: string }>>({});
+  const [editingTemplateKey, setEditingTemplateKey] = useState<string | null>(null);
+  const [tempSubject, setTempSubject] = useState('');
+  const [tempBody, setTempBody] = useState('');
+
+  // GDPR & Account Deletion State (Art. 17 & 20 RGPD)
+  const [showRgpdModal, setShowRgpdModal] = useState(false);
+  const [rgpdConfirmationInput, setRgpdConfirmationInput] = useState('');
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // FAQ accordion state for Aide & Support
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
@@ -446,6 +457,9 @@ export default function ClientDashboardPage() {
         if (s.companyInfo?.phone) setPhone(s.companyInfo.phone);
         if (s.companyInfo?.email) setEmail(s.companyInfo.email);
         if (s.companyInfo?.address) setAddress(s.companyInfo.address);
+        if (s.companyInfo?.transactionalTemplates) {
+          setCustomTemplates(s.companyInfo.transactionalTemplates);
+        }
 
         // Theme from DB if saved
         if (s.globalTheme?.dashboardTheme && DASHBOARD_THEMES[s.globalTheme.dashboardTheme as DashboardThemeKey]) {
@@ -549,6 +563,116 @@ export default function ClientDashboardPage() {
       setTestEmailSending(false);
       triggerToast(`E-mail de test « ${templateName} » envoyé avec succès à ${email || 'bojejea@gmail.com'} !`);
     }, 1200);
+  };
+
+  const handleOpenEditTemplate = (key: string) => {
+    const tpl = TRANSACTIONAL_TEMPLATES[key];
+    const custom = customTemplates[key];
+    setTempSubject(custom?.subject ?? tpl.subject);
+    setTempBody(custom?.body ?? tpl.body);
+    setEditingTemplateKey(key);
+  };
+
+  const handleSaveCustomTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTemplateKey) return;
+    const updated = {
+      ...customTemplates,
+      [editingTemplateKey]: {
+        subject: tempSubject,
+        body: tempBody
+      }
+    };
+    setCustomTemplates(updated);
+    setEditingTemplateKey(null);
+    triggerToast(`Modèle « ${TRANSACTIONAL_TEMPLATES[editingTemplateKey]?.title} » enregistré avec succès !`);
+
+    try {
+      const updatedCompanyInfo = {
+        ...(site?.companyInfo || {}),
+        transactionalTemplates: updated
+      };
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyInfo: updatedCompanyInfo })
+      });
+    } catch (err) {
+      console.warn('Error saving transactional template:', err);
+    }
+  };
+
+  const handleResetCustomTemplate = (key: string) => {
+    const updated = { ...customTemplates };
+    delete updated[key];
+    setCustomTemplates(updated);
+    const tpl = TRANSACTIONAL_TEMPLATES[key];
+    if (tpl) {
+      setTempSubject(tpl.subject);
+      setTempBody(tpl.body);
+    }
+    triggerToast('Modèle réinitialisé au format standard.');
+  };
+
+  // GDPR Data Export Handler (Art. 20 RGPD)
+  const handleExportRgpdData = () => {
+    const exportData = {
+      salon: {
+        nom: brandName,
+        slogan: subtitle,
+        telephone: phone,
+        email: email,
+        adresse: address,
+        sousDomaine: site?.subdomain_slug,
+        domainePersonnalise: site?.custom_domain || null,
+        dateCreation: site?.created_at
+      },
+      prestations: services,
+      equipe: teamMembers,
+      reservations: bookings,
+      galerie: galleryItems,
+      dateExport: new Date().toISOString(),
+      conformite: "Règlement Général sur la Protection des Données (RGPD - UE 2016/679 - Art. 20 Portabilité)"
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `donnees-salon-${site?.subdomain_slug || 'benie-coiffure'}-rgpd.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    triggerToast('Export de vos données RGPD téléchargé avec succès !');
+  };
+
+  // GDPR Account Deletion Handler (Art. 17 RGPD)
+  const handleDeleteAccountRgpd = async () => {
+    if (rgpdConfirmationInput !== 'SUPPRIMER') {
+      triggerToast('Veuillez saisir « SUPPRIMER » pour confirmer la suppression définitive.');
+      return;
+    }
+    try {
+      setIsDeletingAccount(true);
+      const res = await fetch('/api/auth/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation: 'SUPPRIMER' })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setShowRgpdModal(false);
+        alert('Votre compte et l’ensemble de vos données associées ont été définitivement effacés conformément au RGPD. Au revoir !');
+        router.push('/');
+      } else {
+        triggerToast(data.error || 'Erreur lors de la suppression du compte.');
+      }
+    } catch {
+      triggerToast('Erreur réseau lors de la suppression.');
+    } finally {
+      setIsDeletingAccount(false);
+    }
   };
 
   const TRANSACTIONAL_TEMPLATES: Record<string, {
@@ -1442,6 +1566,15 @@ ${brandName}`
             >
               <Settings className="w-4 h-4 text-slate-400" />
               <span>Paramètres</span>
+            </button>
+
+            {/* Données & RGPD (Art. 17 & 20) */}
+            <button
+              onClick={() => setShowRgpdModal(true)}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors text-left"
+            >
+              <ShieldAlert className="w-4 h-4 text-slate-400" />
+              <span>Données & RGPD</span>
             </button>
 
             {/* Aide & Support */}
@@ -4042,6 +4175,22 @@ ${brandName}`
                 />
               </div>
 
+              {/* RGPD & Suppression de compte */}
+              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                <span className="text-slate-400 text-[11px]">Conformité européenne</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSettingsModal(false);
+                    setShowRgpdModal(true);
+                  }}
+                  className="text-red-400 hover:text-red-300 font-bold hover:underline flex items-center gap-1.5"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span>Gestion des données & Suppression (RGPD)</span>
+                </button>
+              </div>
+
               <div className="pt-2 flex items-center justify-end gap-3">
                 <button
                   type="button"
@@ -5780,6 +5929,21 @@ ${brandName}`
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      {customTemplates[key] && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold border border-amber-500/20">
+                          ✨ Personnalisé
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditTemplate(key as string)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px] flex items-center gap-1.5 transition-colors border border-amber-500/40"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Modifier</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => setPreviewingTemplate(key as string)}
@@ -5845,62 +6009,332 @@ ${brandName}`
       {/* ======================================================== */}
       {/* 21. MODAL: APERÇU DU MODÈLE TRANSACTIONNEL                */}
       {/* ======================================================== */}
-      {previewingTemplate && TRANSACTIONAL_TEMPLATES[previewingTemplate] && (
+      {previewingTemplate && TRANSACTIONAL_TEMPLATES[previewingTemplate] && (() => {
+        const baseTpl = TRANSACTIONAL_TEMPLATES[previewingTemplate];
+        const custom = customTemplates[previewingTemplate];
+        const activeSubject = custom?.subject ?? baseTpl.subject;
+        const activeBody = custom?.body ?? baseTpl.body;
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div
+              className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative animate-scale-in"
+              style={{ borderColor: currentTheme.accentBorder }}
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2">
+                  <Mail className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  <div>
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <span>Aperçu : {baseTpl.title}</span>
+                      {custom && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
+                          Personnalisé
+                        </span>
+                      )}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setPreviewingTemplate(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-3 bg-[#0e1014] rounded-xl border border-white/10 space-y-1 text-xs">
+                <div>
+                  <span className="text-slate-400">Objet de l'e-mail : </span>
+                  <span className="text-white font-bold">{activeSubject}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400">Déclenchement : </span>
+                  <span className="text-amber-400 font-medium">{baseTpl.timing}</span>
+                </div>
+              </div>
+
+              <div className="p-4 bg-white rounded-2xl text-slate-900 font-sans text-xs leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto border border-stone-200 shadow-inner">
+                {activeBody}
+              </div>
+
+              <div className="pt-2 flex items-center justify-between border-t border-white/10 text-xs">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(activeBody);
+                      triggerToast('Modèle copié dans le presse-papier !');
+                    }}
+                    className="text-amber-400 font-bold hover:underline"
+                  >
+                    Copier le texte
+                  </button>
+                  <span className="text-slate-600">•</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const tKey = previewingTemplate;
+                      setPreviewingTemplate(null);
+                      handleOpenEditTemplate(tKey);
+                    }}
+                    className="text-slate-300 hover:text-white underline font-medium"
+                  >
+                    Modifier ce modèle
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewingTemplate(null)}
+                  className="px-5 py-2 rounded-xl font-bold text-xs"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Fermer l'aperçu
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ======================================================== */}
+      {/* 22. MODAL: MODIFIER LE MESSAGE TRANSACTIONNEL           */}
+      {/* ======================================================== */}
+      {editingTemplateKey && TRANSACTIONAL_TEMPLATES[editingTemplateKey] && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div
-            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative animate-scale-in"
+            className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
             style={{ borderColor: currentTheme.accentBorder }}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Mail className="w-5 h-5" style={{ color: currentTheme.accent }} />
-                <h3 className="text-base font-bold text-white">
-                  Aperçu : {TRANSACTIONAL_TEMPLATES[previewingTemplate].title}
-                </h3>
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    Modifier le message : {TRANSACTIONAL_TEMPLATES[editingTemplateKey].title}
+                  </h3>
+                  <p className="text-[11px] text-slate-400">Canal : {TRANSACTIONAL_TEMPLATES[editingTemplateKey].channel} • {TRANSACTIONAL_TEMPLATES[editingTemplateKey].timing}</p>
+                </div>
               </div>
               <button
-                onClick={() => setPreviewingTemplate(null)}
+                onClick={() => setEditingTemplateKey(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-3 bg-[#0e1014] rounded-xl border border-white/10 space-y-1 text-xs">
+            <form onSubmit={handleSaveCustomTemplate} className="space-y-4 text-xs">
+              {/* Objet du message */}
               <div>
-                <span className="text-slate-400">Objet de l'e-mail : </span>
-                <span className="text-white font-bold">{TRANSACTIONAL_TEMPLATES[previewingTemplate].subject}</span>
+                <label className="block text-slate-300 font-semibold mb-1">Objet de l'e-mail</label>
+                <input
+                  type="text"
+                  required
+                  value={tempSubject}
+                  onChange={(e) => setTempSubject(e.target.value)}
+                  placeholder="Objet du message..."
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
               </div>
+
+              {/* Dynamic Placeholders Helper */}
+              <div className="p-3 bg-[#0e1014] rounded-2xl border border-white/10 space-y-1.5">
+                <span className="text-[10px] text-slate-400 block font-bold uppercase tracking-wider">
+                  Variables dynamiques (cliquez pour insérer) :
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    '{NOM_CLIENT}',
+                    '{DATE}',
+                    '{HEURE}',
+                    '{PRESTATION}',
+                    '{COIFFEUR}',
+                    '{SALON}',
+                    '{TELEPHONE}',
+                    '{ADRESSE}'
+                  ].map((tag, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setTempBody(prev => prev + ' ' + tag)}
+                      className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-amber-500/20 hover:text-amber-300 text-[10px] font-mono text-slate-300 transition-colors border border-white/5"
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Corps du message */}
               <div>
-                <span className="text-slate-400">Déclenchement : </span>
-                <span className="text-amber-400 font-medium">{TRANSACTIONAL_TEMPLATES[previewingTemplate].timing}</span>
+                <label className="block text-slate-300 font-semibold mb-1">Corps du message / notification</label>
+                <textarea
+                  rows={9}
+                  required
+                  value={tempBody}
+                  onChange={(e) => setTempBody(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs leading-relaxed font-sans focus:outline-none focus:border-amber-400 resize-none font-mono"
+                />
               </div>
-            </div>
 
-            <div className="p-4 bg-white rounded-2xl text-slate-900 font-sans text-xs leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto border border-stone-200 shadow-inner">
-              {TRANSACTIONAL_TEMPLATES[previewingTemplate].body}
-            </div>
+              <div className="pt-2 flex items-center justify-between border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => handleResetCustomTemplate(editingTemplateKey)}
+                  className="text-slate-400 hover:text-amber-400 text-xs underline font-medium"
+                >
+                  Rétablir le texte par défaut
+                </button>
 
-            <div className="pt-2 flex items-center justify-between border-t border-white/10 text-xs">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingTemplateKey(null)}
+                    className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    Enregistrer le modèle
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 23. MODAL: CONFIDENTIALITÉ & SUPPRESSION RGPD (ART. 17)   */}
+      {/* ======================================================== */}
+      {showRgpdModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs bg-red-500/20 text-red-400 border border-red-500/30">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Confidentialité & Données RGPD</h3>
+                  <p className="text-[11px] text-slate-400">Règlement Général sur la Protection des Données (RGPD - UE 2016/679)</p>
+                </div>
+              </div>
               <button
-                type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText(TRANSACTIONAL_TEMPLATES[previewingTemplate].body);
-                  triggerToast('Modèle copié dans le presse-papier !');
+                  setShowRgpdModal(false);
+                  setRgpdConfirmationInput('');
                 }}
-                className="text-amber-400 font-bold hover:underline"
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
               >
-                Copier le texte
+                <X className="w-5 h-5" />
               </button>
+            </div>
 
+            {/* Droit à la portabilité (Art. 20) */}
+            <div className="p-4 rounded-2xl bg-[#0e1014] border border-white/10 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white flex items-center gap-2">
+                  <FileDown className="w-4 h-4 text-amber-400" />
+                  <span>Droit à la portabilité des données (Art. 20)</span>
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">
+                  Garanti RGPD
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Téléchargez une copie intégrale de l'ensemble de vos données enregistrées sur la plateforme (informations de votre salon, coordonnées clients, historique des rendez-vous et tarifs) au format structuré JSON.
+              </p>
               <button
                 type="button"
-                onClick={() => setPreviewingTemplate(null)}
-                className="px-5 py-2 rounded-xl font-bold text-xs"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                onClick={handleExportRgpdData}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center gap-2 transition-colors border border-white/10"
               >
-                Fermer l'aperçu
+                <FileDown className="w-4 h-4 text-amber-400" />
+                <span>Télécharger mes données (Export JSON)</span>
               </button>
+            </div>
+
+            {/* Droit à l'effacement / Suppression (Art. 17) */}
+            <div className="p-4 rounded-2xl bg-red-950/20 border border-red-500/30 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-red-400 flex items-center gap-2">
+                  <Trash2 className="w-4 h-4 text-red-400" />
+                  <span>Droit à l'effacement définitif (Droit à l'oubli - Art. 17)</span>
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-semibold">
+                  Irréversible
+                </span>
+              </div>
+
+              <div className="text-[11px] text-slate-300 leading-relaxed space-y-1.5">
+                <p>En confirmant la suppression définitive de votre compte :</p>
+                <ul className="list-disc list-inside space-y-1 text-slate-400 pl-1">
+                  <li>Votre compte propriétaire (<strong className="text-white">{email || 'bojejea@gmail.com'}</strong>) sera définitivement effacé.</li>
+                  <li>Votre site vitrine et sous-domaine seront immédiatement fermés et supprimés.</li>
+                  <li>Toutes vos réservations, prestations, photos et membres d'équipe seront purgés des serveurs.</li>
+                  <li>Vos sessions et accès seront instantanément révoqués.</li>
+                </ul>
+              </div>
+
+              <div className="pt-2 border-t border-red-500/20 space-y-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Pour confirmer l'effacement définitif, veuillez saisir le mot <span className="font-mono text-red-400 font-black">SUPPRIMER</span> :
+                </label>
+                <input
+                  type="text"
+                  placeholder="Tapez SUPPRIMER en majuscules"
+                  value={rgpdConfirmationInput}
+                  onChange={(e) => setRgpdConfirmationInput(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-red-500/40 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-red-400 uppercase"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRgpdModal(false);
+                    setRgpdConfirmationInput('');
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  disabled={rgpdConfirmationInput !== 'SUPPRIMER' || isDeletingAccount}
+                  onClick={handleDeleteAccountRgpd}
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs bg-red-600 hover:bg-red-500 text-white shadow-lg disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                >
+                  {isDeletingAccount ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Suppression en cours...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Supprimer définitivement mon compte</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
