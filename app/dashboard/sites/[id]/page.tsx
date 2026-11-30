@@ -40,25 +40,31 @@ import {
   Phone,
   Mail,
   MapPin,
-  CheckCheck
+  CheckCheck,
+  Pencil
 } from 'lucide-react';
 
-// Theme Presets for the Client Space
+// Comprehensive Theme Presets for the entire Client Space
 type DashboardThemeKey = 'gold-black' | 'champagne-rose' | 'emerald-gold' | 'sapphire-gold' | 'cognac-amber';
 
 interface DashboardTheme {
   id: DashboardThemeKey;
   name: string;
   badge: string;
-  primaryBg: string;
   sidebarBg: string;
-  cardBg: string;
-  accentGold: string;
-  accentGoldLight: string;
-  accentGoldHover: string;
-  borderGold: string;
-  textGold: string;
+  mainBg: string;
   headerBg: string;
+  headerBorder: string;
+  cardBg: string;
+  cardBorder: string;
+  accent: string;
+  accentLight: string;
+  accentHover: string;
+  accentBorder: string;
+  accentText: string;
+  taglineColor: string;
+  buttonBg: string;
+  buttonText: string;
 }
 
 const DASHBOARD_THEMES: Record<DashboardThemeKey, DashboardTheme> = {
@@ -66,71 +72,96 @@ const DASHBOARD_THEMES: Record<DashboardThemeKey, DashboardTheme> = {
     id: 'gold-black',
     name: 'Noir & Or Prestige',
     badge: 'Prestige',
-    primaryBg: '#0f1015',
     sidebarBg: '#11131a',
+    mainBg: '#fbf9f5',
+    headerBg: '#ffffff',
+    headerBorder: 'rgba(212, 175, 55, 0.25)',
     cardBg: '#ffffff',
-    accentGold: '#d4af37',
-    accentGoldLight: '#f3e5ab',
-    accentGoldHover: '#c5a028',
-    borderGold: '#c99846',
-    textGold: '#b38434',
-    headerBg: '#ffffff'
-  },
-  'champagne-rose': {
-    id: 'champagne-rose',
-    name: 'Champagne & Rose Poudré',
-    badge: 'Douceur',
-    primaryBg: '#151014',
-    sidebarBg: '#1a1318',
-    cardBg: '#ffffff',
-    accentGold: '#d9a08b',
-    accentGoldLight: '#fbece8',
-    accentGoldHover: '#c78a74',
-    borderGold: '#d9a08b',
-    textGold: '#b87560',
-    headerBg: '#ffffff'
-  },
-  'emerald-gold': {
-    id: 'emerald-gold',
-    name: 'Émeraude Royal & Or',
-    badge: 'Majestueux',
-    primaryBg: '#0a1410',
-    sidebarBg: '#0e1c17',
-    cardBg: '#ffffff',
-    accentGold: '#c5a059',
-    accentGoldLight: '#e8f3ee',
-    accentGoldHover: '#ad8740',
-    borderGold: '#2d6a4f',
-    textGold: '#1b4332',
-    headerBg: '#ffffff'
-  },
-  'sapphire-gold': {
-    id: 'sapphire-gold',
-    name: 'Bleu Nuit Saphir & Or',
-    badge: 'Élégance',
-    primaryBg: '#0b1120',
-    sidebarBg: '#0e1628',
-    cardBg: '#ffffff',
-    accentGold: '#e0b04c',
-    accentGoldLight: '#eef2ff',
-    accentGoldHover: '#ca9b3b',
-    borderGold: '#3b82f6',
-    textGold: '#1d4ed8',
-    headerBg: '#ffffff'
+    cardBorder: 'rgba(212, 175, 55, 0.18)',
+    accent: '#d4af37',
+    accentLight: '#fdf9ee',
+    accentHover: '#c5a028',
+    accentBorder: 'rgba(212, 175, 55, 0.4)',
+    accentText: '#b38434',
+    taglineColor: '#f3e5ab',
+    buttonBg: 'linear-gradient(135deg, #d4af37, #b38434)',
+    buttonText: '#0e1014'
   },
   'cognac-amber': {
     id: 'cognac-amber',
     name: 'Chocolat Cuir & Ambre',
     badge: 'Chaleureux',
-    primaryBg: '#16100b',
     sidebarBg: '#1e1610',
+    mainBg: '#f8f4ee',
+    headerBg: '#fffdf9',
+    headerBorder: 'rgba(217, 119, 6, 0.3)',
     cardBg: '#ffffff',
-    accentGold: '#d9822b',
-    accentGoldLight: '#fff3e0',
-    accentGoldHover: '#bf6c1b',
-    borderGold: '#d9822b',
-    textGold: '#a85714',
-    headerBg: '#ffffff'
+    cardBorder: 'rgba(217, 119, 6, 0.22)',
+    accent: '#d97706',
+    accentLight: '#fef3c7',
+    accentHover: '#b45309',
+    accentBorder: 'rgba(217, 119, 6, 0.45)',
+    accentText: '#92400e',
+    taglineColor: '#fef3c7',
+    buttonBg: 'linear-gradient(135deg, #d97706, #b45309)',
+    buttonText: '#ffffff'
+  },
+  'emerald-gold': {
+    id: 'emerald-gold',
+    name: 'Émeraude Royal & Or',
+    badge: 'Majestueux',
+    sidebarBg: '#0e1c17',
+    mainBg: '#f2f7f4',
+    headerBg: '#ffffff',
+    headerBorder: 'rgba(5, 150, 105, 0.25)',
+    cardBg: '#ffffff',
+    cardBorder: 'rgba(5, 150, 105, 0.2)',
+    accent: '#059669',
+    accentLight: '#ecfdf5',
+    accentHover: '#047857',
+    accentBorder: 'rgba(5, 150, 105, 0.4)',
+    accentText: '#065f46',
+    taglineColor: '#d1fae5',
+    buttonBg: 'linear-gradient(135deg, #059669, #047857)',
+    buttonText: '#ffffff'
+  },
+  'sapphire-gold': {
+    id: 'sapphire-gold',
+    name: 'Bleu Nuit Saphir & Or',
+    badge: 'Élégance',
+    sidebarBg: '#0e1628',
+    mainBg: '#f1f5f9',
+    headerBg: '#ffffff',
+    headerBorder: 'rgba(37, 99, 235, 0.25)',
+    cardBg: '#ffffff',
+    cardBorder: 'rgba(37, 99, 235, 0.2)',
+    accent: '#2563eb',
+    accentLight: '#eff6ff',
+    accentHover: '#1d4ed8',
+    accentBorder: 'rgba(37, 99, 235, 0.4)',
+    accentText: '#1e40af',
+    taglineColor: '#dbeafe',
+    buttonBg: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
+    buttonText: '#ffffff'
+  },
+  'champagne-rose': {
+    id: 'champagne-rose',
+    name: 'Champagne & Rose Poudré',
+    badge: 'Douceur',
+    sidebarBg: '#1a1318',
+    mainBg: '#faf4f6',
+    headerBg: '#ffffff',
+    headerBorder: 'rgba(225, 29, 72, 0.25)',
+    cardBg: '#ffffff',
+    cardBorder: 'rgba(225, 29, 72, 0.2)',
+    accent: '#e11d48',
+    accentLight: '#fff1f2',
+    accentHover: '#be185d',
+    accentBorder: 'rgba(225, 29, 72, 0.4)',
+    accentText: '#9f1239',
+    taglineColor: '#ffe4e6',
+    buttonBg: 'linear-gradient(135deg, #e11d48, #be185d)',
+    buttonText: '#ffffff'
   }
 };
 
@@ -170,11 +201,25 @@ export default function ClientDashboardPage() {
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [showEditPricesModal, setShowEditPricesModal] = useState(false);
   const [showNotificationToast, setShowNotificationToast] = useState<string | null>(null);
+
+  // Upload state
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [uploadingMemberAvatar, setUploadingMemberAvatar] = useState(false);
+
+  // New member inputs
+  const [newMemberName, setNewMemberName] = useState('');
+  const [newMemberRole, setNewMemberRole] = useState('Coiffeur & Visagiste');
+  const [newMemberAvatar, setNewMemberAvatar] = useState('');
+
+  // Editable prices state
+  const [editablePrices, setEditablePrices] = useState<Record<string, number>>({});
 
   // Camera modal tab
   const [cameraTab, setCameraTab] = useState<'gallery' | 'upload' | 'url'>('gallery');
-  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [customBannerUrl, setCustomBannerUrl] = useState('');
 
   // Sample gallery images for quick selection
@@ -186,17 +231,17 @@ export default function ClientDashboardPage() {
     { title: 'Ambiance Soins & Bien-être', url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80' }
   ];
 
+  // Toast notification helper
+  const triggerToast = (msg: string) => {
+    setShowNotificationToast(msg);
+    setTimeout(() => setShowNotificationToast(null), 3500);
+  };
+
   // Load site and all business data
   useEffect(() => {
     async function fetchSiteData() {
       try {
         setLoading(true);
-
-        // Load saved theme preference if any
-        const savedTheme = localStorage.getItem(`helpot_theme_${siteId}`) as DashboardThemeKey;
-        if (savedTheme && DASHBOARD_THEMES[savedTheme]) {
-          setCurrentThemeKey(savedTheme);
-        }
 
         // Fetch authenticated user
         try {
@@ -206,6 +251,12 @@ export default function ClientDashboardPage() {
             setCurrentUser(authData.user);
           }
         } catch {}
+
+        // Load saved theme preference if any
+        const savedTheme = localStorage.getItem(`helpot_theme_${siteId}`) as DashboardThemeKey;
+        if (savedTheme && DASHBOARD_THEMES[savedTheme]) {
+          setCurrentThemeKey(savedTheme);
+        }
 
         const res = await fetch(`/api/sites/${siteId}`);
         const data = await res.json();
@@ -246,90 +297,23 @@ export default function ClientDashboardPage() {
           }
         }
 
-        // Bookings
-        if (s.bookings && s.bookings.length > 0) {
-          setBookings(s.bookings);
-        } else {
-          // Default luxury appointments matching mockup
-          setBookings([
-            {
-              id: 'bk-1',
-              client_name: 'Marie Dubois',
-              booking_date: 'Sam. 29 Nov. 2026',
-              booking_time: '09:00',
-              service_title: 'Coupe + Brushing',
-              team_member_name: 'Julie Dupont',
-              status: 'CONFIRMED',
-              avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80'
-            },
-            {
-              id: 'bk-2',
-              client_name: 'Claire Bernard',
-              booking_date: 'Sam. 29 Nov. 2026',
-              booking_time: '10:30',
-              service_title: 'Coloration',
-              team_member_name: 'Sophie Martin',
-              status: 'PENDING',
-              avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80'
-            },
-            {
-              id: 'bk-3',
-              client_name: 'Anne Lefèvre',
-              booking_date: 'Sam. 29 Nov. 2026',
-              booking_time: '14:00',
-              service_title: 'Brushing',
-              team_member_name: 'Julie Dupont',
-              status: 'CONFIRMED',
-              avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'
-            },
-            {
-              id: 'bk-4',
-              client_name: 'Isabelle Petit',
-              booking_date: 'Sam. 29 Nov. 2026',
-              booking_time: '16:00',
-              service_title: 'Coupe Femme',
-              team_member_name: 'Sophie Martin',
-              status: 'PENDING',
-              avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80'
-            }
-          ]);
-        }
-
         // Services
-        if (s.services && s.services.length > 0) {
-          setServices(s.services);
-        } else {
-          setServices([
-            { id: 'srv-1', title: 'Coupe Femme', price_starting_at: 25 },
-            { id: 'srv-2', title: 'Brushing', price_starting_at: 30 },
-            { id: 'srv-3', title: 'Coloration', price_starting_at: 50 },
-            { id: 'srv-4', title: 'Soin Capillaire', price_starting_at: 35 }
-          ]);
-        }
+        const loadedServices = s.services || [];
+        setServices(loadedServices);
+        const initialPrices: Record<string, number> = {};
+        loadedServices.forEach((srv: any) => {
+          initialPrices[srv.id] = Number(srv.price_starting_at || srv.price || 35);
+        });
+        setEditablePrices(initialPrices);
 
         // Team members
-        if (s.teamMembers && s.teamMembers.length > 0) {
-          setTeamMembers(s.teamMembers);
-        } else {
-          setTeamMembers([
-            { id: 'tm-1', name: 'Sophie', role: 'Coiffeuse', avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80' },
-            { id: 'tm-2', name: 'Julie', role: 'Coiffeuse', avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' },
-            { id: 'tm-3', name: 'Thomas', role: 'Coiffeur', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
-            { id: 'tm-4', name: 'Emma', role: 'Coiffeuse', avatar_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80' }
-          ]);
-        }
+        setTeamMembers(s.teamMembers || []);
 
         // Gallery items
-        if (s.galleryItems && s.galleryItems.length > 0) {
-          setGalleryItems(s.galleryItems);
-        } else {
-          setGalleryItems([
-            { id: 'gal-1', image_url: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=300&q=80' },
-            { id: 'gal-2', image_url: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?auto=format&fit=crop&w=300&q=80' },
-            { id: 'gal-3', image_url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=300&q=80' },
-            { id: 'gal-4', image_url: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=300&q=80' }
-          ]);
-        }
+        setGalleryItems(s.galleryItems || []);
+
+        // Real bookings from DB
+        setBookings(s.bookings || []);
 
       } catch (err) {
         console.error('Error fetching site dashboard:', err);
@@ -340,20 +324,13 @@ export default function ClientDashboardPage() {
     fetchSiteData();
   }, [siteId, router]);
 
-  // Toast notification helper
-  const triggerToast = (msg: string) => {
-    setShowNotificationToast(msg);
-    setTimeout(() => setShowNotificationToast(null), 3500);
-  };
-
   // Switch Theme
   const handleThemeChange = async (themeKey: DashboardThemeKey) => {
     setCurrentThemeKey(themeKey);
     localStorage.setItem(`helpot_theme_${siteId}`, themeKey);
     setShowThemeModal(false);
-    triggerToast(`Thème « ${DASHBOARD_THEMES[themeKey].name} » appliqué`);
+    triggerToast(`Ambiance « ${DASHBOARD_THEMES[themeKey].name} » appliquée`);
 
-    // Persist to site global theme
     try {
       await fetch(`/api/sites/${siteId}/business-data`, {
         method: 'PUT',
@@ -362,8 +339,35 @@ export default function ClientDashboardPage() {
           globalTheme: { ...(site?.globalTheme || {}), dashboardTheme: themeKey }
         })
       });
-    } catch {
-      // Local storage already holds the fallback
+    } catch {}
+  };
+
+  // Direct Logo upload from PC
+  const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploadingLogo(true);
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+
+      if (res.ok && data.url) {
+        setLogoUrl(data.url);
+        triggerToast('Logo téléversé avec succès');
+      } else {
+        triggerToast(data.error || 'Erreur lors de l’importation');
+      }
+    } catch (err: any) {
+      triggerToast(err.message || 'Erreur réseau');
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -381,8 +385,6 @@ export default function ClientDashboardPage() {
       });
       if (res.ok) {
         triggerToast('Photo de bannière mise à jour avec succès');
-      } else {
-        triggerToast('Photo appliquée localement');
       }
     } catch {
       triggerToast('Photo appliquée localement');
@@ -454,36 +456,168 @@ export default function ClientDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bookingId, status: nextStatus })
       });
-    } catch {
-      // Local state already updated
+    } catch {}
+  };
+
+  // Add new booking (real API call)
+  const handleAddBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clientInput = (document.getElementById('newClientName') as HTMLInputElement)?.value;
+    const clientEmail = (document.getElementById('newClientEmail') as HTMLInputElement)?.value || 'client@email.fr';
+    const clientPhone = (document.getElementById('newClientPhone') as HTMLInputElement)?.value || '06 00 00 00 00';
+    const serviceSelect = (document.getElementById('newService') as HTMLSelectElement)?.value || 'Coupe Femme';
+    const stylistSelect = (document.getElementById('newStylist') as HTMLSelectElement)?.value || 'Sophie Martin';
+    const dateInput = (document.getElementById('newDate') as HTMLInputElement)?.value || 'Sam. 29 Nov. 2026';
+    const timeInput = (document.getElementById('newTime') as HTMLInputElement)?.value || '11:00';
+
+    if (!clientInput) {
+      triggerToast('Veuillez renseigner le nom du client');
+      return;
+    }
+
+    const matchedService = services.find(s => s.title === serviceSelect);
+    const servicePrice = matchedService?.price_starting_at || 45;
+
+    const newBookingData = {
+      serviceId: matchedService?.id || null,
+      serviceTitle: serviceSelect,
+      teamMemberName: stylistSelect,
+      clientName: clientInput,
+      clientEmail,
+      clientPhone,
+      bookingDate: dateInput,
+      bookingTime: timeInput,
+      totalPrice: servicePrice,
+      durationMinutes: 45
+    };
+
+    try {
+      const res = await fetch(`/api/sites/${siteId}/bookings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newBookingData)
+      });
+      const data = await res.json();
+
+      if (res.ok && data.booking) {
+        setBookings(prev => [
+          {
+            ...data.booking,
+            client_name: clientInput,
+            service_title: serviceSelect,
+            team_member_name: stylistSelect,
+            booking_date: dateInput,
+            booking_time: timeInput,
+            status: 'CONFIRMED',
+            avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80'
+          },
+          ...prev
+        ]);
+        setShowBookingModal(false);
+        triggerToast('Réservation enregistrée avec succès !');
+      } else {
+        triggerToast(data.error || 'Erreur lors de l’enregistrement');
+      }
+    } catch (err: any) {
+      triggerToast(err.message || 'Erreur réseau');
     }
   };
+
+  // Add new Team Member
+  const handleAddTeamMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMemberName.trim()) {
+      triggerToast('Veuillez indiquer le nom du collaborateur');
+      return;
+    }
+
+    const newMember = {
+      id: `tm-${Date.now()}`,
+      name: newMemberName.trim(),
+      role: newMemberRole.trim() || 'Coiffeur & Styliste',
+      avatar_url: newMemberAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80',
+      is_active: 1
+    };
+
+    const updatedTeam = [...teamMembers, newMember];
+    setTeamMembers(updatedTeam);
+    setShowAddMemberModal(false);
+    setNewMemberName('');
+    setNewMemberRole('Coiffeur & Visagiste');
+    setNewMemberAvatar('');
+    triggerToast(`Membre « ${newMember.name} » ajouté à l'équipe !`);
+
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamMembers: updatedTeam })
+      });
+    } catch {}
+  };
+
+  // Save modified prices
+  const handleSavePrices = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const updatedServices = services.map(srv => ({
+      ...srv,
+      price_starting_at: editablePrices[srv.id] !== undefined ? editablePrices[srv.id] : srv.price_starting_at
+    }));
+
+    setServices(updatedServices);
+    setShowEditPricesModal(false);
+    triggerToast('Grille tarifaire mise à jour avec succès');
+
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ services: updatedServices })
+      });
+    } catch {}
+  };
+
+  // ==========================================================
+  // REAL DYNAMIC STATS COMPUTATION
+  // ==========================================================
+  const activeBookings = bookings.filter(b => b.status !== 'CANCELLED');
+  const confirmedCount = activeBookings.filter(b => b.status === 'CONFIRMED').length;
+  const totalRevenue = activeBookings.reduce((sum, b) => {
+    return sum + (Number(b.total_price) || Number(b.price) || 45);
+  }, 0);
+  const activeMembersCount = teamMembers.length;
+  const activeServicesCount = services.length;
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0f1015] flex flex-col items-center justify-center text-white">
         <div className="w-12 h-12 border-4 border-[#d4af37] border-t-transparent rounded-full animate-spin" />
-        <p className="mt-4 text-sm font-serif text-slate-300">Chargement de votre espace HairStudio...</p>
+        <p className="mt-4 text-sm font-serif text-slate-300">Chargement de votre espace {brandName}...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-[#fbf9f5] text-slate-900 font-sans selection:bg-[#d4af37] selection:text-black">
+    <div 
+      className="min-h-screen flex text-slate-900 font-sans transition-colors duration-300"
+      style={{ backgroundColor: currentTheme.mainBg }}
+    >
       
       {/* Toast Notification */}
       {showNotificationToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#161920] border border-[#d4af37]/40 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md">
-          <CheckCircle2 className="w-5 h-5 text-[#d4af37]" />
+        <div className="fixed bottom-6 right-6 z-50 bg-[#161920] border text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md"
+          style={{ borderColor: currentTheme.accent }}
+        >
+          <CheckCircle2 className="w-5 h-5" style={{ color: currentTheme.accent }} />
           <span className="text-xs font-semibold">{showNotificationToast}</span>
         </div>
       )}
 
       {/* ======================================================== */}
-      {/* 1. LEFT SIDEBAR (Dark Luxury Black & Gold)               */}
+      {/* 1. LEFT SIDEBAR                                          */}
       {/* ======================================================== */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0e1014] text-white flex flex-col justify-between transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 text-white flex flex-col justify-between transition-all duration-300 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{ backgroundColor: currentTheme.sidebarBg }}
@@ -494,7 +628,10 @@ export default function ClientDashboardPage() {
           {/* Logo & Brand Box */}
           <div className="flex flex-col items-center text-center space-y-2 pt-2">
             {logoUrl ? (
-              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-black/40 border-2 border-[#d4af37]/50 p-1 flex items-center justify-center shadow-lg shadow-[#d4af37]/10">
+              <div 
+                className="w-16 h-16 rounded-2xl overflow-hidden bg-black/40 border-2 p-1 flex items-center justify-center shadow-lg"
+                style={{ borderColor: currentTheme.accent }}
+              >
                 <img
                   src={logoUrl}
                   alt={brandName}
@@ -505,10 +642,12 @@ export default function ClientDashboardPage() {
                 />
               </div>
             ) : (
-              /* Golden Salon Silhouette Crest from mockup */
-              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#d4af37] via-[#f3e5ab] to-[#997922] p-[2px] shadow-xl shadow-[#d4af37]/20 flex items-center justify-center">
+              <div 
+                className="w-16 h-16 rounded-full p-[2px] shadow-xl flex items-center justify-center"
+                style={{ background: currentTheme.buttonBg }}
+              >
                 <div className="w-full h-full bg-[#11131a] rounded-full flex items-center justify-center">
-                  <Scissors className="w-7 h-7 text-[#d4af37]" />
+                  <Scissors className="w-7 h-7" style={{ color: currentTheme.accent }} />
                 </div>
               </div>
             )}
@@ -517,7 +656,7 @@ export default function ClientDashboardPage() {
               <h1 className="text-xl font-serif font-black tracking-wide text-white">
                 {brandName}
               </h1>
-              <p className="text-[11px] text-[#d4af37] font-medium tracking-wider">
+              <p className="text-[11px] font-medium tracking-wider" style={{ color: currentTheme.accent }}>
                 {subtitle}
               </p>
             </div>
@@ -528,17 +667,17 @@ export default function ClientDashboardPage() {
             
             {/* Tableau de bord (Active Pill) */}
             <button
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs text-slate-950 transition-colors shadow-md"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs transition-colors shadow-md"
               style={{
-                backgroundColor: currentTheme.accentGold,
-                color: '#0e1014'
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
               }}
             >
               <Home className="w-4 h-4" />
               <span>Tableau de bord</span>
             </button>
 
-            {/* Rendez-vous (with notification badge 5) */}
+            {/* Rendez-vous (with notification badge showing real count) */}
             <button
               onClick={() => setShowBookingModal(true)}
               className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
@@ -548,27 +687,27 @@ export default function ClientDashboardPage() {
                 <span>Rendez-vous</span>
               </div>
               <span className="w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
-                5
+                {activeBookings.length}
               </span>
             </button>
 
             {/* Prestations */}
-            <Link
-              href={`/editor/${siteId}?tab=content`}
+            <button
+              onClick={() => setShowEditPricesModal(true)}
               className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
             >
               <Scissors className="w-4 h-4 text-slate-400" />
-              <span>Prestations</span>
-            </Link>
+              <span>Prestations ({services.length})</span>
+            </button>
 
             {/* Équipe */}
-            <Link
-              href={`/editor/${siteId}?tab=content`}
+            <button
+              onClick={() => setShowAddMemberModal(true)}
               className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
             >
               <Users className="w-4 h-4 text-slate-400" />
-              <span>Équipe</span>
-            </Link>
+              <span>Équipe ({teamMembers.length})</span>
+            </button>
 
             {/* Galerie */}
             <button
@@ -611,22 +750,23 @@ export default function ClientDashboardPage() {
         {/* Bottom Area: External Link Button & User Profile */}
         <div className="p-5 space-y-4 relative overflow-hidden">
           
-          {/* Subtle gold ribbon curves decoration at bottom */}
+          {/* Subtle themed ribbon curves decoration at bottom */}
           <div className="absolute -bottom-8 -left-8 w-44 h-44 pointer-events-none opacity-20">
             <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
-              <path d="M0,100 C30,70 70,80 100,50 C60,40 20,60 0,100 Z" fill="#d4af37" />
-              <path d="M0,100 C40,50 80,60 100,20 C70,30 30,40 0,100 Z" fill="#f3e5ab" opacity="0.6" />
+              <path d="M0,100 C30,70 70,80 100,50 C60,40 20,60 0,100 Z" fill={currentTheme.accent} />
+              <path d="M0,100 C40,50 80,60 100,20 C70,30 30,40 0,100 Z" fill={currentTheme.accentLight} opacity="0.6" />
             </svg>
           </div>
 
           {/* "Voir mon site" Framed Pill */}
           <Link
-            href={`/sites/${site?.subdomain_slug || 'hairstudio'}`}
+            href={`/sites/${site?.subdomain_slug || 'benie-coiffure'}`}
             target="_blank"
-            className="w-full py-2.5 px-4 rounded-xl border border-[#d4af37]/40 hover:border-[#d4af37] bg-black/30 hover:bg-[#d4af37]/10 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-inner"
+            className="w-full py-2.5 px-4 rounded-xl border bg-black/30 hover:bg-white/10 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-inner"
+            style={{ borderColor: currentTheme.accentBorder }}
           >
             <span>Voir mon site</span>
-            <ExternalLink className="w-3.5 h-3.5 text-[#d4af37]" />
+            <ExternalLink className="w-3.5 h-3.5" style={{ color: currentTheme.accent }} />
           </Link>
 
           {/* User Profile Card */}
@@ -636,18 +776,24 @@ export default function ClientDashboardPage() {
                 <img
                   src={logoUrl}
                   alt={brandName}
-                  className="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50 shadow-sm shrink-0"
+                  className="w-9 h-9 rounded-full object-cover border shadow-sm shrink-0"
+                  style={{ borderColor: currentTheme.accent }}
                 />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#d4af37] to-[#7f5a18] flex items-center justify-center text-slate-950 font-black text-xs shrink-0 shadow-sm">
-                  {(currentUser?.fullName || brandName || 'S').charAt(0).toUpperCase()}
+                <div 
+                  className="w-9 h-9 rounded-full flex items-center justify-center font-black text-xs shrink-0 shadow-sm"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  {(currentUser?.fullName || brandName || 'B').charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="text-left min-w-0">
                 <div className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">
                   {currentUser?.fullName || brandName}
                 </div>
-                <div className="text-[10px] text-[#d4af37]">Propriétaire du salon</div>
+                <div className="text-[10px]" style={{ color: currentTheme.accent }}>
+                  Propriétaire du salon
+                </div>
               </div>
             </div>
 
@@ -674,11 +820,16 @@ export default function ClientDashboardPage() {
       {/* ======================================================== */}
       {/* 2. MAIN CONTENT AREA                                     */}
       {/* ======================================================== */}
-      <main className="flex-1 lg:ml-64 flex flex-col min-h-screen bg-[#f7f5f0]">
+      <main className="flex-1 lg:ml-64 flex flex-col min-h-screen">
         
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-xs">
-          
+        <header 
+          className="sticky top-0 z-20 backdrop-blur-md border-b px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-xs transition-colors"
+          style={{ 
+            backgroundColor: currentTheme.headerBg,
+            borderColor: currentTheme.headerBorder
+          }}
+        >
           {/* Left Greeting & Mobile Toggle */}
           <div className="flex items-center gap-3">
             <button
@@ -704,31 +855,39 @@ export default function ClientDashboardPage() {
             {/* Notification Bell */}
             <div className="relative">
               <button 
-                onClick={() => triggerToast('Vous avez 3 nouveaux rendez-vous à valider')}
+                onClick={() => triggerToast(`Vous avez ${activeBookings.length} rendez-vous programmés`)}
                 className="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-700 transition-colors"
               >
                 <Bell className="w-4 h-4" />
               </button>
               <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-600 text-white rounded-full text-[10px] font-bold flex items-center justify-center">
-                3
+                {activeBookings.length}
               </span>
             </div>
 
-            {/* Dashboard Color Theme Customizer Button ("permettre aussi qu'on change les couleurs de l'espace utilisateur") */}
+            {/* Dashboard Color Theme Customizer Button */}
             <button
               onClick={() => setShowThemeModal(true)}
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-700 text-xs font-semibold border border-stone-200 transition-all shadow-xs"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-xs"
+              style={{
+                backgroundColor: currentTheme.accentLight,
+                borderColor: currentTheme.accentBorder,
+                color: currentTheme.accentText
+              }}
               title="Changer les couleurs de l'espace client"
             >
-              <Palette className="w-3.5 h-3.5 text-[#d4af37]" />
-              <span>Couleurs de l'espace</span>
+              <Palette className="w-3.5 h-3.5" style={{ color: currentTheme.accent }} />
+              <span>Couleurs de l'espace ({currentTheme.badge})</span>
             </button>
 
             {/* Assistance Button */}
             <button
               onClick={() => triggerToast('Notre équipe support vous répond sous 5 minutes')}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-slate-900 text-xs font-bold shadow-xs transition-all hover:opacity-95"
-              style={{ backgroundColor: currentTheme.accentGold }}
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-xs transition-all hover:opacity-95"
+              style={{ 
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
+              }}
             >
               <Headphones className="w-3.5 h-3.5" />
               <span>Assistance</span>
@@ -743,8 +902,10 @@ export default function ClientDashboardPage() {
           {/* ======================================================== */}
           {/* 3. PANORAMIC HERO BANNER WITH CAMERA BUTTON              */}
           {/* ======================================================== */}
-          <div className="relative rounded-3xl overflow-hidden shadow-lg border border-stone-200/80 min-h-[220px] sm:min-h-[260px] flex items-center">
-            
+          <div 
+            className="relative rounded-3xl overflow-hidden shadow-lg border min-h-[220px] sm:min-h-[260px] flex items-center transition-colors"
+            style={{ borderColor: currentTheme.cardBorder }}
+          >
             {/* Banner Background Photo */}
             <img
               src={bannerImageUrl}
@@ -753,17 +914,17 @@ export default function ClientDashboardPage() {
               onError={() => setBannerImageUrl('/images/slides/slide-1.png')}
             />
 
-            {/* Dark & Gold Gradient Overlay */}
+            {/* Dark Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
 
-            {/* Floating Camera Button (as explicitly requested by the user!) */}
+            {/* Floating Camera Button */}
             <div className="absolute top-4 right-4 z-10">
               <button
                 onClick={() => setShowCameraModal(true)}
-                className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-[#d4af37] text-white hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/20 transition-all shadow-lg"
+                className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-white text-white hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/20 transition-all shadow-lg"
                 title="Changer la photo de la bannière"
               >
-                <Camera className="w-4 h-4 text-[#d4af37] group-hover:text-slate-950 transition-colors" />
+                <Camera className="w-4 h-4 transition-colors" style={{ color: currentTheme.accent }} />
                 <span className="hidden sm:inline">Changer la bannière</span>
               </button>
             </div>
@@ -773,15 +934,21 @@ export default function ClientDashboardPage() {
               <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-wide">
                 {brandName}
               </h2>
-              <p className="text-sm sm:text-xl text-[#f3e5ab] font-serif italic font-normal tracking-wide">
+              <p 
+                className="text-sm sm:text-xl font-serif italic font-normal tracking-wide"
+                style={{ color: currentTheme.taglineColor }}
+              >
                 {subtitle || 'Votre beauté, notre passion'}
               </p>
 
               <div className="pt-2">
                 <Link
                   href={`/editor/${siteId}`}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-slate-950 font-bold text-xs shadow-md transition-all hover:scale-105"
-                  style={{ backgroundColor: currentTheme.accentGold }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs shadow-md transition-all hover:scale-105"
+                  style={{ 
+                    background: currentTheme.buttonBg,
+                    color: currentTheme.buttonText
+                  }}
                 >
                   <Paintbrush className="w-3.5 h-3.5" />
                   <span>Personnaliser mon site</span>
@@ -792,68 +959,97 @@ export default function ClientDashboardPage() {
           </div>
 
           {/* ======================================================== */}
-          {/* 4. 4 KPI STAT CARDS                                      */}
+          {/* 4. 4 DYNAMIC KPI STAT CARDS                              */}
           {/* ======================================================== */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             
-            {/* KPI 1: Rendez-vous aujourd'hui */}
-            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+            {/* KPI 1: Rendez-vous programmés (Dynamique) */}
+            <div 
+              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">24</span>
-                <p className="text-xs text-slate-500 font-medium">Rendez-vous aujourd'hui</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
-                  <span>↑ +12%</span>
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeBookings.length}</span>
+                <p className="text-xs text-slate-500 font-medium">Rendez-vous programmés</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                  <span>✓ {confirmedCount} confirmés</span>
                 </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
-                <Calendar className="w-6 h-6 text-[#d4af37]" />
+              <div 
+                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+              >
+                <Calendar className="w-6 h-6" style={{ color: currentTheme.accent }} />
               </div>
             </div>
 
-            {/* KPI 2: Prestations populaires */}
-            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+            {/* KPI 2: Prestations actives (Dynamique) */}
+            <div 
+              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">12</span>
-                <p className="text-xs text-slate-500 font-medium">Prestations populaires</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
-                  <span>↑ +8%</span>
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeServicesCount}</span>
+                <p className="text-xs text-slate-500 font-medium">Prestations au catalogue</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                  <span>✓ 100% actives</span>
                 </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
-                <Scissors className="w-6 h-6 text-[#d4af37]" />
+              <div 
+                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+              >
+                <Scissors className="w-6 h-6" style={{ color: currentTheme.accent }} />
               </div>
             </div>
 
-            {/* KPI 3: Membres de l'équipe */}
-            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+            {/* KPI 3: Membres de l'équipe (Dynamique) */}
+            <div 
+              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">5</span>
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">{activeMembersCount}</span>
                 <p className="text-xs text-slate-500 font-medium">Membres de l'équipe</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
                   <span>→ 100% actifs</span>
                   <div className="flex -space-x-1.5 ml-1">
-                    <img className="w-4 h-4 rounded-full border border-white" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=50&q=80" alt="team" />
-                    <img className="w-4 h-4 rounded-full border border-white" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=50&q=80" alt="team" />
-                    <img className="w-4 h-4 rounded-full border border-white" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=50&q=80" alt="team" />
+                    {teamMembers.slice(0, 3).map((tm, idx) => (
+                      <img 
+                        key={idx}
+                        className="w-4 h-4 rounded-full border border-white object-cover" 
+                        src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=50&q=80'} 
+                        alt={tm.name} 
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
-                <Users className="w-6 h-6 text-[#d4af37]" />
+              <div 
+                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+              >
+                <Users className="w-6 h-6" style={{ color: currentTheme.accent }} />
               </div>
             </div>
 
-            {/* KPI 4: Chiffre d'affaires ce mois */}
-            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+            {/* KPI 4: Chiffre d'affaires estimé (Dynamique) */}
+            <div 
+              className="rounded-2xl p-5 border shadow-xs flex items-center justify-between transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div className="space-y-1">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">1 250 €</span>
-                <p className="text-xs text-slate-500 font-medium">Chiffre d'affaires ce mois</p>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
-                  <span>↑ +15%</span>
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">{totalRevenue.toLocaleString('fr-FR')} €</span>
+                <p className="text-xs text-slate-500 font-medium">Chiffre d'affaires réservé</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: currentTheme.accentText }}>
+                  <span>↑ Sur réservations</span>
                 </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-6 h-6 text-[#d4af37]" />
+              <div 
+                className="w-12 h-12 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+              >
+                <TrendingUp className="w-6 h-6" style={{ color: currentTheme.accent }} />
               </div>
             </div>
 
@@ -864,165 +1060,200 @@ export default function ClientDashboardPage() {
           {/* ======================================================== */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
-            {/* Left (~60%): Prochains rendez-vous */}
-            <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-stone-200/80 shadow-xs space-y-4">
-              
+            {/* Left (~60%): Prochains rendez-vous (Dynamique) */}
+            <div 
+              className="lg:col-span-7 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div className="flex items-center justify-between pb-3 border-b border-stone-100">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-slate-700" />
+                  <Calendar className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   <h3 className="text-sm font-bold text-slate-900">Prochains rendez-vous</h3>
                 </div>
                 <button
                   onClick={() => setShowBookingModal(true)}
-                  className="text-xs font-semibold text-slate-600 hover:text-[#d4af37] flex items-center gap-1 transition-colors"
+                  className="text-xs font-semibold flex items-center gap-1 transition-colors"
+                  style={{ color: currentTheme.accentText }}
                 >
-                  <span>Voir tous les rendez-vous</span>
+                  <span>Ajouter un créneau</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {/* Bookings List */}
               <div className="space-y-3">
-                {bookings.slice(0, 4).map((bk) => (
-                  <div
-                    key={bk.id}
-                    className="p-3.5 rounded-2xl bg-stone-50 hover:bg-[#fcfaf5] border border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
-                  >
-                    {/* Client info & avatar */}
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={bk.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
-                        alt={bk.client_name}
-                        className="w-9 h-9 rounded-full object-cover border border-stone-200 shrink-0"
-                      />
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">{bk.client_name}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {bk.booking_date} • <span className="font-semibold text-slate-600">{bk.booking_time}</span>
+                {bookings.length === 0 ? (
+                  <div className="py-8 text-center text-slate-400 text-xs">
+                    Aucun rendez-vous pour le moment. Cliquez sur « Ajouter un rendez-vous » pour enregistrer un créneau.
+                  </div>
+                ) : (
+                  bookings.slice(0, 4).map((bk) => (
+                    <div
+                      key={bk.id}
+                      className="p-3.5 rounded-2xl bg-stone-50/80 hover:bg-stone-50 border border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                    >
+                      {/* Client info & avatar */}
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={bk.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                          alt={bk.client_name}
+                          className="w-9 h-9 rounded-full object-cover border border-stone-200 shrink-0"
+                        />
+                        <div>
+                          <div className="text-xs font-bold text-slate-900">{bk.client_name}</div>
+                          <div className="text-[11px] text-slate-400">
+                            {bk.booking_date} • <span className="font-semibold text-slate-600">{bk.booking_time}</span>
+                          </div>
                         </div>
                       </div>
+
+                      {/* Service & Staff */}
+                      <div className="text-xs text-left sm:text-right space-y-0.5">
+                        <div className="font-semibold text-slate-800">{bk.service_title}</div>
+                        <div className="text-[11px] text-slate-500">{bk.team_member_name}</div>
+                      </div>
+
+                      {/* Status Pill & Actions */}
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
+                          className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${
+                            bk.status === 'CONFIRMED'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                          }`}
+                          title="Cliquer pour basculer le statut"
+                        >
+                          {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
+                        </button>
+
+                        <button
+                          onClick={() => triggerToast(`Détails du rendez-vous #${bk.id}`)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+                      </div>
+
                     </div>
-
-                    {/* Service & Staff */}
-                    <div className="text-xs text-left sm:text-right space-y-0.5">
-                      <div className="font-semibold text-slate-800">{bk.service_title}</div>
-                      <div className="text-[11px] text-slate-500">{bk.team_member_name}</div>
-                    </div>
-
-                    {/* Status Pill & Actions */}
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
-                        className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${
-                          bk.status === 'CONFIRMED'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                        }`}
-                        title="Cliquer pour basculer le statut"
-                      >
-                        {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
-                      </button>
-
-                      <button
-                        onClick={() => triggerToast(`Détails du rendez-vous #${bk.id}`)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
 
             </div>
 
-            {/* Right (~40%): Gestion rapide */}
-            <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-stone-200/80 shadow-xs space-y-4">
-              
+            {/* Right (~40%): Gestion rapide (Cartes interactives avec modales) */}
+            <div 
+              className="lg:col-span-5 rounded-3xl p-6 border shadow-xs space-y-4 transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div className="flex items-center gap-2 pb-3 border-b border-stone-100">
-                <Sparkles className="w-4 h-4 text-[#d4af37]" />
+                <Sparkles className="w-4 h-4" style={{ color: currentTheme.accent }} />
                 <h3 className="text-sm font-bold text-slate-900">Gestion rapide</h3>
               </div>
 
-              {/* 3x2 Action Cards Grid matching mockup */}
+              {/* 3x2 Action Cards Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 
                 {/* 1. Ajouter un rendez-vous */}
                 <button
                   onClick={() => setShowBookingModal(true)}
-                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  style={{ 
+                    backgroundColor: currentTheme.accentLight,
+                    borderColor: currentTheme.accentBorder 
+                  }}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
-                    <CalendarPlus className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <CalendarPlus className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Ajouter un rendez-vous
+                    Ajouter un rdv
                   </span>
                 </button>
 
                 {/* 2. Ajouter un membre */}
-                <Link
-                  href={`/editor/${siteId}?tab=content`}
-                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                <button
+                  onClick={() => setShowAddMemberModal(true)}
+                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  style={{ 
+                    backgroundColor: currentTheme.accentLight,
+                    borderColor: currentTheme.accentBorder 
+                  }}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
-                    <UserPlus className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <UserPlus className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Ajouter un membre
+                    Ajouter membre
                   </span>
-                </Link>
+                </button>
 
                 {/* 3. Ajouter des photos */}
                 <button
                   onClick={() => setShowCameraModal(true)}
-                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  style={{ 
+                    backgroundColor: currentTheme.accentLight,
+                    borderColor: currentTheme.accentBorder 
+                  }}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
-                    <ImageIcon className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Ajouter des photos
+                    Ajouter photos
                   </span>
                 </button>
 
                 {/* 4. Modifier les tarifs */}
-                <Link
-                  href={`/editor/${siteId}?tab=content`}
-                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                <button
+                  onClick={() => setShowEditPricesModal(true)}
+                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  style={{ 
+                    backgroundColor: currentTheme.accentLight,
+                    borderColor: currentTheme.accentBorder 
+                  }}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
-                    <Tag className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Tag className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Modifier les tarifs
+                    Modifier tarifs
                   </span>
-                </Link>
+                </button>
 
                 {/* 5. Gérer les offres spéciales */}
                 <button
-                  onClick={() => triggerToast('Module promotions & cartes cadeaux activé')}
-                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  onClick={() => triggerToast('Module promotions & remises activé pour votre salon')}
+                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  style={{ 
+                    backgroundColor: currentTheme.accentLight,
+                    borderColor: currentTheme.accentBorder 
+                  }}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
-                    <Gift className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Gift className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Gérer les offres spéciales
+                    Offres spéciales
                   </span>
                 </button>
 
                 {/* 6. Modifier le style du site */}
                 <Link
                   href={`/editor/${siteId}?tab=theme`}
-                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                  style={{ 
+                    backgroundColor: currentTheme.accentLight,
+                    borderColor: currentTheme.accentBorder 
+                  }}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
-                    <Paintbrush className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Paintbrush className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Modifier le style du site
+                    Style du site
                   </span>
                 </Link>
 
@@ -1037,17 +1268,20 @@ export default function ClientDashboardPage() {
           {/* ======================================================== */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             
-            {/* Module 1: Vos prestations */}
-            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+            {/* Module 1: Vos prestations (Rendu 100% Dynamique) */}
+            <div 
+              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-stone-100">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <Scissors className="w-4 h-4 text-[#d4af37]" />
+                    <Scissors className="w-4 h-4" style={{ color: currentTheme.accent }} />
                     <span>Vos prestations</span>
                   </div>
-                  <Link href={`/editor/${siteId}?tab=content`} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Voir tout →
-                  </Link>
+                  <button onClick={() => setShowEditPricesModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
+                    Modifier →
+                  </button>
                 </div>
 
                 <div className="flex items-center gap-3 pt-3">
@@ -1065,7 +1299,7 @@ export default function ClientDashboardPage() {
                     ]).map((srv: any) => (
                       <div key={srv.id} className="flex items-center justify-between text-slate-800">
                         <span className="flex items-center gap-1.5 text-[11px] truncate max-w-[130px]">
-                          <Check className="w-3 h-3 text-[#d4af37] shrink-0" /> {srv.title}
+                          <Check className="w-3 h-3 shrink-0" style={{ color: currentTheme.accent }} /> {srv.title}
                         </span>
                         <span className="font-bold text-[11px] shrink-0">{srv.price_starting_at || srv.price || 35} €</span>
                       </div>
@@ -1074,29 +1308,32 @@ export default function ClientDashboardPage() {
                 </div>
               </div>
 
-              <Link
-                href={`/editor/${siteId}?tab=content`}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
-                style={{ backgroundColor: currentTheme.accentGold }}
+              <button
+                onClick={() => setShowEditPricesModal(true)}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
               >
                 Gérer les prestations
-              </Link>
+              </button>
             </div>
 
-            {/* Module 2: Votre équipe */}
-            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+            {/* Module 2: Votre équipe (Rendu 100% Dynamique) */}
+            <div 
+              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-stone-100">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <Users className="w-4 h-4 text-[#d4af37]" />
+                    <Users className="w-4 h-4" style={{ color: currentTheme.accent }} />
                     <span>Votre équipe</span>
                   </div>
-                  <Link href={`/editor/${siteId}?tab=content`} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Voir tout →
-                  </Link>
+                  <button onClick={() => setShowAddMemberModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
+                    Ajouter →
+                  </button>
                 </div>
 
-                {/* 4 Team circular photos */}
+                {/* Team circular photos */}
                 <div className="grid grid-cols-4 gap-2 text-center pt-3">
                   {teamMembers.slice(0, 4).map((tm) => (
                     <div key={tm.id} className="space-y-1">
@@ -1112,29 +1349,32 @@ export default function ClientDashboardPage() {
                 </div>
               </div>
 
-              <Link
-                href={`/editor/${siteId}?tab=content`}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
-                style={{ backgroundColor: currentTheme.accentGold }}
+              <button
+                onClick={() => setShowAddMemberModal(true)}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
               >
                 Gérer l'équipe
-              </Link>
+              </button>
             </div>
 
             {/* Module 3: Votre galerie */}
-            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+            <div 
+              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-stone-100">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <ImageIcon className="w-4 h-4 text-[#d4af37]" />
+                    <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
                     <span>Votre galerie</span>
                   </div>
                   <button onClick={() => setShowCameraModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Voir tout →
+                    Modifier →
                   </button>
                 </div>
 
-                {/* 4 Gallery thumbnails */}
+                {/* Gallery thumbnails */}
                 <div className="grid grid-cols-4 gap-2 pt-3">
                   {galleryItems.slice(0, 4).map((gi, idx) => (
                     <div key={idx} className="aspect-3/4 rounded-xl overflow-hidden bg-stone-100 shadow-xs border border-stone-100">
@@ -1150,19 +1390,22 @@ export default function ClientDashboardPage() {
 
               <button
                 onClick={() => setShowCameraModal(true)}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
-                style={{ backgroundColor: currentTheme.accentGold }}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
               >
                 Gérer la galerie
               </button>
             </div>
 
             {/* Module 4: Personnalisation du site */}
-            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+            <div 
+              className="rounded-3xl p-5 border shadow-xs flex flex-col justify-between space-y-4 transition-colors"
+              style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+            >
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-stone-100">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                    <Palette className="w-4 h-4 text-[#d4af37]" />
+                    <Palette className="w-4 h-4" style={{ color: currentTheme.accent }} />
                     <span>Personnalisation du site</span>
                   </div>
                 </div>
@@ -1187,7 +1430,7 @@ export default function ClientDashboardPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Couleurs : {currentTheme.name}</span>
+                    <span>Ambiance : {currentTheme.name}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -1198,8 +1441,8 @@ export default function ClientDashboardPage() {
 
               <Link
                 href={`/editor/${siteId}`}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
-                style={{ backgroundColor: currentTheme.accentGold }}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
               >
                 Personnaliser maintenant
               </Link>
@@ -1216,11 +1459,13 @@ export default function ClientDashboardPage() {
       {/* ======================================================== */}
       {showCameraModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
-            
+          <div 
+            className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Camera className="w-5 h-5 text-[#d4af37]" />
+                <Camera className="w-5 h-5" style={{ color: currentTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Changer la photo de bannière Hero</h3>
               </div>
               <button
@@ -1236,24 +1481,27 @@ export default function ClientDashboardPage() {
               <button
                 onClick={() => setCameraTab('gallery')}
                 className={`flex-1 py-2 rounded-lg font-bold transition-colors ${
-                  cameraTab === 'gallery' ? 'bg-[#d4af37] text-slate-950' : 'text-slate-400 hover:text-white'
+                  cameraTab === 'gallery' ? 'text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
+                style={cameraTab === 'gallery' ? { background: currentTheme.buttonBg, color: currentTheme.buttonText } : {}}
               >
                 Galerie du salon
               </button>
               <button
                 onClick={() => setCameraTab('upload')}
                 className={`flex-1 py-2 rounded-lg font-bold transition-colors ${
-                  cameraTab === 'upload' ? 'bg-[#d4af37] text-slate-950' : 'text-slate-400 hover:text-white'
+                  cameraTab === 'upload' ? 'text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
+                style={cameraTab === 'upload' ? { background: currentTheme.buttonBg, color: currentTheme.buttonText } : {}}
               >
                 Importer du PC
               </button>
               <button
                 onClick={() => setCameraTab('url')}
                 className={`flex-1 py-2 rounded-lg font-bold transition-colors ${
-                  cameraTab === 'url' ? 'bg-[#d4af37] text-slate-950' : 'text-slate-400 hover:text-white'
+                  cameraTab === 'url' ? 'text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
+                style={cameraTab === 'url' ? { background: currentTheme.buttonBg, color: currentTheme.buttonText } : {}}
               >
                 URL Web
               </button>
@@ -1268,7 +1516,7 @@ export default function ClientDashboardPage() {
                     <div
                       key={i}
                       onClick={() => handleUpdateBannerImage(img.url)}
-                      className="group cursor-pointer aspect-16/10 rounded-xl overflow-hidden relative border-2 border-white/10 hover:border-[#d4af37] transition-all"
+                      className="group cursor-pointer aspect-16/10 rounded-xl overflow-hidden relative border-2 border-white/10 hover:border-amber-400 transition-all"
                     >
                       <img src={img.url} alt={img.title} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/50 group-hover:bg-black/20 flex items-end p-2 transition-colors">
@@ -1283,7 +1531,10 @@ export default function ClientDashboardPage() {
             {/* Tab 2: Upload from PC */}
             {cameraTab === 'upload' && (
               <div className="space-y-4 text-center py-4">
-                <label className="border-2 border-dashed border-[#d4af37]/40 hover:border-[#d4af37] rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors">
+                <label 
+                  className="border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors"
+                  style={{ borderColor: currentTheme.accentBorder }}
+                >
                   <input
                     type="file"
                     accept="image/*"
@@ -1292,9 +1543,9 @@ export default function ClientDashboardPage() {
                     className="hidden"
                   />
                   {uploadingBanner ? (
-                    <RefreshCw className="w-8 h-8 text-[#d4af37] animate-spin mb-3" />
+                    <RefreshCw className="w-8 h-8 animate-spin mb-3" style={{ color: currentTheme.accent }} />
                   ) : (
-                    <Upload className="w-8 h-8 text-[#d4af37] mb-3" />
+                    <Upload className="w-8 h-8 mb-3" style={{ color: currentTheme.accent }} />
                   )}
                   <span className="text-sm font-bold text-white">
                     {uploadingBanner ? 'Téléversement en cours...' : 'Cliquez pour sélectionner une photo de votre PC'}
@@ -1314,13 +1565,14 @@ export default function ClientDashboardPage() {
                     value={customBannerUrl}
                     onChange={(e) => setCustomBannerUrl(e.target.value)}
                     placeholder="https://images.unsplash.com/photo-..."
-                    className="w-full px-4 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    className="w-full px-4 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   />
                 </div>
                 <button
                   onClick={() => handleUpdateBannerImage(customBannerUrl)}
                   disabled={!customBannerUrl}
-                  className="w-full py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#c5a028] text-slate-950 font-bold text-xs disabled:opacity-50"
+                  className="w-full py-2.5 rounded-xl font-bold text-xs disabled:opacity-50"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
                 >
                   Appliquer cette image
                 </button>
@@ -1336,11 +1588,13 @@ export default function ClientDashboardPage() {
       {/* ======================================================== */}
       {showThemeModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
-            
+          <div 
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Palette className="w-5 h-5 text-[#d4af37]" />
+                <Palette className="w-5 h-5" style={{ color: currentTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Couleurs de l'espace utilisateur</h3>
               </div>
               <button
@@ -1352,7 +1606,7 @@ export default function ClientDashboardPage() {
             </div>
 
             <p className="text-xs text-slate-300">
-              Choisissez l'ambiance visuelle pour votre barre latérale et vos boutons d'action :
+              Choisissez l'ambiance visuelle complète (sidebar, boutons, cartes, en-tête et icônes) :
             </p>
 
             <div className="space-y-2.5">
@@ -1366,14 +1620,15 @@ export default function ClientDashboardPage() {
                     onClick={() => handleThemeChange(key)}
                     className={`p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all ${
                       isSelected
-                        ? 'border-[#d4af37] bg-[#d4af37]/10'
+                        ? 'bg-white/10 border-white/40 shadow-md'
                         : 'border-white/10 bg-[#0e1014] hover:border-white/30'
                     }`}
+                    style={isSelected ? { borderColor: t.accent } : {}}
                   >
                     <div className="flex items-center gap-3">
                       {/* Swatch preview */}
                       <div className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center overflow-hidden shadow-xs" style={{ backgroundColor: t.sidebarBg }}>
-                        <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: t.accentGold }} />
+                        <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: t.accent }} />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-white">{t.name}</div>
@@ -1382,7 +1637,10 @@ export default function ClientDashboardPage() {
                     </div>
 
                     {isSelected && (
-                      <div className="w-6 h-6 rounded-full bg-[#d4af37] text-slate-950 flex items-center justify-center">
+                      <div 
+                        className="w-6 h-6 rounded-full flex items-center justify-center shadow-xs"
+                        style={{ backgroundColor: t.accent, color: t.buttonText }}
+                      >
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </div>
                     )}
@@ -1396,15 +1654,17 @@ export default function ClientDashboardPage() {
       )}
 
       {/* ======================================================== */}
-      {/* 9. MODAL: PARAMÈTRES / COORDONNÉES DU SALON              */}
+      {/* 9. MODAL: PARAMÈTRES / COORDONNÉES DU SALON (SANS LIEN)  */}
       {/* ======================================================== */}
       {showSettingsModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
-            
+          <div 
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Store className="w-5 h-5 text-[#d4af37]" />
+                <Store className="w-5 h-5" style={{ color: currentTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Identité & Coordonnées du Salon</h3>
               </div>
               <button
@@ -1423,7 +1683,7 @@ export default function ClientDashboardPage() {
                   required
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -1433,19 +1693,81 @@ export default function ClientDashboardPage() {
                   type="text"
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
 
+              {/* LOGO SALON : Bouton d'upload direct + frame avec stylo & corbeille (AUCUN LIEN BRUT) */}
               <div>
-                <label className="block text-xs text-slate-300 mb-1">URL du Logo (ou via formulaire d'onboarding)</label>
-                <input
-                  type="text"
-                  value={logoUrl}
-                  onChange={(e) => setLogoUrl(e.target.value)}
-                  placeholder="https://.../logo.png"
-                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
-                />
+                <label className="block text-xs text-slate-300 mb-1.5 font-medium">Logo officiel du salon</label>
+                {logoUrl ? (
+                  <div className="flex items-center gap-4 p-3 bg-[#0e1014] border border-white/15 rounded-2xl">
+                    <div 
+                      className="w-16 h-16 rounded-xl overflow-hidden bg-black/50 border p-1 flex items-center justify-center shrink-0 shadow-inner"
+                      style={{ borderColor: currentTheme.accent }}
+                    >
+                      <img
+                        src={logoUrl}
+                        alt="Logo salon"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-xs font-bold text-white block truncate">Logo actif du salon</span>
+                      <span className="text-[11px] text-slate-400 block truncate">Synchronisé sur la sidebar et l'en-tête</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <label 
+                        className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer" 
+                        title="Changer le logo"
+                      >
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLogoFileUpload}
+                          disabled={uploadingLogo}
+                          className="hidden"
+                        />
+                        <Pencil className="w-4 h-4" />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setLogoUrl('')}
+                        className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white transition-colors"
+                        title="Supprimer le logo"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label 
+                    className="border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors group"
+                    style={{ borderColor: currentTheme.accentBorder }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoFileUpload}
+                      disabled={uploadingLogo}
+                      className="hidden"
+                    />
+                    <div 
+                      className="w-10 h-10 rounded-full bg-white/5 group-hover:bg-white/10 flex items-center justify-center mb-2 transition-colors"
+                      style={{ color: currentTheme.accent }}
+                    >
+                      {uploadingLogo ? (
+                        <RefreshCw className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <Upload className="w-5 h-5" />
+                      )}
+                    </div>
+                    <span className="text-xs font-bold text-white">
+                      {uploadingLogo ? 'Importation en cours...' : 'Ajouter une photo de logo (depuis votre PC)'}
+                    </span>
+                    <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, SVG transparent conseillé</span>
+                  </label>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1455,7 +1777,7 @@ export default function ClientDashboardPage() {
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   />
                 </div>
                 <div>
@@ -1464,7 +1786,7 @@ export default function ClientDashboardPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   />
                 </div>
               </div>
@@ -1475,7 +1797,7 @@ export default function ClientDashboardPage() {
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -1489,7 +1811,8 @@ export default function ClientDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#d4af37] hover:bg-[#c5a028] text-slate-950 font-bold text-xs shadow-md"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-opacity hover:opacity-90"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
                 >
                   Enregistrer les modifications
                 </button>
@@ -1505,11 +1828,13 @@ export default function ClientDashboardPage() {
       {/* ======================================================== */}
       {showBookingModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
-            
+          <div 
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <CalendarPlus className="w-5 h-5 text-[#d4af37]" />
+                <CalendarPlus className="w-5 h-5" style={{ color: currentTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Ajouter un rendez-vous</h3>
               </div>
               <button
@@ -1520,15 +1845,37 @@ export default function ClientDashboardPage() {
               </button>
             </div>
 
-            <div className="space-y-3 text-xs">
+            <form onSubmit={handleAddBooking} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1">Nom du client</label>
+                <label className="block text-slate-300 mb-1">Nom et prénom du client *</label>
                 <input
                   type="text"
+                  required
                   id="newClientName"
                   placeholder="Ex: Camille Laurent"
-                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 mb-1">Téléphone client</label>
+                  <input
+                    type="text"
+                    id="newClientPhone"
+                    placeholder="06 12 34 56 78"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-300 mb-1">E-mail client</label>
+                  <input
+                    type="email"
+                    id="newClientEmail"
+                    placeholder="client@gmail.com"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1536,26 +1883,23 @@ export default function ClientDashboardPage() {
                   <label className="block text-slate-300 mb-1">Prestation</label>
                   <select
                     id="newService"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   >
-                    <option value="Coupe Femme">Coupe Femme (25 €)</option>
-                    <option value="Coupe Homme">Coupe Homme (35 €)</option>
-                    <option value="Coloration">Coloration (50 €)</option>
-                    <option value="Balayage">Balayage (70 €)</option>
-                    <option value="Brushing">Brushing (30 €)</option>
+                    {services.map(s => (
+                      <option key={s.id} value={s.title}>{s.title} ({s.price_starting_at || s.price || 45} €)</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 mb-1">Coiffeur / Coiffeuse</label>
+                  <label className="block text-slate-300 mb-1">Coiffeur / Styliste</label>
                   <select
                     id="newStylist"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   >
-                    <option value="Sophie Martin">Sophie Martin</option>
-                    <option value="Julie Dupont">Julie Dupont</option>
-                    <option value="Thomas Petit">Thomas Petit</option>
-                    <option value="Emma Bernard">Emma Bernard</option>
+                    {teamMembers.map(tm => (
+                      <option key={tm.id} value={tm.name}>{tm.name} ({tm.role})</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -1564,10 +1908,10 @@ export default function ClientDashboardPage() {
                 <div>
                   <label className="block text-slate-300 mb-1">Date</label>
                   <input
-                    type="date"
+                    type="text"
                     id="newDate"
-                    defaultValue="2026-11-30"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    defaultValue="Sam. 29 Nov. 2026"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   />
                 </div>
                 <div>
@@ -1576,42 +1920,200 @@ export default function ClientDashboardPage() {
                     type="time"
                     id="newTime"
                     defaultValue="11:00"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   />
                 </div>
               </div>
 
               <div className="pt-3">
                 <button
-                  type="button"
-                  onClick={() => {
-                    const clientInput = document.getElementById('newClientName') as HTMLInputElement;
-                    const serviceSelect = document.getElementById('newService') as HTMLSelectElement;
-                    const stylistSelect = document.getElementById('newStylist') as HTMLSelectElement;
-                    const timeInput = document.getElementById('newTime') as HTMLInputElement;
-
-                    const newBk = {
-                      id: `bk-${Date.now()}`,
-                      client_name: clientInput?.value || 'Nouveau Client',
-                      booking_date: "Aujourd'hui",
-                      booking_time: timeInput?.value || '11:00',
-                      service_title: serviceSelect?.value || 'Coupe Femme',
-                      team_member_name: stylistSelect?.value || 'Sophie Martin',
-                      status: 'CONFIRMED',
-                      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80'
-                    };
-
-                    setBookings(prev => [newBk, ...prev]);
-                    setShowBookingModal(false);
-                    triggerToast('Nouveau rendez-vous ajouté avec succès');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#c5a028] text-slate-950 font-bold text-xs shadow-md"
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl font-bold text-xs shadow-md transition-opacity hover:opacity-90"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
                 >
-                  Confirmer le rendez-vous
+                  Confirmer et enregistrer le rendez-vous
                 </button>
               </div>
+            </form>
 
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 11. MODAL: AJOUTER UN MEMBRE À L'ÉQUIPE                 */}
+      {/* ======================================================== */}
+      {showAddMemberModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div 
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <UserPlus className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <h3 className="text-base font-bold text-white">Ajouter un membre à l'équipe</h3>
+              </div>
+              <button
+                onClick={() => setShowAddMemberModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
+
+            <form onSubmit={handleAddTeamMember} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-slate-300 mb-1">Prénom & Nom du collaborateur *</label>
+                <input
+                  type="text"
+                  required
+                  value={newMemberName}
+                  onChange={(e) => setNewMemberName(e.target.value)}
+                  placeholder="Ex: Lucas Mercier"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 mb-1">Rôle / Titre professionnel</label>
+                <input
+                  type="text"
+                  value={newMemberRole}
+                  onChange={(e) => setNewMemberRole(e.target.value)}
+                  placeholder="Ex: Coiffeur & Visagiste, Coloriste Expert..."
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 mb-1.5">Photo de profil</label>
+                {newMemberAvatar ? (
+                  <div className="flex items-center gap-3 p-2 bg-[#0e1014] rounded-xl border border-white/10">
+                    <img src={newMemberAvatar} alt="Aperçu" className="w-10 h-10 rounded-full object-cover" />
+                    <span className="text-xs text-slate-300 flex-1 truncate">Photo sélectionnée</span>
+                    <button type="button" onClick={() => setNewMemberAvatar('')} className="p-1 text-red-400">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <label 
+                    className="border border-dashed rounded-xl p-3 flex items-center justify-center gap-2 cursor-pointer bg-[#0e1014]/60 transition-colors"
+                    style={{ borderColor: currentTheme.accentBorder }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          setUploadingMemberAvatar(true);
+                          const fd = new FormData();
+                          fd.append('file', file);
+                          const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                          const data = await res.json();
+                          if (res.ok && data.url) {
+                            setNewMemberAvatar(data.url);
+                          }
+                        } finally {
+                          setUploadingMemberAvatar(false);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <Upload className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                    <span className="text-xs font-semibold text-slate-300">
+                      {uploadingMemberAvatar ? 'Importation...' : 'Téléverser une photo (PC)'}
+                    </span>
+                  </label>
+                )}
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddMemberModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Ajouter à l'équipe
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 12. MODAL: MODIFIER LES TARIFS DES PRESTATIONS          */}
+      {/* ======================================================== */}
+      {showEditPricesModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div 
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Tag className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <h3 className="text-base font-bold text-white">Modifier les tarifs des prestations</h3>
+              </div>
+              <button
+                onClick={() => setShowEditPricesModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePrices} className="space-y-3 max-h-80 overflow-y-auto pr-1">
+              {services.map(srv => (
+                <div key={srv.id} className="p-3 bg-[#0e1014] rounded-xl border border-white/10 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-xs font-bold text-white block truncate">{srv.title}</span>
+                    <span className="text-[10px] text-slate-400 block truncate">{srv.description || 'Prestation coiffure'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min="0"
+                      value={editablePrices[srv.id] !== undefined ? editablePrices[srv.id] : (srv.price_starting_at || 0)}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditablePrices(prev => ({ ...prev, [srv.id]: val }));
+                      }}
+                      className="w-20 px-2.5 py-1.5 bg-[#15181f] border border-white/20 rounded-lg text-white font-bold text-xs text-right focus:outline-none focus:border-amber-400"
+                    />
+                    <span className="text-xs font-bold text-slate-300">€</span>
+                  </div>
+                </div>
+              ))}
+
+              <div className="pt-3 flex items-center justify-end gap-3 sticky bottom-0 bg-[#15181f]">
+                <button
+                  type="button"
+                  onClick={() => setShowEditPricesModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Enregistrer les nouveaux tarifs
+                </button>
+              </div>
+            </form>
 
           </div>
         </div>

@@ -83,7 +83,7 @@ function VisualEditorContent() {
   const [layoutsSubTab, setLayoutsSubTab] = useState<'layouts' | 'pages'>('layouts');
 
   // Palette Inspector sub-tab: 'design' | 'content' | 'settings' | 'global'
-  const [inspectorTab, setInspectorTab] = useState<'design' | 'content' | 'settings' | 'global'>('design');
+  const [inspectorTab, setInspectorTab] = useState<'design' | 'content' | 'settings' | 'global'>('content');
 
   // Salon module subtab: 'services' | 'team' | 'hours' | 'bookings'
   const [salonModuleTab, setSalonModuleTab] = useState<'services' | 'team' | 'hours' | 'bookings'>('services');
@@ -282,7 +282,7 @@ function VisualEditorContent() {
     const copy = [...sections];
     copy.splice(idx + 1, 0, cloned);
     updateSectionsState(copy, true);
-    setSelectedSectionId(cloned.id);
+    handleSelectSection(cloned.id);
     showToast('Section dupliquée !');
   };
 
@@ -293,7 +293,11 @@ function VisualEditorContent() {
     }
     const updated = sections.filter(s => s.id !== secId);
     updateSectionsState(updated, true);
-    setSelectedSectionId(updated[0]?.id || null);
+    if (updated[0]?.id) {
+      handleSelectSection(updated[0].id);
+    } else {
+      setSelectedSectionId(null);
+    }
     showToast('Section supprimée.');
   };
 
@@ -308,8 +312,19 @@ function VisualEditorContent() {
     };
     const updated = [...sections, newSection];
     updateSectionsState(updated, true);
-    setSelectedSectionId(newSection.id);
+    handleSelectSection(newSection.id);
     showToast(`Section « ${name} » ajoutée !`);
+  };
+
+  // Select a section and automatically open the inspector palette (Contenu/Design/Bloc/Thème)
+  const handleSelectSection = (secId: string, preferredTab?: 'content' | 'design' | 'settings' | 'global') => {
+    setSelectedSectionId(secId);
+    setActiveNavTab('theme');
+    if (preferredTab) {
+      setInspectorTab(preferredTab);
+    } else if (inspectorTab === 'global' || inspectorTab === 'settings') {
+      setInspectorTab('content');
+    }
   };
 
   // Selected section properties mutation
@@ -916,7 +931,7 @@ function VisualEditorContent() {
                         return (
                           <div
                             key={sec.id}
-                            onClick={() => setSelectedSectionId(sec.id)}
+                            onClick={() => handleSelectSection(sec.id)}
                             className={`rounded-xl p-2 text-xs font-semibold flex items-center justify-between cursor-pointer transition-all border ${isSelected
                               ? 'bg-blue-50 border-blue-500 text-blue-900 shadow-xs'
                               : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
@@ -1975,7 +1990,7 @@ function VisualEditorContent() {
                                   <button
                                     key={s.id}
                                     type="button"
-                                    onClick={() => setSelectedSectionId(s.id)}
+                                    onClick={() => handleSelectSection(s.id, 'content')}
                                     className="w-full text-left px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 truncate"
                                   >
                                     {s.name || s.type}
@@ -2058,7 +2073,7 @@ function VisualEditorContent() {
                               {sections.map((sec, idx) => (
                                 <div
                                   key={sec.id}
-                                  onClick={() => setSelectedSectionId(sec.id)}
+                                  onClick={() => handleSelectSection(sec.id, 'settings')}
                                   className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${sec.id === selectedSectionId ? 'bg-blue-50 border-blue-400' : 'bg-white hover:bg-slate-50 border-slate-200'
                                     }`}
                                 >
@@ -2440,7 +2455,11 @@ function VisualEditorContent() {
             {sections.map((section) => {
               const isSelected = section.id === selectedSectionId;
               return (
-                <div key={section.id} className="relative group">
+                <div
+                  key={section.id}
+                  className="relative group cursor-pointer"
+                  onClick={() => handleSelectSection(section.id)}
+                >
 
                   {/* Selection Bounding Box with handles & Floating Toolbar */}
                   {isSelected && !isPreviewOnly && (
@@ -2459,26 +2478,32 @@ function VisualEditorContent() {
                       {/* Inline Floating Action Toolbar (+, Delete, Settings) */}
                       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md text-white px-2 py-1 rounded-xl shadow-xl flex items-center gap-1 pointer-events-auto border border-slate-700">
                         <button
-                          onClick={() => duplicateSection(section.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            duplicateSection(section.id);
+                          }}
                           className="p-1 hover:bg-white/10 rounded"
                           title="Dupliquer la section"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => deleteSection(section.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteSection(section.id);
+                          }}
                           className="p-1 hover:bg-white/10 rounded text-red-400"
                           title="Supprimer la section"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => {
-                            setActiveNavTab('theme');
-                            setInspectorTab('design');
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectSection(section.id, 'design');
                           }}
                           className="p-1 hover:bg-white/10 rounded text-amber-400"
-                          title="Modifier les propriétés (Ouvre le volet Design à gauche)"
+                          title="Modifier le design (Ouvre le volet Design à gauche)"
                         >
                           <Sliders className="w-3.5 h-3.5" />
                         </button>
@@ -2495,7 +2520,7 @@ function VisualEditorContent() {
                   <SectionRenderer
                     section={section}
                     isSelected={isSelected}
-                    onSelect={() => setSelectedSectionId(section.id)}
+                    onSelect={() => handleSelectSection(section.id)}
                     siteTheme={site?.globalTheme}
                     siteData={{
                       products: site?.products || [],
