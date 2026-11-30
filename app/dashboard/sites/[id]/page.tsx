@@ -36,6 +36,7 @@ import {
   Trash2,
   Menu,
   ChevronDown,
+  ChevronUp,
   Store,
   Phone,
   Mail,
@@ -206,6 +207,14 @@ const PRESET_TEAM_AVATARS = [
   { label: 'Alexandre Roux (Expert)', url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=500&q=80' },
 ];
 
+const PRESET_SALON_LOGOS = [
+  { label: 'Silhouette Dorée Luxe', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Ciseaux Monogramme', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=400&q=80' },
+  { label: 'Blonde Studio Prestige', url: '/images/slides/slide-1.png' },
+  { label: 'Brunette Studio Signature', url: '/images/slides/slide-2.png' },
+  { label: 'Coupe Femme Chic', url: '/images/services/coupe-femme.png' },
+];
+
 export default function ClientDashboardPage() {
   const params = useParams();
   const router = useRouter();
@@ -237,8 +246,8 @@ export default function ClientDashboardPage() {
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
 
-  // Active navigation section: 'dashboard' | 'bookings' | 'services' | 'team' | 'support'
-  const [activeNavSection, setActiveNavSection] = useState<'dashboard' | 'bookings' | 'services' | 'team' | 'support'>('dashboard');
+  // Active navigation section: 'dashboard' | 'bookings' | 'services' | 'team' | 'gallery' | 'support'
+  const [activeNavSection, setActiveNavSection] = useState<'dashboard' | 'bookings' | 'services' | 'team' | 'gallery' | 'support'>('dashboard');
 
   // Side Drawer state for adding appointments (panneau latéral droit)
   const [isBookingDrawerOpen, setIsBookingDrawerOpen] = useState(false);
@@ -293,7 +302,7 @@ export default function ClientDashboardPage() {
   const [showAssistanceModal, setShowAssistanceModal] = useState(false);
   const [showNotificationToast, setShowNotificationToast] = useState<string | null>(null);
 
-  // Gallery state
+  // Gallery state & dedicated management
   const [newGalleryPhoto, setNewGalleryPhoto] = useState({
     title: '',
     category: 'Réalisations',
@@ -301,6 +310,20 @@ export default function ClientDashboardPage() {
   });
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [savingGallery, setSavingGallery] = useState(false);
+  const [showEditGalleryModal, setShowEditGalleryModal] = useState(false);
+  const [editingGalleryItem, setEditingGalleryItem] = useState<{
+    index: number;
+    id?: string;
+    title: string;
+    category: string;
+    image_url: string;
+  } | null>(null);
+  const [uploadingEditGalleryPhoto, setUploadingEditGalleryPhoto] = useState(false);
+  const [gallerySearchQuery, setGallerySearchQuery] = useState('');
+  const [gallerySelectedCategory, setGallerySelectedCategory] = useState('Toutes');
+
+  // Logo selection mode in Settings modal ('upload' | 'gallery' | 'presets')
+  const [logoSourceTab, setLogoSourceTab] = useState<'upload' | 'gallery' | 'presets'>('upload');
 
   // Assistance / Support state
   const [supportMessage, setSupportMessage] = useState('');
@@ -940,6 +963,65 @@ export default function ClientDashboardPage() {
     triggerToast('Photo supprimée de la galerie');
   };
 
+  const handleMoveGalleryItem = async (index: number, direction: 'up' | 'down') => {
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= galleryItems.length) return;
+    const updated = [...galleryItems];
+    const [moved] = updated.splice(index, 1);
+    updated.splice(targetIndex, 0, moved);
+    await handleSaveGallery(updated);
+    triggerToast(targetIndex < 6 ? `Photo déplacée en position #${targetIndex + 1} (Visible sur la vitrine landing page)` : 'Ordre de la galerie mis à jour');
+  };
+
+  const handleOpenEditGalleryItem = (item: any, index: number) => {
+    setEditingGalleryItem({
+      index,
+      id: item.id,
+      title: item.title || '',
+      category: item.category || 'Réalisations',
+      image_url: item.image_url || item.imageUrl || ''
+    });
+    setShowEditGalleryModal(true);
+  };
+
+  const handleSaveEditedGalleryItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGalleryItem) return;
+    const updated = [...galleryItems];
+    updated[editingGalleryItem.index] = {
+      ...updated[editingGalleryItem.index],
+      title: editingGalleryItem.title.trim() || 'Réalisation Coiffure',
+      category: editingGalleryItem.category || 'Réalisations',
+      image_url: editingGalleryItem.image_url
+    };
+    await handleSaveGallery(updated);
+    setShowEditGalleryModal(false);
+    setEditingGalleryItem(null);
+    triggerToast('Photo de la galerie mise à jour avec succès');
+  };
+
+  const handleUploadEditGalleryPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingEditGalleryPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setEditingGalleryItem(prev => prev ? { ...prev, image_url: data.url } : null);
+        triggerToast('Nouvelle photo chargée !');
+      } else {
+        alert(data.error || 'Erreur lors du téléchargement');
+      }
+    } catch {
+      alert('Erreur réseau lors du téléchargement');
+    } finally {
+      setUploadingEditGalleryPhoto(false);
+    }
+  };
+
   // Support / Assistance handler
   const handleSendSupportMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1123,10 +1205,16 @@ export default function ClientDashboardPage() {
 
             {/* Galerie */}
             <button
-              onClick={() => setShowGalleryModal(true)}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              onClick={() => setActiveNavSection('gallery')}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${
+                activeNavSection === 'gallery' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+              style={activeNavSection === 'gallery' ? {
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
+              } : {}}
             >
-              <ImageIcon className="w-4 h-4 text-slate-400" />
+              <ImageIcon className="w-4 h-4" style={activeNavSection === 'gallery' ? {} : { color: currentTheme.accent }} />
               <span>Galerie ({galleryItems.length})</span>
             </button>
 
@@ -1805,7 +1893,7 @@ export default function ClientDashboardPage() {
                         <ImageIcon className="w-4 h-4" style={{ color: currentTheme.accent }} />
                         <span>Votre galerie</span>
                       </div>
-                      <button onClick={() => setShowGalleryModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
+                      <button onClick={() => setActiveNavSection('gallery')} className="text-[11px] text-slate-400 hover:text-slate-700">
                         Modifier →
                       </button>
                     </div>
@@ -1825,11 +1913,11 @@ export default function ClientDashboardPage() {
                   </div>
 
                   <button
-                    onClick={() => setShowGalleryModal(true)}
+                    onClick={() => setActiveNavSection('gallery')}
                     className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
                     style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
                   >
-                    Gérer la galerie
+                    Gérer la galerie ({galleryItems.length})
                   </button>
                 </div>
 
@@ -2519,6 +2607,302 @@ export default function ClientDashboardPage() {
           )}
 
           {/* ======================================================== */}
+          {/* TAB: GALERIE PHOTOS DU SALON & MOSAÏQUE LANDING PAGE    */}
+          {/* ======================================================== */}
+          {activeNavSection === 'gallery' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Header with Title & CTAs */}
+              <div
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-3xl border shadow-xs transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                <div>
+                  <button
+                    onClick={() => setActiveNavSection('dashboard')}
+                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-medium mb-2 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Retour au tableau de bord</span>
+                  </button>
+                  <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
+                    <ImageIcon className="w-7 h-7" style={{ color: currentTheme.accent }} />
+                    <span>Galerie Photos & Vitrine du Salon</span>
+                    <span
+                      className="text-xs px-3 py-1 rounded-full font-sans font-bold"
+                      style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
+                    >
+                      {galleryItems.length} photos
+                    </span>
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Définissez et ordonnez les réalisations de votre salon. Les 6 premières photos constituent la mosaïque vitrine de votre site public.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+                  {/* Bulk import from PC */}
+                  <label
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs border border-stone-300 bg-white hover:bg-stone-50 text-slate-800 shadow-xs transition-all cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4 text-slate-600" />
+                    <span>{uploadingGallery ? 'Téléversement...' : 'Importer depuis PC'}</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={handleUploadGalleryPhoto}
+                      disabled={uploadingGallery}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <button
+                    onClick={() => setShowGalleryModal(true)}
+                    className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs shadow-md transition-all hover:scale-105"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Nouvelle Réalisation</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Explanatory Banner: How Landing Page Showcase Works */}
+              <div
+                className="p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4"
+                style={{ backgroundColor: currentTheme.accentLight, borderColor: currentTheme.accentBorder }}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-xs bg-white"
+                  >
+                    <Sparkles className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                      <span>Règles d'affichage sur la Landing Page</span>
+                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-900">
+                        Top 6 photos
+                      </span>
+                    </h3>
+                    <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                      La <strong>photo #1</strong> s'affiche en grand format vedette (création signature). Les <strong>photos #2 à #6</strong> complètent la grille de présentation. Utilisez les boutons <span className="font-bold">« ↑ Monter »</span> pour faire passer n'importe quelle photo sur la vitrine !
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href={`/sites/${site?.subdomain_slug || 'benie-coiffure'}#galerie`}
+                  target="_blank"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-slate-800 font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-xs transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Aperçu en ligne</span>
+                </Link>
+              </div>
+
+              {/* Toolbar: Search & Category Pills */}
+              <div
+                className="p-4 rounded-2xl border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                {/* Search */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Rechercher une réalisation par titre ou catégorie..."
+                    value={gallerySearchQuery}
+                    onChange={(e) => setGallerySearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
+                  />
+                </div>
+
+                {/* Category Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  {['Toutes', 'Coupe Femme', 'Coupe Homme', 'Coloration & Balayage', 'Chignon & Mariage', 'Soins & Barbe', 'Réalisations'].map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setGallerySelectedCategory(cat)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                        gallerySelectedCategory === cat
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'bg-stone-100 hover:bg-stone-200 text-slate-600'
+                      }`}
+                    >
+                      {cat} {cat === 'Toutes' ? `(${galleryItems.length})` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Gallery Grid */}
+              {galleryItems.length === 0 ? (
+                <div
+                  className="rounded-3xl p-12 border text-center space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div
+                    className="w-16 h-16 rounded-full mx-auto flex items-center justify-center"
+                    style={{ backgroundColor: currentTheme.accentLight }}
+                  >
+                    <ImageIcon className="w-8 h-8" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Aucune photo dans votre galerie</h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                      Ajoutez des photos de vos réalisations pour alimenter la vitrine de votre site.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-3">
+                    <label className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-900 text-white shadow-md transition-all hover:scale-105 cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      <span>Importer depuis mon PC</span>
+                      <input type="file" multiple accept="image/*" onChange={handleUploadGalleryPhoto} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {galleryItems
+                    .filter((item) => {
+                      const matchQuery = !gallerySearchQuery ||
+                        (item.title || '').toLowerCase().includes(gallerySearchQuery.toLowerCase()) ||
+                        (item.category || '').toLowerCase().includes(gallerySearchQuery.toLowerCase());
+                      const matchCat = gallerySelectedCategory === 'Toutes' || item.category === gallerySelectedCategory;
+                      return matchQuery && matchCat;
+                    })
+                    .map((item, originalIndex) => {
+                      const isSignature = originalIndex === 0;
+                      const isLandingShowcase = originalIndex < 6;
+
+                      return (
+                        <div
+                          key={item.id || originalIndex}
+                          className={`rounded-3xl p-4 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3 group relative overflow-hidden ${
+                            isSignature ? 'ring-2 ring-amber-400/80 bg-amber-50/20' : ''
+                          }`}
+                          style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                        >
+                          {/* Image Frame */}
+                          <div className="relative aspect-[16/11] rounded-2xl overflow-hidden bg-stone-900 border border-stone-200/60 shadow-inner">
+                            <img
+                              src={item.image_url || item.imageUrl}
+                              alt={item.title || 'Réalisation'}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+
+                            {/* Position Badge */}
+                            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                              {isSignature ? (
+                                <span className="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold flex items-center gap-1 shadow-md">
+                                  <Sparkles className="w-3 h-3" />
+                                  <span>#1 Signature (Grand format)</span>
+                                </span>
+                              ) : isLandingShowcase ? (
+                                <span className="px-2.5 py-1 rounded-full bg-slate-900/85 backdrop-blur-md text-amber-300 text-[10px] font-bold border border-amber-400/40 shadow-md">
+                                  #{originalIndex + 1} Vitrine Landing Page
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full bg-stone-900/70 text-slate-300 text-[9px] font-medium backdrop-blur-xs">
+                                  #{originalIndex + 1} Galerie
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Quick Reorder Controls Overlay on Image */}
+                            <div className="absolute top-2.5 right-2.5 flex items-center gap-1 bg-black/60 backdrop-blur-xs p-1 rounded-xl">
+                              <button
+                                type="button"
+                                disabled={originalIndex === 0}
+                                onClick={() => handleMoveGalleryItem(originalIndex, 'up')}
+                                className="w-6 h-6 rounded-lg bg-white/20 hover:bg-white/40 text-white flex items-center justify-center disabled:opacity-20 transition-colors"
+                                title="Déplacer vers le haut / Mettre en avant sur la landing page"
+                              >
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={originalIndex === galleryItems.length - 1}
+                                onClick={() => handleMoveGalleryItem(originalIndex, 'down')}
+                                className="w-6 h-6 rounded-lg bg-white/20 hover:bg-white/40 text-white flex items-center justify-center disabled:opacity-20 transition-colors"
+                                title="Déplacer vers le bas"
+                              >
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+
+                            {/* Bottom Category Pill */}
+                            <div className="absolute bottom-2 left-2.5">
+                              <span
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-950/80 backdrop-blur-xs text-white"
+                                style={{ color: currentTheme.accent }}
+                              >
+                                {item.category || 'Réalisations'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Title */}
+                          <div className="space-y-0.5">
+                            <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors truncate">
+                              {item.title || 'Création Coiffure'}
+                            </h3>
+                            <span className="text-[11px] text-slate-400 block">
+                              Affichée en position #{originalIndex + 1} du catalogue
+                            </span>
+                          </div>
+
+                          {/* Footer: Reorder & Edit & Delete */}
+                          <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                              <button
+                                type="button"
+                                disabled={originalIndex === 0}
+                                onClick={() => handleMoveGalleryItem(originalIndex, 'up')}
+                                className="px-2 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 disabled:opacity-30 text-slate-700 text-[10px] font-bold"
+                              >
+                                ↑ Monter
+                              </button>
+                              <button
+                                type="button"
+                                disabled={originalIndex === galleryItems.length - 1}
+                                onClick={() => handleMoveGalleryItem(originalIndex, 'down')}
+                                className="px-2 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 disabled:opacity-30 text-slate-700 text-[10px] font-bold"
+                              >
+                                ↓ Descendre
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditGalleryItem(item, originalIndex)}
+                                className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-slate-800 font-bold text-xs flex items-center gap-1 transition-colors"
+                              >
+                                <Pencil className="w-3 h-3" style={{ color: currentTheme.accent }} />
+                                <span>Modifier</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGalleryItem(originalIndex)}
+                                className="p-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 transition-colors"
+                                title="Supprimer la photo"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ======================================================== */}
           {/* TAB 5: CENTRE D'AIDE & SUPPORT SALON                     */}
           {/* ======================================================== */}
           {activeNavSection === 'support' && (
@@ -3034,52 +3418,74 @@ export default function ClientDashboardPage() {
                 />
               </div>
 
-              {/* LOGO SALON : Bouton d'upload direct + frame avec stylo & corbeille (AUCUN LIEN BRUT) */}
+              {/* LOGO SALON : Upload direct PC, Choix depuis la Galerie ou Presets */}
               <div>
-                <label className="block text-xs text-slate-300 mb-1.5 font-medium">Logo officiel du salon</label>
-                {logoUrl ? (
-                  <div className="flex items-center gap-4 p-3 bg-[#0e1014] border border-white/15 rounded-2xl">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs text-slate-300 font-medium">Logo officiel du salon</label>
+                  {/* Selector tabs between PC upload, Gallery and Presets */}
+                  <div className="flex items-center gap-1 bg-[#0e1014] p-0.5 rounded-lg border border-white/10 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setLogoSourceTab('upload')}
+                      className={`px-2 py-0.5 rounded-md font-bold transition-all ${
+                        logoSourceTab === 'upload' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      💻 PC
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLogoSourceTab('gallery')}
+                      className={`px-2 py-0.5 rounded-md font-bold transition-all ${
+                        logoSourceTab === 'gallery' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      🖼️ Galerie ({galleryItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLogoSourceTab('presets')}
+                      className={`px-2 py-0.5 rounded-md font-bold transition-all ${
+                        logoSourceTab === 'presets' ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      ✨ Prédéfinis
+                    </button>
+                  </div>
+                </div>
+
+                {/* If logo is already defined: Preview Card */}
+                {logoUrl && (
+                  <div className="mb-3 flex items-center gap-3 p-3 bg-[#0e1014] border border-white/15 rounded-2xl">
                     <div
-                      className="w-16 h-16 rounded-xl overflow-hidden bg-black/50 border p-1 flex items-center justify-center shrink-0 shadow-inner"
+                      className="w-14 h-14 rounded-xl overflow-hidden bg-black/60 border p-1 flex items-center justify-center shrink-0 shadow-inner"
                       style={{ borderColor: currentTheme.accent }}
                     >
                       <img
                         src={logoUrl}
-                        alt="Logo salon"
+                        alt="Logo salon actif"
                         className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className="text-xs font-bold text-white block truncate">Logo actif du salon</span>
-                      <span className="text-[11px] text-slate-400 block truncate">Synchronisé sur la sidebar et l'en-tête</span>
+                      <span className="text-xs font-bold text-white block truncate">Logo actif sélectionné</span>
+                      <span className="text-[11px] text-slate-400 block truncate">Synchronisé sur la sidebar et l'en-tête du site</span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <label
-                        className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                        title="Changer le logo"
-                      >
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleLogoFileUpload}
-                          disabled={uploadingLogo}
-                          className="hidden"
-                        />
-                        <Pencil className="w-4 h-4" />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setLogoUrl('')}
-                        className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white transition-colors"
-                        title="Supprimer le logo"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLogoUrl('')}
+                      className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white transition-colors"
+                      title="Supprimer le logo"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                ) : (
+                )}
+
+                {/* Tab 1: Importer depuis mon PC */}
+                {logoSourceTab === 'upload' && (
                   <label
-                    className="border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors group"
+                    className="border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors group hover:border-amber-400/60"
                     style={{ borderColor: currentTheme.accentBorder }}
                   >
                     <input
@@ -3104,6 +3510,94 @@ export default function ClientDashboardPage() {
                     </span>
                     <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, SVG transparent conseillé</span>
                   </label>
+                )}
+
+                {/* Tab 2: Choisir depuis la Galerie */}
+                {logoSourceTab === 'gallery' && (
+                  <div className="p-3 bg-[#0e1014] border border-white/10 rounded-2xl space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-slate-300 font-medium">Sélectionnez une image de votre galerie :</span>
+                      <label className="text-[10px] font-bold text-amber-400 hover:underline cursor-pointer flex items-center gap-1">
+                        <Upload className="w-3 h-3" />
+                        <span>+ Nouveau média</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLogoFileUpload}
+                          disabled={uploadingLogo}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    {galleryItems.length === 0 ? (
+                      <div className="text-center py-5 space-y-2">
+                        <p className="text-xs text-slate-400">Aucune photo dans votre galerie pour le moment.</p>
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Importer une photo depuis votre PC</span>
+                          <input type="file" accept="image/*" onChange={handleLogoFileUpload} className="hidden" />
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-40 overflow-y-auto p-1">
+                        {galleryItems.map((gi: any, idx: number) => {
+                          const url = gi.image_url || gi.imageUrl;
+                          const isSelected = logoUrl === url;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                setLogoUrl(url);
+                                triggerToast('Logo sélectionné depuis la galerie !');
+                              }}
+                              className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all group ${
+                                isSelected ? 'border-amber-400 scale-95 shadow-md' : 'border-white/10 hover:border-white/30'
+                              }`}
+                            >
+                              <img src={url} alt={gi.title || 'Galerie'} className="w-full h-full object-cover" />
+                              {isSelected && (
+                                <div className="absolute inset-0 bg-amber-500/30 flex items-center justify-center">
+                                  <Check className="w-4 h-4 text-white drop-shadow" />
+                                </div>
+                              )}
+                              <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-white truncate px-1 py-0.5 text-center">
+                                {gi.title || 'Photo'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Tab 3: Logos prédéfinis */}
+                {logoSourceTab === 'presets' && (
+                  <div className="p-3 bg-[#0e1014] border border-white/10 rounded-2xl space-y-2">
+                    <span className="text-[11px] text-slate-300 font-medium block">Choisissez un style prédéfini :</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {PRESET_SALON_LOGOS.map((p, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setLogoUrl(p.url);
+                            triggerToast(`Logo ${p.label} sélectionné !`);
+                          }}
+                          className={`p-2 rounded-xl border flex flex-col items-center gap-1.5 transition-all text-center ${
+                            logoUrl === p.url ? 'border-amber-400 bg-amber-500/10' : 'border-white/10 bg-[#15181f] hover:border-white/30'
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-lg overflow-hidden bg-black/40 p-1 flex items-center justify-center">
+                            <img src={p.url} alt={p.label} className="w-full h-full object-contain" />
+                          </div>
+                          <span className="text-[10px] text-slate-300 font-medium leading-tight">{p.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -3535,6 +4029,114 @@ export default function ClientDashboardPage() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 13B. MODAL: MODIFIER UNE PHOTO DE LA GALERIE             */}
+      {/* ======================================================== */}
+      {showEditGalleryModal && editingGalleryItem && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Modifier la réalisation</h3>
+                  <p className="text-xs text-slate-400">Position #{editingGalleryItem.index + 1} dans l'ordre d'affichage</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEditGalleryModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedGalleryItem} className="space-y-4">
+              {/* Photo Preview & Replace from PC */}
+              <div>
+                <label className="block text-xs text-slate-300 mb-1.5 font-medium">Photo de la réalisation</label>
+                <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-black/50 border border-white/20 group">
+                  <img
+                    src={editingGalleryItem.image_url}
+                    alt={editingGalleryItem.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                    <label className="px-4 py-2 rounded-xl bg-white text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer shadow-lg hover:scale-105 transition-all">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingEditGalleryPhoto ? 'Chargement...' : 'Remplacer depuis mon PC'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleUploadEditGalleryPhoto}
+                        disabled={uploadingEditGalleryPhoto}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Titre */}
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">Titre de la réalisation</label>
+                <input
+                  type="text"
+                  required
+                  value={editingGalleryItem.title}
+                  onChange={(e) => setEditingGalleryItem(prev => prev ? { ...prev, title: e.target.value } : null)}
+                  placeholder="Ex: Balayage Lumineux & Wavy"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              {/* Catégorie */}
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">Catégorie</label>
+                <select
+                  value={editingGalleryItem.category}
+                  onChange={(e) => setEditingGalleryItem(prev => prev ? { ...prev, category: e.target.value } : null)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                >
+                  <option value="Coupe Femme">Coupe Femme</option>
+                  <option value="Coupe Homme">Coupe Homme</option>
+                  <option value="Coloration & Balayage">Coloration & Balayage</option>
+                  <option value="Chignon & Mariage">Chignon & Mariage</option>
+                  <option value="Soins & Barbe">Soins & Barbe</option>
+                  <option value="Réalisations">Réalisations</option>
+                </select>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setShowEditGalleryModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-opacity hover:opacity-90"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Enregistrer les modifications
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

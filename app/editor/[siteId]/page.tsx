@@ -1882,6 +1882,173 @@ function VisualEditorContent() {
                                   </div>
                                 )}
                               </div>
+                            ) : selectedSection.type === 'gallery' ? (
+                              <div className="space-y-4">
+                                {/* Section 1 : Titres de la section */}
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                  <div className="border-b border-stone-200 pb-2">
+                                    <span className="text-xs font-bold text-stone-900">En-tête de la galerie</span>
+                                  </div>
+
+                                  <div>
+                                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                      <span>Titre principal</span>
+                                      <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Notre galerie'}
+                                      onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                      placeholder="Ex: Notre galerie..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
+                                    />
+                                  </div>
+
+                                  <div>
+                                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 mb-1 group cursor-pointer">
+                                      <span>Sous-titre / Description</span>
+                                      <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.description !== undefined ? selectedSection.settings.description : 'Découvrez nos réalisations'}
+                                      onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                      placeholder="Ex: Découvrez nos réalisations..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Section 2 : Photos de la mosaïque (6 photos) */}
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs font-bold text-stone-900">Photos de la vitrine (6 réalisations)</span>
+                                    <span className="text-[10px] text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                                      Mosaïque Bento
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-stone-500 leading-tight">
+                                    La <strong>Photo #1</strong> s'affiche en grand format vedette. Personnalisez chaque photo, son titre et sa catégorie ci-dessous :
+                                  </p>
+
+                                  {(() => {
+                                    const defaultGalleryList = [
+                                      { title: 'Coupe Pixie Blonde', category: 'Coupe Femme', imageUrl: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80' },
+                                      { title: 'Portrait Wavy Brunette', category: 'Coiffage Stylé', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
+                                      { title: 'Chignon Mariée Bijou', category: 'Mariée Prestige', imageUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80' },
+                                      { title: 'Dégradé Ciseaux & Barbe', category: 'Coupe Homme', imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80' },
+                                      { title: 'Ondulations Châtain Caramel', category: 'Coloration', imageUrl: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80' },
+                                      { title: 'Carré Plongeant Texturé', category: 'Coupe Tendance', imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80' }
+                                    ];
+                                    const currentItems: any[] = (selectedSection.settings?.items && selectedSection.settings.items.length > 0)
+                                      ? selectedSection.settings.items
+                                      : ((site?.galleryItems && site.galleryItems.length > 0) ? site.galleryItems.slice(0, 6) : defaultGalleryList);
+
+                                    return currentItems.slice(0, 6).map((item: any, idx: number) => {
+                                      const isSignature = idx === 0;
+
+                                      const updateItem = (field: string, val: any) => {
+                                        const updated = [...currentItems];
+                                        updated[idx] = { ...updated[idx], [field]: val };
+                                        updateSelectedSetting('items', updated);
+                                      };
+
+                                      const moveItem = (dir: 'up' | 'down') => {
+                                        const target = dir === 'up' ? idx - 1 : idx + 1;
+                                        if (target < 0 || target >= currentItems.length) return;
+                                        const updated = [...currentItems];
+                                        const [moved] = updated.splice(idx, 1);
+                                        updated.splice(target, 0, moved);
+                                        updateSelectedSetting('items', updated);
+                                      };
+
+                                      return (
+                                        <div
+                                          key={idx}
+                                          className={`p-3 bg-stone-50 border rounded-2xl space-y-3 transition-colors ${
+                                            isSignature ? 'border-amber-400/80 bg-amber-50/20' : 'border-stone-200'
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between border-b border-stone-200/80 pb-2">
+                                            <div className="flex items-center gap-2">
+                                              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                                                isSignature ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white'
+                                              }`}>
+                                                {isSignature ? '🌟 Photo 1 (Grand format Signature)' : `Photo ${idx + 1}`}
+                                              </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-1">
+                                              <button
+                                                type="button"
+                                                disabled={idx === 0}
+                                                onClick={() => moveItem('up')}
+                                                className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 flex items-center justify-center text-[10px] disabled:opacity-30 hover:bg-stone-100"
+                                                title="Monter"
+                                              >
+                                                ↑
+                                              </button>
+                                              <button
+                                                type="button"
+                                                disabled={idx === currentItems.length - 1}
+                                                onClick={() => moveItem('down')}
+                                                className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 flex items-center justify-center text-[10px] disabled:opacity-30 hover:bg-stone-100"
+                                                title="Descendre"
+                                              >
+                                                ↓
+                                              </button>
+                                            </div>
+                                          </div>
+
+                                          {/* Image Frame Control */}
+                                          <ImageFrameControl
+                                            label={`Visuel Photo ${idx + 1}`}
+                                            value={item.image_url || item.imageUrl || ''}
+                                            onChange={(url) => {
+                                              const updated = [...currentItems];
+                                              updated[idx] = { ...updated[idx], image_url: url, imageUrl: url };
+                                              updateSelectedSetting('items', updated);
+                                            }}
+                                            aspectRatio={isSignature ? 'video' : 'square'}
+                                            placeholderText="URL de la réalisation (ou importer)..."
+                                            quickOptions={[
+                                              { label: 'Blonde Studio', url: '/images/slides/slide-1.png' },
+                                              { label: 'Brunette Studio', url: '/images/slides/slide-2.png' },
+                                              { label: 'Coupe Femme', url: '/images/services/coupe-femme.png' },
+                                              { label: 'Balayage Lumineux', url: '/images/services/balayage.png' },
+                                              { label: 'Coiffure Mariée', url: '/images/services/coiffure-de-mariee.png' },
+                                              { label: 'Coupe Homme', url: '/images/services/coupe-homme.png' }
+                                            ]}
+                                          />
+
+                                          <div className="grid grid-cols-2 gap-2">
+                                            <div>
+                                              <label className="block text-[10px] font-bold text-stone-600 mb-1">Titre</label>
+                                              <input
+                                                type="text"
+                                                value={item.title || ''}
+                                                onChange={(e) => updateItem('title', e.target.value)}
+                                                placeholder="Ex: Balayage Miel..."
+                                                className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
+                                              />
+                                            </div>
+                                            <div>
+                                              <label className="block text-[10px] font-bold text-stone-600 mb-1">Catégorie</label>
+                                              <input
+                                                type="text"
+                                                value={item.category || ''}
+                                                onChange={(e) => updateItem('category', e.target.value)}
+                                                placeholder="Ex: Coupe Femme..."
+                                                className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1 text-xs outline-none focus:border-amber-500 text-stone-700"
+                                              />
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    });
+                                  })()}
+                                </div>
+                              </div>
                             ) : (
                               <>
                                 {selectedSection.settings?.title !== undefined && (
