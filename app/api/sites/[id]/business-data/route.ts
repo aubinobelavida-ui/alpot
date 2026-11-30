@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
 
@@ -138,6 +139,18 @@ export async function PUT(
       }
 
       db.exec('COMMIT;');
+
+      try {
+        const site = db.prepare('SELECT subdomain_slug, custom_domain FROM site_instances WHERE id = ?').get(siteId) as any;
+        if (site) {
+          revalidatePath(`/sites/${site.subdomain_slug}`);
+          if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
+          revalidatePath(`/sites/${siteId}`);
+        }
+        revalidatePath(`/editor/${siteId}`);
+        revalidatePath(`/dashboard/sites/${siteId}`);
+      } catch {}
+
       return NextResponse.json({ success: true, message: 'Données métier enregistrées avec succès' });
     } catch (err: any) {
       db.exec('ROLLBACK;');

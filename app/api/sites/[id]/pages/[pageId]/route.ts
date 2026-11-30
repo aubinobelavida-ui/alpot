@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
 
@@ -103,6 +104,17 @@ export async function PUT(
       db.prepare('UPDATE site_instances SET updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
 
       db.exec('COMMIT;');
+
+      try {
+        const site = db.prepare('SELECT subdomain_slug, custom_domain FROM site_instances WHERE id = ?').get(id) as any;
+        if (site) {
+          revalidatePath(`/sites/${site.subdomain_slug}`);
+          if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
+          revalidatePath(`/sites/${id}`);
+        }
+        revalidatePath(`/editor/${id}`);
+      } catch {}
+
       return NextResponse.json({ success: true, count: sections.length });
     } catch (err) {
       db.exec('ROLLBACK;');

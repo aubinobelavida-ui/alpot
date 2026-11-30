@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
 
@@ -41,8 +42,19 @@ export async function POST(
       };
     });
 
-    const products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(id);
-    const services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(id);
+    let products: any[] = [];
+    let services: any[] = [];
+    let teamMembers: any[] = [];
+    let galleryItems: any[] = [];
+    let openingHours: any[] = [];
+    let reviews: any[] = [];
+
+    try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(id) as any[]; } catch {}
+    try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(id) as any[]; } catch {}
+    try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(id) as any[]; } catch {}
+    try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ?').all(id) as any[]; } catch {}
+    try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ?').all(id) as any[]; } catch {}
+    try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(id) as any[]; } catch {}
 
     const snapshot = {
       siteInfo: {
@@ -57,6 +69,10 @@ export async function POST(
       pages: pagesWithSections,
       products,
       services,
+      teamMembers,
+      galleryItems,
+      openingHours,
+      reviews,
       snapshotTimestamp: new Date().toISOString()
     };
 
@@ -79,6 +95,17 @@ export async function POST(
         updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(id);
+
+    // Invalidate Next.js cache for the public URLs
+    try {
+      revalidatePath(`/sites/${site.subdomain_slug}`);
+      if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
+      revalidatePath(`/sites/${id}`);
+      revalidatePath(`/editor/${id}`);
+      revalidatePath(`/dashboard/sites/${id}`);
+    } catch (e) {
+      console.warn('revalidatePath notice:', e);
+    }
 
     const publicUrl = `/sites/${site.subdomain_slug}`;
 

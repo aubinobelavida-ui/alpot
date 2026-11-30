@@ -466,7 +466,12 @@ function VisualEditorContent() {
   const handlePublish = async () => {
     setIsPublishing(true);
     try {
-      await savePageSections();
+      if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+      // Ensure all current changes (sections, colors/theme and salon business data) are persisted before snapshot
+      await Promise.all([
+        savePageSections(sections),
+        saveSiteData(site?.globalTheme, site?.companyInfo)
+      ]);
       const res = await fetch(`/api/sites/${siteId}/publish`, {
         method: 'POST'
       });
@@ -3042,7 +3047,7 @@ function VisualEditorContent() {
 
                   <div className="pt-2 flex flex-col sm:flex-row gap-2">
                     <a
-                      href={publishSuccessData.publicUrl}
+                      href={`${publishSuccessData.publicUrl}?t=${Date.now()}`}
                       target="_blank"
                       rel="noreferrer"
                       className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"

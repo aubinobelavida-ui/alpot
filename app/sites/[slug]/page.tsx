@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Sparkles, Globe, Phone, Mail, MapPin, AlertCircle, Home, LayoutDashboard } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
 
 function toPlain<T>(obj: T): T {
   if (!obj) return obj;
@@ -108,62 +110,9 @@ export default async function PublicPublishedSitePage({
     );
   }
 
-  // 2. Fetch pages for this site
-  let pages: any[] = [];
-  if (db && site?.id) {
-    try {
-      pages = db.prepare(`
-        SELECT * FROM site_pages
-        WHERE site_id = ? AND is_published = 1
-        ORDER BY sort_order ASC
-      `).all(site.id) as any[];
-
-      if (pages.length === 0) {
-        pages = db.prepare(`
-          SELECT * FROM site_pages
-          WHERE site_id = ?
-          ORDER BY sort_order ASC
-        `).all(site.id) as any[];
-      }
-    } catch (err) {
-      console.error('Error fetching site pages:', err);
-    }
-  }
-
-  if (pages.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 text-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Ce site n’a pas encore été configuré</h1>
-          <p className="text-slate-500 mt-2">Le propriétaire est actuellement en train de préparer ses pages.</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Determine active page
-  let activePage = pages[0];
-  if (pageSlug) {
-    const found = pages.find((p: any) => p.slug === pageSlug);
-    if (found) activePage = found;
-  }
-
-  // 3. Fetch sections for active page
-  let sections: any[] = [];
-  if (db && activePage?.id && site?.id) {
-    try {
-      sections = db.prepare(`
-        SELECT * FROM site_sections
-        WHERE page_id = ? AND site_id = ? AND is_hidden = 0
-        ORDER BY sort_order ASC
-      `).all(activePage.id, site.id) as any[];
-    } catch (err) {
-      console.error('Error fetching sections:', err);
-    }
-  }
-
-  const safeJsonParse = (str: string | null | undefined, fallback: any = {}) => {
+  const safeJsonParse = (str: any, fallback: any = {}) => {
     if (!str) return fallback;
+    if (typeof str === 'object') return str;
     try {
       return JSON.parse(str);
     } catch {
@@ -171,20 +120,130 @@ export default async function PublicPublishedSitePage({
     }
   };
 
-  let formattedSections = sections.map((s: any) => ({
-    ...s,
-    settings: safeJsonParse(s.settings_json),
-    styles: safeJsonParse(s.styles_json)
-  }));
+  // 2. Fetch published immutable release snapshot first (contains true published state)
+  let publishedSnapshot: any = null;
+  if (db && site?.id) {
+    try {
+      const rel = db.prepare(`
+        SELECT snapshot_json, version, published_at
+        FROM publication_releases
+        WHERE site_id = ?
+        ORDER BY version DESC, published_at DESC
+        LIMIT 1
+      `).get(site.id) as any;
+      if (rel?.snapshot_json) {
+        publishedSnapshot = safeJsonParse(rel.snapshot_json, null);
+      }
+    } catch (err) {
+      console.warn('Notice reading publication_releases:', err);
+    }
+  }
 
-  const globalTheme = safeJsonParse(site.global_theme_json);
-  const companyInfo = safeJsonParse(site.company_info_json);
+  // 3. Resolve pages, sections, theme, and business catalog
+  let pages: any[] = [];
+  let formattedSections: any[] = [];
+  let globalTheme = safeJsonParse(site.global_theme_json);
+  let companyInfo = safeJsonParse(site.company_info_json);
 
-  // If no sections were found in DB, generate resilient fallback sections from blueprint
+  let products: any[] = [];
+  let services: any[] = [];
+  let teamMembers: any[] = [];
+  let openingHours: any[] = [];
+  let galleryItems: any[] = [];
+  let reviews: any[] = [];
+
+  // Fetch live business elements from DB
+  if (db && site?.id) {
+    try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(site.id) as any[]; } catch { }
+    try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
+    try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
+    try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  }
+
+  // If a published release snapshot exists, use it as source of truth for the published site
+  if (publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
+    pages = publishedSnapshot.pages;
+
+    const activePage = pageSlug
+      ? pages.find((p: any) => p.slug === pageSlug) || pages[0]
+      : (pages.find((p: any) => p.is_home) || pages[0]);
+
+    if (activePage?.sections && Array.isArray(activePage.sections)) {
+      formattedSections = activePage.sections
+        .filter((s: any) => !s.is_hidden)
+        .map((s: any) => ({
+          ...s,
+          settings: safeJsonParse(s.settings_json || s.settings),
+          styles: safeJsonParse(s.styles_json || s.styles)
+        }));
+    }
+
+    if (publishedSnapshot.siteInfo?.globalTheme) {
+      globalTheme = { ...globalTheme, ...publishedSnapshot.siteInfo.globalTheme };
+    }
+    if (publishedSnapshot.siteInfo?.companyInfo) {
+      companyInfo = { ...companyInfo, ...publishedSnapshot.siteInfo.companyInfo };
+    }
+    if (Array.isArray(publishedSnapshot.products) && publishedSnapshot.products.length > 0) {
+      products = publishedSnapshot.products;
+    }
+    if (Array.isArray(publishedSnapshot.services) && publishedSnapshot.services.length > 0) {
+      services = publishedSnapshot.services;
+    }
+  } else {
+    // Fall back to live draft pages & sections
+    if (db && site?.id) {
+      try {
+        pages = db.prepare(`
+          SELECT * FROM site_pages
+          WHERE site_id = ? AND is_published = 1
+          ORDER BY sort_order ASC
+        `).all(site.id) as any[];
+
+        if (pages.length === 0) {
+          pages = db.prepare(`
+            SELECT * FROM site_pages
+            WHERE site_id = ?
+            ORDER BY sort_order ASC
+          `).all(site.id) as any[];
+        }
+      } catch (err) {
+        console.error('Error fetching site pages:', err);
+      }
+    }
+
+    if (pages.length > 0) {
+      const activePage = pageSlug
+        ? pages.find((p: any) => p.slug === pageSlug) || pages[0]
+        : (pages.find((p: any) => p.is_home) || pages[0]);
+
+      if (db && activePage?.id && site?.id) {
+        try {
+          const rawSections = db.prepare(`
+            SELECT * FROM site_sections
+            WHERE page_id = ? AND site_id = ? AND is_hidden = 0
+            ORDER BY sort_order ASC
+          `).all(activePage.id, site.id) as any[];
+
+          formattedSections = rawSections.map((s: any) => ({
+            ...s,
+            settings: safeJsonParse(s.settings_json),
+            styles: safeJsonParse(s.styles_json)
+          }));
+        } catch (err) {
+          console.error('Error fetching sections:', err);
+        }
+      }
+    }
+  }
+
+  // Resilient fallback if neither snapshot nor DB sections exist yet
   if (formattedSections.length === 0) {
     try {
       const blueprintPages = buildHairSalonPages({
-        templateId: 'tpl-luxe-barber',
+        templateId: site?.template_id || 'tpl-luxe-barber',
         brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'BENIE COIFFURE',
         primaryColor: globalTheme?.primaryColor || '#c5a880'
       });
@@ -202,21 +261,8 @@ export default async function PublicPublishedSitePage({
     }
   }
 
-  // Fetch business products, services, team, hours, gallery safely
-  let products: any[] = [];
-  let services: any[] = [];
-  let teamMembers: any[] = [];
-  let openingHours: any[] = [];
-  let galleryItems: any[] = [];
-  let reviews: any[] = [];
-
-  if (db && site?.id) {
-    try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(site.id) as any[]; } catch { }
-    try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(site.id) as any[]; } catch { }
-    try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(site.id) as any[]; } catch { }
-    try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
-    try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ? ORDER BY sort_order ASC').all(site.id) as any[]; } catch { }
-    try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
+  if (pages.length === 0) {
+    pages = [{ id: 'home', title: 'Accueil', slug: '', is_home: 1 }];
   }
 
   // Convert all objects to 100% plain objects (strips [Object: null prototype] from SQLite to ensure React 19 RSC compatibility)

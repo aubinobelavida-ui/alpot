@@ -973,8 +973,8 @@ export default function SectionRenderer({
               </p>
             </div>
 
-            {/* Grille Mosaïque de Luxe (Bento Grid) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {/* Grille Mosaïque de Luxe Resserrée (Bento Grid épuré sans espaces excessifs) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
               {galleryItems.slice(0, 6).map((item: any, idx: number) => {
                 // Item 0 est la carte Vedette (large format 2 cols x 2 rows)
                 const isFeatured = idx === 0;
@@ -983,46 +983,46 @@ export default function SectionRenderer({
                   <div
                     key={idx}
                     onClick={() => setPreviewGalleryItem(item)}
-                    className={`group relative overflow-hidden rounded-3xl border border-stone-200/80 bg-stone-900 shadow-xs hover:shadow-xl transition-all duration-500 cursor-pointer ${
+                    className={`group relative overflow-hidden rounded-xl sm:rounded-2xl border border-stone-200/90 bg-stone-900 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${
                       isFeatured
-                        ? 'sm:col-span-2 lg:col-span-2 row-span-2 h-[260px] sm:h-[300px] lg:h-[320px]'
-                        : 'col-span-1 row-span-1 h-[125px] sm:h-[142px] lg:h-[150px]'
+                        ? 'sm:col-span-2 lg:col-span-2 row-span-2 h-[280px] sm:h-[320px] lg:h-[360px]'
+                        : 'col-span-1 row-span-1 h-[135px] sm:h-[155px] lg:h-[175px]'
                     }`}
                   >
                     {/* Image HD avec zoom progressif */}
                     <img
                       src={item.image_url || item.imageUrl}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                       loading="lazy"
                     />
 
                     {/* Badge Vedette sur la photo principale */}
                     {isFeatured && (
-                      <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[11px] font-bold shadow-lg">
+                      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-950/80 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[10px] sm:text-[11px] font-bold shadow-md">
                         <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
                         <span>Création Signature</span>
                       </div>
                     )}
 
                     {/* Icône d'agrandissement au survol */}
-                    <div className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0 flex items-center justify-center shadow-lg backdrop-blur-xs">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <div className="absolute top-3 right-3 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 flex items-center justify-center shadow-md backdrop-blur-xs">
+                      <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-600" />
                     </div>
 
                     {/* Voile dégradé avec Titre et Catégorie */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-3.5 sm:p-4 transition-all duration-300">
+                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-2.5 sm:p-3.5 transition-all duration-300">
                       <div className="transform transition-transform duration-300 group-hover:-translate-y-0.5">
                         {item.category && (
                           <span
-                            className="text-[10px] uppercase tracking-wider font-bold block mb-0.5 drop-shadow-xs"
+                            className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold block mb-0.5 drop-shadow-xs"
                             style={{ color: primaryColor }}
                           >
                             {item.category}
                           </span>
                         )}
                         <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${
-                          isFeatured ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'
+                          isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-xs sm:text-[13px]'
                         }`}>
                           {item.title}
                         </h3>
