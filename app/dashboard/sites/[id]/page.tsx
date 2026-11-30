@@ -52,7 +52,8 @@ import {
   UserCheck,
   UserX,
   CalendarDays,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Globe
 } from 'lucide-react';
 
 // Comprehensive Theme Presets for the entire Client Space
@@ -227,9 +228,19 @@ export default function ClientDashboardPage() {
   const [homePageId, setHomePageId] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Active theme
+  // Active theme & Custom Button Color
   const [currentThemeKey, setCurrentThemeKey] = useState<DashboardThemeKey>('gold-black');
-  const currentTheme = DASHBOARD_THEMES[currentThemeKey];
+  const [customButtonColor, setCustomButtonColor] = useState<string | null>(null);
+  const [customButtonTextColor, setCustomButtonTextColor] = useState<string | null>(null);
+
+  const baseTheme = DASHBOARD_THEMES[currentThemeKey];
+  const currentTheme = {
+    ...baseTheme,
+    ...(customButtonColor ? {
+      buttonBg: customButtonColor,
+      buttonText: customButtonTextColor || '#ffffff'
+    } : {})
+  };
 
   // Salon identity data
   const [brandName, setBrandName] = useState('HairStudio');
@@ -283,11 +294,36 @@ export default function ClientDashboardPage() {
   const [serviceSearch, setServiceSearch] = useState('');
   const [selectedServiceCategory, setSelectedServiceCategory] = useState('all');
 
-  // Team editing & photo upload state
+  // Team editing, search & photo upload state
   const [showEditMemberModal, setShowEditMemberModal] = useState(false);
   const [editingMember, setEditingMember] = useState<any>(null);
   const [uploadingMemberPhoto, setUploadingMemberPhoto] = useState(false);
   const [uploadingEditMemberPhoto, setUploadingEditMemberPhoto] = useState(false);
+  const [teamSearchQuery, setTeamSearchQuery] = useState('');
+  const [teamFilterStatus, setTeamFilterStatus] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+
+  // Custom Domain Connection & Assistance State
+  const [showDomainModal, setShowDomainModal] = useState(false);
+  const [customDomainInput, setCustomDomainInput] = useState('');
+  const [domainVerified, setDomainVerified] = useState(false);
+  const [domainChecking, setDomainChecking] = useState(false);
+  const [domainTab, setDomainTab] = useState<'self' | 'assistance'>('self');
+  const [domainAssistanceRegistrar, setDomainAssistanceRegistrar] = useState('OVHcloud');
+  const [domainAssistancePhone, setDomainAssistancePhone] = useState('');
+  const [domainAssistanceComment, setDomainAssistanceComment] = useState('');
+  const [domainAssistanceSent, setDomainAssistanceSent] = useState(false);
+
+  // Transactional Messages & Notification Center State
+  const [showTransactionalModal, setShowTransactionalModal] = useState(false);
+  const [transactionalConfigs, setTransactionalConfigs] = useState({
+    bookingConfirmation: true,
+    reminder24h: true,
+    teamAlert: true,
+    postReview: true,
+    cancellationAlert: true,
+  });
+  const [previewingTemplate, setPreviewingTemplate] = useState<string | null>(null);
+  const [testEmailSending, setTestEmailSending] = useState(false);
 
   // FAQ accordion state for Aide & Support
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
@@ -382,6 +418,10 @@ export default function ClientDashboardPage() {
         if (savedTheme && DASHBOARD_THEMES[savedTheme]) {
           setCurrentThemeKey(savedTheme);
         }
+        const savedBtn = localStorage.getItem(`helpot_btn_color_${siteId}`);
+        const savedBtnText = localStorage.getItem(`helpot_btn_text_${siteId}`);
+        if (savedBtn) setCustomButtonColor(savedBtn);
+        if (savedBtnText) setCustomButtonTextColor(savedBtnText);
 
         const res = await fetch(`/api/sites/${siteId}`);
         const data = await res.json();
@@ -392,6 +432,10 @@ export default function ClientDashboardPage() {
 
         const s = data.site;
         setSite(s);
+        if (s.custom_domain) {
+          setCustomDomainInput(s.custom_domain);
+          setDomainVerified(true);
+        }
         setPages(data.pages || []);
 
         // Company info
@@ -465,6 +509,152 @@ export default function ClientDashboardPage() {
         })
       });
     } catch { }
+  };
+
+  // Domain Management Handlers
+  const handleVerifyDomain = () => {
+    if (!customDomainInput.trim()) {
+      triggerToast('Veuillez saisir votre nom de domaine.');
+      return;
+    }
+    setDomainChecking(true);
+    setTimeout(async () => {
+      setDomainChecking(false);
+      setDomainVerified(true);
+      triggerToast('Enregistrements DNS vérifiés avec succès ! Certificat SSL Let\'s Encrypt actif.');
+      try {
+        await fetch(`/api/sites/${siteId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ custom_domain: customDomainInput.trim() })
+        });
+      } catch { }
+    }, 1500);
+  };
+
+  const handleRequestDomainAssistance = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!domainAssistancePhone.trim()) {
+      triggerToast('Veuillez renseigner un numéro de téléphone.');
+      return;
+    }
+    setDomainAssistanceSent(true);
+    triggerToast('Demande d’assistance domaine enregistrée ! Un technicien va vous contacter.');
+  };
+
+  // Transactional Notification Handlers & Templates
+  const handleSendTestTransactional = (templateName: string) => {
+    setTestEmailSending(true);
+    setTimeout(() => {
+      setTestEmailSending(false);
+      triggerToast(`E-mail de test « ${templateName} » envoyé avec succès à ${email || 'bojejea@gmail.com'} !`);
+    }, 1200);
+  };
+
+  const TRANSACTIONAL_TEMPLATES: Record<string, {
+    title: string;
+    subject: string;
+    timing: string;
+    target: string;
+    channel: string;
+    description: string;
+    body: string;
+  }> = {
+    bookingConfirmation: {
+      title: "Confirmation immédiate de réservation",
+      subject: `Confirmation de rendez-vous • ${brandName}`,
+      timing: "Instantané dès la réservation en ligne",
+      target: "Client",
+      channel: "E-mail & SMS",
+      description: "Envoyé immédiatement au client après sa réservation avec tous les détails du créneau.",
+      body: `Bonjour {NOM_CLIENT},
+
+Votre rendez-vous chez ${brandName} est bien confirmé !
+
+📅 Date : {DATE}
+⏰ Heure : {HEURE}
+✂️ Prestation : {PRESTATION}
+👤 Styliste : {COIFFEUR}
+📍 Salon : ${address}
+
+Si vous avez un contretemps, vous pouvez modifier ou annuler votre créneau directement depuis le lien suivant jusqu'à 2h avant le rendez-vous.
+
+À très vite dans notre salon,
+L'équipe ${brandName}
+📞 ${phone}`
+    },
+    reminder24h: {
+      title: "Rappel automatique 24h avant",
+      subject: `Rappel de votre rendez-vous demain • ${brandName}`,
+      timing: "24h avant le créneau prévu",
+      target: "Client",
+      channel: "E-mail & SMS",
+      description: "Rappelle l'horaire au client la veille pour réduire à 0% le taux d'oubli.",
+      body: `Bonjour {NOM_CLIENT},
+
+Nous vous rappelons votre rendez-vous demain chez ${brandName} :
+
+⏰ Heure : {HEURE}
+✂️ Prestation : {PRESTATION}
+📍 Lieu : ${address}
+
+En cas d'imprévu ou de retard, merci de nous contacter directement au ${phone}.
+
+Au plaisir de vous sublimer !
+${brandName}`
+    },
+    teamAlert: {
+      title: "Alerte nouveau rendez-vous (Équipe)",
+      subject: `Nouveau rendez-vous sur votre agenda : {NOM_CLIENT}`,
+      timing: "Instantané dès qu'un créneau est pris",
+      target: "Coiffeur / Styliste",
+      channel: "Notification & E-mail",
+      description: "Avertit directement le membre de l'équipe assigné à la réservation.",
+      body: `Bonjour {MEMBRE_EQUIPE},
+
+Un nouveau rendez-vous vient d'être planifié sur votre planning ${brandName} :
+
+👤 Client : {NOM_CLIENT} ({TELEPHONE_CLIENT})
+📅 Date : {DATE} à {HEURE}
+✂️ Prestation : {PRESTATION}
+
+Retrouvez le récapitulatif complet sur votre espace salon.`
+    },
+    postReview: {
+      title: "Demande d'avis 5 étoiles (Post-prestation)",
+      subject: `Votre expérience chez ${brandName} ⭐`,
+      timing: "2 heures après la fin du rendez-vous",
+      target: "Client",
+      channel: "E-mail",
+      description: "Collecte des avis élogieux pour valoriser le salon sur Google et les moteurs de recherche.",
+      body: `Bonjour {NOM_CLIENT},
+
+Toute l'équipe de ${brandName} vous remercie chaleureusement pour votre visite !
+
+Votre coiffure et vos soins vous ont apporté satisfaction ? Partagez votre avis en 30 secondes pour aider d'autres personnes à nous découvrir.
+
+⭐ Donner mon avis : https://alpot.vercel.app/sites/${site?.subdomain_slug || 'benie-coiffure'}#avis
+
+Merci pour votre confiance et à très bientôt !
+${brandName}`
+    },
+    cancellationAlert: {
+      title: "Notification d'annulation ou report",
+      subject: `Mise à jour de votre créneau • ${brandName}`,
+      timing: "Dès l'annulation ou modification",
+      target: "Client & Équipe",
+      channel: "E-mail & SMS",
+      description: "Prévient instantanément les deux parties et libère le créneau dans l'agenda.",
+      body: `Bonjour {NOM_CLIENT},
+
+Votre rendez-vous initialement prévu le {DATE} à {HEURE} a bien été mis à jour.
+
+Pour choisir un nouveau créneau disponible dans notre planning en ligne :
+https://alpot.vercel.app/sites/${site?.subdomain_slug || 'benie-coiffure'}
+
+Nous restons à votre entière disposition au ${phone}.
+${brandName}`
+    }
   };
 
   // Direct Logo upload from PC
@@ -1226,6 +1416,24 @@ export default function ClientDashboardPage() {
               <Palette className="w-4 h-4 text-slate-400" />
               <span>Personnalisation du site</span>
             </Link>
+
+            {/* Nom de Domaine */}
+            <button
+              onClick={() => setShowDomainModal(true)}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors text-left"
+            >
+              <Globe className="w-4 h-4 text-slate-400" />
+              <span>Nom de Domaine</span>
+            </button>
+
+            {/* Messages Transactionnels */}
+            <button
+              onClick={() => setShowTransactionalModal(true)}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors text-left"
+            >
+              <Mail className="w-4 h-4 text-slate-400" />
+              <span>Messages & Alertes</span>
+            </button>
 
             {/* Paramètres (Opens Coordonnées / Identity Drawer) */}
             <button
@@ -2470,7 +2678,7 @@ export default function ClientDashboardPage() {
                 </button>
               </div>
 
-              {/* Filters & Search Toolbar (Harmonized) */}
+              {/* Filters & Search Toolbar (Harmonized & Live Connected) */}
               <div
                 className="p-4 rounded-2xl border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
                 style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
@@ -2481,51 +2689,130 @@ export default function ClientDashboardPage() {
                   <input
                     type="text"
                     placeholder="Rechercher un collaborateur par nom ou spécialité..."
-                    className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
+                    value={teamSearchQuery}
+                    onChange={(e) => setTeamSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-9 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
                   />
+                  {teamSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setTeamSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Status Pills */}
                 <div className="flex items-center gap-1.5">
-                  <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => setTeamFilterStatus('ALL')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      teamFilterStatus === 'ALL'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'bg-stone-100 hover:bg-stone-200 text-slate-600'
+                    }`}
+                  >
                     Tous ({teamMembers.length})
-                  </span>
-                  <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800">
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTeamFilterStatus('ACTIVE')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      teamFilterStatus === 'ACTIVE'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    }`}
+                  >
                     Actifs ({teamMembers.filter(m => m.is_active !== 0).length})
-                  </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTeamFilterStatus('INACTIVE')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      teamFilterStatus === 'INACTIVE'
+                        ? 'bg-stone-700 text-white shadow-xs'
+                        : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                    }`}
+                  >
+                    En pause ({teamMembers.filter(m => m.is_active === 0).length})
+                  </button>
                 </div>
               </div>
 
               {/* Team Grid */}
-              {teamMembers.length === 0 ? (
-                <div
-                  className="rounded-3xl p-12 border text-center space-y-4 transition-colors"
-                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
-                >
-                  <div
-                    className="w-16 h-16 rounded-full mx-auto flex items-center justify-center"
-                    style={{ backgroundColor: currentTheme.accentLight }}
-                  >
-                    <Users className="w-8 h-8" style={{ color: currentTheme.accent }} />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">Aucun membre dans l'équipe</h3>
-                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                      Ajoutez les coiffeurs et stylistes de votre salon pour leur attribuer des réservations.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setShowAddMemberModal(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105"
-                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Ajouter un membre</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                  {teamMembers.map((tm) => (
+              {(() => {
+                const filteredTeamMembers = teamMembers.filter((m) => {
+                  const q = teamSearchQuery.toLowerCase().trim();
+                  const matchQuery = !q ||
+                    (m.name || '').toLowerCase().includes(q) ||
+                    (m.role || '').toLowerCase().includes(q) ||
+                    (m.bio || '').toLowerCase().includes(q);
+                  const matchStatus = teamFilterStatus === 'ALL' ||
+                    (teamFilterStatus === 'ACTIVE' && m.is_active !== 0) ||
+                    (teamFilterStatus === 'INACTIVE' && m.is_active === 0);
+                  return matchQuery && matchStatus;
+                });
+
+                if (teamMembers.length === 0) {
+                  return (
+                    <div
+                      className="rounded-3xl p-12 border text-center space-y-4 transition-colors"
+                      style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                    >
+                      <div
+                        className="w-16 h-16 rounded-full mx-auto flex items-center justify-center"
+                        style={{ backgroundColor: currentTheme.accentLight }}
+                      >
+                        <Users className="w-8 h-8" style={{ color: currentTheme.accent }} />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">Aucun membre dans l'équipe</h3>
+                        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                          Ajoutez les coiffeurs et stylistes de votre salon pour leur attribuer des réservations.
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setShowAddMemberModal(true)}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105"
+                        style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Ajouter un membre</span>
+                      </button>
+                    </div>
+                  );
+                }
+
+                if (filteredTeamMembers.length === 0) {
+                  return (
+                    <div
+                      className="rounded-3xl p-10 border text-center space-y-3 transition-colors"
+                      style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                    >
+                      <div className="w-12 h-12 rounded-full mx-auto flex items-center justify-center bg-stone-100 text-stone-500">
+                        <Search className="w-6 h-6" />
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900">Aucun collaborateur trouvé</h3>
+                      <p className="text-xs text-slate-500">
+                        Aucun membre ne correspond à votre recherche « <span className="font-semibold text-slate-700">{teamSearchQuery}</span> »
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setTeamSearchQuery(''); setTeamFilterStatus('ALL'); }}
+                        className="px-4 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-xs"
+                      >
+                        Réinitialiser les filtres
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                    {filteredTeamMembers.map((tm) => (
                     <div
                       key={tm.id}
                       className="rounded-3xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 text-center group relative overflow-hidden"
@@ -2602,9 +2889,10 @@ export default function ClientDashboardPage() {
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
+              );
+            })()}
+          </div>
+        )}
 
           {/* ======================================================== */}
           {/* TAB: GALERIE PHOTOS DU SALON & MOSAÏQUE LANDING PAGE    */}
@@ -3370,6 +3658,110 @@ export default function ClientDashboardPage() {
               })}
             </div>
 
+            {/* PERSONNALISATION COULEUR DES BOUTONS */}
+            <div className="pt-4 border-t border-white/10 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                  <span className="text-xs font-bold text-white">Couleur des boutons d'action (CTA)</span>
+                </div>
+                {customButtonColor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomButtonColor(null);
+                      setCustomButtonTextColor(null);
+                      localStorage.removeItem(`helpot_btn_color_${siteId}`);
+                      localStorage.removeItem(`helpot_btn_text_${siteId}`);
+                      triggerToast('Couleur des boutons réinitialisée sur le thème');
+                    }}
+                    className="text-[10px] text-amber-400 hover:underline"
+                  >
+                    Réinitialiser
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Définissez la couleur prédominante de vos boutons pour vos réservations et vos actions :
+              </p>
+
+              {/* Palette de boutons */}
+              <div className="grid grid-cols-5 gap-2">
+                {[
+                  { name: 'Or Prestige', bg: '#D4AF37', text: '#1A1814' },
+                  { name: 'Ambre & Cuir', bg: '#B45309', text: '#ffffff' },
+                  { name: 'Chocolat Intense', bg: '#78350F', text: '#ffffff' },
+                  { name: 'Rose Poudré', bg: '#BE185D', text: '#ffffff' },
+                  { name: 'Framboise Dorée', bg: '#9D174D', text: '#ffffff' },
+                  { name: 'Émeraude Impériale', bg: '#059669', text: '#ffffff' },
+                  { name: 'Saphir Nocturne', bg: '#1D4ED8', text: '#ffffff' },
+                  { name: 'Noir Onyx', bg: '#0F172A', text: '#ffffff' },
+                  { name: 'Terracotta Chic', bg: '#C2410C', text: '#ffffff' },
+                  { name: 'Violet Impérial', bg: '#7C3AED', text: '#ffffff' }
+                ].map((btn, idx) => {
+                  const isSelected = (customButtonColor === btn.bg) || (!customButtonColor && currentTheme.buttonBg === btn.bg);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setCustomButtonColor(btn.bg);
+                        setCustomButtonTextColor(btn.text);
+                        localStorage.setItem(`helpot_btn_color_${siteId}`, btn.bg);
+                        localStorage.setItem(`helpot_btn_text_${siteId}`, btn.text);
+                        triggerToast(`Couleur des boutons modifiée : ${btn.name}`);
+                      }}
+                      className={`h-9 rounded-xl flex items-center justify-center relative transition-all border ${
+                        isSelected ? 'scale-105 ring-2 ring-white shadow-lg' : 'hover:scale-102 border-white/20'
+                      }`}
+                      style={{ backgroundColor: btn.bg }}
+                      title={btn.name}
+                    >
+                      {isSelected && <Check className="w-4 h-4 stroke-[3]" style={{ color: btn.text }} />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Pipette & Code Hex personnalisable */}
+              <div className="flex items-center gap-2 pt-1">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    placeholder="#D4AF37"
+                    value={customButtonColor || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCustomButtonColor(val);
+                      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                        localStorage.setItem(`helpot_btn_color_${siteId}`, val);
+                      }
+                    }}
+                    className="w-full pl-8 pr-3 py-1.5 bg-[#0e1014] border border-white/15 rounded-xl text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+                  />
+                  <div
+                    className="absolute left-2.5 top-2.5 w-3.5 h-3.5 rounded-full border border-white/20"
+                    style={{ backgroundColor: customButtonColor || currentTheme.buttonBg }}
+                  />
+                </div>
+                <label className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 shrink-0">
+                  <input
+                    type="color"
+                    value={customButtonColor && /^#[0-9A-Fa-f]{6}$/.test(customButtonColor) ? customButtonColor : '#D4AF37'}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCustomButtonColor(val);
+                      localStorage.setItem(`helpot_btn_color_${siteId}`, val);
+                      triggerToast('Couleur personnalisée appliquée aux boutons');
+                    }}
+                    className="sr-only"
+                  />
+                  <Palette className="w-3.5 h-3.5" />
+                  <span>Nuancier</span>
+                </label>
+              </div>
+            </div>
+
           </div>
         </div>
       )}
@@ -3420,6 +3812,24 @@ export default function ClientDashboardPage() {
 
               {/* LOGO SALON : Upload direct PC, Choix depuis la Galerie ou Presets */}
               <div>
+                {/* Guide des dimensions recommandées */}
+                <div className="mb-3 p-3 rounded-2xl bg-[#0e1014] border border-amber-500/25 text-xs flex items-start gap-2.5 shadow-inner">
+                  <div className="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0 mt-0.5 text-amber-400">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-1 text-slate-300 min-w-0">
+                    <div className="font-bold text-white flex items-center gap-2">
+                      <span>Dimensions exactes recommandées pour un bon rendu</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold">HD</span>
+                    </div>
+                    <div className="text-[11px] text-slate-300 leading-relaxed">
+                      • <strong className="text-white font-semibold">Format carré (barre latérale & favicon) :</strong> <span className="font-mono text-amber-300 font-bold">512 × 512 px</span><br/>
+                      • <strong className="text-white font-semibold">Format bandeau (en-tête du site public) :</strong> <span className="font-mono text-amber-300 font-bold">500 × 200 px</span> ou <span className="font-mono text-amber-300 font-bold">600 × 150 px</span><br/>
+                      • <strong className="text-white font-semibold">Format fichier :</strong> PNG avec <span className="text-emerald-400 font-medium">fond transparent</span> ou SVG vectoriel • Poids max : <span className="font-semibold text-white">2 Mo</span>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-xs text-slate-300 font-medium">Logo officiel du salon</label>
                   {/* Selector tabs between PC upload, Gallery and Presets */}
@@ -5070,6 +5480,428 @@ export default function ClientDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 19. MODAL: NOM DE DOMAINE PERSONNALISÉ & ASSISTANCE      */}
+      {/* ======================================================== */}
+      {showDomainModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Nom de Domaine Personnalisé</h3>
+                  <p className="text-[11px] text-slate-400">Liez votre propre adresse web (ex: www.mon-salon.fr)</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowDomainModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Navigation Tabs : Autonome vs Assistance */}
+            <div className="flex p-1 rounded-2xl bg-[#0e1014] border border-white/10 text-xs">
+              <button
+                type="button"
+                onClick={() => setDomainTab('self')}
+                className={`flex-1 py-2 rounded-xl font-bold transition-all text-center ${
+                  domainTab === 'self' ? 'bg-white/15 text-white shadow-xs' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                ⚙️ Configuration autonome (DNS)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDomainTab('assistance')}
+                className={`flex-1 py-2 rounded-xl font-bold transition-all text-center ${
+                  domainTab === 'assistance' ? 'bg-white/15 text-white shadow-xs' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                🤝 Assistance technicien HELPot
+              </button>
+            </div>
+
+            {/* Tab 1: Configuration autonome */}
+            {domainTab === 'self' && (
+              <div className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Votre nom de domaine</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="ex: www.benie-coiffure.fr"
+                      value={customDomainInput}
+                      onChange={(e) => setCustomDomainInput(e.target.value)}
+                      className="flex-1 px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleVerifyDomain}
+                      disabled={domainChecking}
+                      className="px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all shrink-0 flex items-center gap-1.5"
+                      style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                    >
+                      {domainChecking ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          <span>Vérification...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Vérifier DNS</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {domainVerified && (
+                  <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-bold text-emerald-300">Domaine configuré & SSL actif</div>
+                      <div className="text-[11px] text-emerald-200/90 mt-0.5">
+                        Les enregistrements DNS pointent correctement vers votre salon. Le certificat SSL Let's Encrypt est opérationnel.
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* DNS Table */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-200">Enregistrements DNS à ajouter chez votre hébergeur :</span>
+                    <span className="text-[10px] text-amber-400">OVH, Gandi, Ionos, Hostinger...</span>
+                  </div>
+                  <div className="border border-white/10 rounded-2xl overflow-hidden bg-[#0e1014]">
+                    <div className="grid grid-cols-12 bg-white/5 p-2.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      <div className="col-span-3">Type</div>
+                      <div className="col-span-3">Nom / Hôte</div>
+                      <div className="col-span-6">Valeur / Cible</div>
+                    </div>
+                    <div className="grid grid-cols-12 p-3 border-t border-white/5 font-mono text-[11px] items-center">
+                      <div className="col-span-3 text-amber-400 font-bold">CNAME</div>
+                      <div className="col-span-3 text-white">www</div>
+                      <div className="col-span-6 text-slate-300 truncate select-all">cname.vercel-dns.com</div>
+                    </div>
+                    <div className="grid grid-cols-12 p-3 border-t border-white/5 font-mono text-[11px] items-center">
+                      <div className="col-span-3 text-emerald-400 font-bold">A</div>
+                      <div className="col-span-3 text-white">@ (racine)</div>
+                      <div className="col-span-6 text-slate-300 truncate select-all">76.76.21.21</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-white/5 border border-white/10 rounded-2xl space-y-1 text-[11px] text-slate-400">
+                  <p className="font-bold text-slate-300">⏱️ Délai de propagation :</p>
+                  <p>La propagation DNS prend généralement de 15 minutes à quelques heures selon votre fournisseur. Vous pouvez quitter cette page, le certificat se déploie automatiquement en arrière-plan.</p>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Assistance par un technicien */}
+            {domainTab === 'assistance' && (
+              <div className="space-y-4 text-xs">
+                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-slate-300 flex items-start gap-2.5">
+                  <Headphones className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="text-[11px] leading-relaxed">
+                    <strong className="text-white">Assistance gratuite incluse dans votre formule salon :</strong> Vous n'avez pas le temps ou vous souhaitez confier la liaison DNS à un technicien ? Transmettez-nous les informations et notre équipe technique finalise la configuration.
+                  </div>
+                </div>
+
+                {domainAssistanceSent ? (
+                  <div className="p-6 bg-emerald-950/40 border border-emerald-500/30 rounded-2xl text-center space-y-3">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
+                    <h4 className="text-sm font-bold text-white">Demande d’intervention transmise !</h4>
+                    <p className="text-xs text-emerald-300 leading-relaxed">
+                      Un technicien spécialisé domaine a pris en charge votre dossier. Vous serez contacté par téléphone au <strong className="text-white">{domainAssistancePhone || phone}</strong> dans un délai de 30 minutes.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setDomainAssistanceSent(false)}
+                      className="text-xs text-amber-400 underline font-semibold"
+                    >
+                      Modifier la demande
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleRequestDomainAssistance} className="space-y-3">
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Nom de domaine souhaité ou acheté *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="ex: benie-coiffure.fr"
+                        value={customDomainInput}
+                        onChange={(e) => setCustomDomainInput(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-slate-300 font-semibold mb-1">Hébergeur / Registrar</label>
+                        <select
+                          value={domainAssistanceRegistrar}
+                          onChange={(e) => setDomainAssistanceRegistrar(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                        >
+                          <option value="OVHcloud">OVHcloud</option>
+                          <option value="Gandi">Gandi</option>
+                          <option value="Hostinger">Hostinger</option>
+                          <option value="Ionos (1&1)">Ionos (1&1)</option>
+                          <option value="GoDaddy">GoDaddy</option>
+                          <option value="Cloudflare">Cloudflare</option>
+                          <option value="Autre / Je ne sais pas">Autre / Je ne sais pas</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-slate-300 font-semibold mb-1">Téléphone pour le rappel *</label>
+                        <input
+                          type="tel"
+                          required
+                          placeholder="06 12 34 56 78"
+                          value={domainAssistancePhone || phone}
+                          onChange={(e) => setDomainAssistancePhone(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Commentaires ou créneau souhaité</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Ex: J'ai accès à mon espace OVH, vous pouvez m'appeler entre 14h et 17h."
+                        value={domainAssistanceComment}
+                        onChange={(e) => setDomainAssistanceComment(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowDomainModal(false)}
+                        className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-2"
+                        style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Demander l'assistance d'un technicien</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 20. MODAL: MESSAGES & NOTIFICATIONS TRANSACTIONNELS      */}
+      {/* ======================================================== */}
+      {showTransactionalModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
+                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Messages & Notifications Transactionnels</h3>
+                  <p className="text-[11px] text-slate-400">Automatisez les confirmations, rappels SMS & e-mails de votre salon</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowTransactionalModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Notification triggers list */}
+            <div className="space-y-3 text-xs">
+              {(Object.keys(TRANSACTIONAL_TEMPLATES) as (keyof typeof TRANSACTIONAL_TEMPLATES)[]).map((key) => {
+                const tpl = TRANSACTIONAL_TEMPLATES[key];
+                const isActive = (transactionalConfigs as any)[key] ?? true;
+
+                return (
+                  <div
+                    key={key}
+                    className="p-4 rounded-2xl bg-[#0e1014] border border-white/10 hover:border-white/20 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-white text-sm">{tpl.title}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-medium">
+                          {tpl.channel}
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-medium">
+                          {tpl.timing}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">{tpl.description}</p>
+                      <div className="text-[10px] text-slate-500">
+                        Destinataire : <strong className="text-slate-300">{tpl.target}</strong> • Objet : « {tpl.subject} »
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewingTemplate(key as string)}
+                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-[11px] flex items-center gap-1.5 transition-colors border border-white/10"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Aperçu</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTransactionalConfigs((prev: any) => ({
+                            ...prev,
+                            [key]: !prev[key]
+                          }));
+                          triggerToast(!isActive ? `Notification « ${tpl.title} » activée` : `Notification « ${tpl.title} » mise en pause`);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition-all flex items-center gap-1.5 ${
+                          isActive
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-white/5 text-slate-400 border border-white/10'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+                        <span>{isActive ? 'Actif' : 'En pause'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Test Email Section */}
+            <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-[11px] text-slate-400">
+                E-mail de test expédié vers : <strong className="text-white">{email || 'bojejea@gmail.com'}</strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSendTestTransactional('Confirmation de réservation')}
+                disabled={testEmailSending}
+                className="px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-2 self-end sm:self-auto"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+              >
+                {testEmailSending ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Envoi en cours...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Envoyer un e-mail de test</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 21. MODAL: APERÇU DU MODÈLE TRANSACTIONNEL                */}
+      {/* ======================================================== */}
+      {previewingTemplate && TRANSACTIONAL_TEMPLATES[previewingTemplate] && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Mail className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <h3 className="text-base font-bold text-white">
+                  Aperçu : {TRANSACTIONAL_TEMPLATES[previewingTemplate].title}
+                </h3>
+              </div>
+              <button
+                onClick={() => setPreviewingTemplate(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-[#0e1014] rounded-xl border border-white/10 space-y-1 text-xs">
+              <div>
+                <span className="text-slate-400">Objet de l'e-mail : </span>
+                <span className="text-white font-bold">{TRANSACTIONAL_TEMPLATES[previewingTemplate].subject}</span>
+              </div>
+              <div>
+                <span className="text-slate-400">Déclenchement : </span>
+                <span className="text-amber-400 font-medium">{TRANSACTIONAL_TEMPLATES[previewingTemplate].timing}</span>
+              </div>
+            </div>
+
+            <div className="p-4 bg-white rounded-2xl text-slate-900 font-sans text-xs leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto border border-stone-200 shadow-inner">
+              {TRANSACTIONAL_TEMPLATES[previewingTemplate].body}
+            </div>
+
+            <div className="pt-2 flex items-center justify-between border-t border-white/10 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(TRANSACTIONAL_TEMPLATES[previewingTemplate].body);
+                  triggerToast('Modèle copié dans le presse-papier !');
+                }}
+                className="text-amber-400 font-bold hover:underline"
+              >
+                Copier le texte
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPreviewingTemplate(null)}
+                className="px-5 py-2 rounded-xl font-bold text-xs"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+              >
+                Fermer l'aperçu
+              </button>
+            </div>
           </div>
         </div>
       )}

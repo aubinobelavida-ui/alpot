@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { RefreshCw, Home, LayoutDashboard, Globe } from 'lucide-react';
+import { RefreshCw, LayoutDashboard, Globe, AlertTriangle } from 'lucide-react';
 
 export default function PublicSiteErrorBoundary({
   error,
@@ -11,6 +11,8 @@ export default function PublicSiteErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [showDetails, setShowDetails] = useState(false);
+
   return (
     <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6 font-sans">
       <div className="max-w-md w-full text-center space-y-6">
@@ -23,6 +25,25 @@ export default function PublicSiteErrorBoundary({
             Le site est en cours d'actualisation. Veuillez rafraîchir la page pour accéder aux prestations et réservations.
           </p>
         </div>
+
+        {error?.message && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowDetails(!showDetails)}
+              className="text-[11px] text-slate-500 hover:text-slate-300 underline"
+            >
+              {showDetails ? 'Masquer les détails' : 'Détails techniques'}
+            </button>
+            {showDetails && (
+              <div className="mt-2 text-[10px] font-mono text-left bg-black/60 border border-white/10 rounded-xl p-3 text-amber-400 max-h-32 overflow-y-auto">
+                <p className="font-bold">{error.message}</p>
+                {error.digest && <p className="text-slate-400 mt-1">Digest: {error.digest}</p>}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={() => reset()}

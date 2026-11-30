@@ -1,10 +1,19 @@
 import React from 'react';
-import { getDb, syncBojejeaSalonSite } from '@/lib/db';
+import { getDb, syncBojejeaSalonSite, buildHairSalonPages } from '@/lib/db';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import Link from 'next/link';
 import { Sparkles, Globe, Phone, Mail, MapPin, AlertCircle, Home, LayoutDashboard } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
+
+function toPlain<T>(obj: T): T {
+  if (!obj) return obj;
+  try {
+    return JSON.parse(JSON.stringify(obj));
+  } catch {
+    return obj;
+  }
+}
 
 export default async function PublicPublishedSitePage({
   params,
@@ -162,11 +171,36 @@ export default async function PublicPublishedSitePage({
     }
   };
 
-  const formattedSections = sections.map((s: any) => ({
+  let formattedSections = sections.map((s: any) => ({
     ...s,
     settings: safeJsonParse(s.settings_json),
     styles: safeJsonParse(s.styles_json)
   }));
+
+  const globalTheme = safeJsonParse(site.global_theme_json);
+  const companyInfo = safeJsonParse(site.company_info_json);
+
+  // If no sections were found in DB, generate resilient fallback sections from blueprint
+  if (formattedSections.length === 0) {
+    try {
+      const blueprintPages = buildHairSalonPages({
+        templateId: 'tpl-luxe-barber',
+        brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'BENIE COIFFURE',
+        primaryColor: globalTheme?.primaryColor || '#c5a880'
+      });
+      if (blueprintPages.length > 0 && blueprintPages[0].sections) {
+        formattedSections = blueprintPages[0].sections.map((s: any, idx: number) => ({
+          id: `fb-sec-${idx}`,
+          type: s.type,
+          name: s.name,
+          settings: s.settings || {},
+          styles: s.styles || {}
+        }));
+      }
+    } catch (e) {
+      console.warn('Fallback blueprint generation notice:', e);
+    }
+  }
 
   // Fetch business products, services, team, hours, gallery safely
   let products: any[] = [];
@@ -185,8 +219,17 @@ export default async function PublicPublishedSitePage({
     try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(site.id) as any[]; } catch { }
   }
 
-  const globalTheme = safeJsonParse(site.global_theme_json);
-  const companyInfo = safeJsonParse(site.company_info_json);
+  // Convert all objects to 100% plain objects (strips [Object: null prototype] from SQLite to ensure React 19 RSC compatibility)
+  const plainSections = toPlain(formattedSections);
+  const plainTheme = toPlain(globalTheme);
+  const plainSiteData = toPlain({
+    products,
+    services,
+    teamMembers,
+    openingHours,
+    galleryItems,
+    reviews
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -204,12 +247,12 @@ export default async function PublicPublishedSitePage({
 
       {/* Published Site Content */}
       <main className="flex-1">
-        {formattedSections.map((section: any) => (
+        {plainSections.map((section: any) => (
           <SectionRenderer
             key={section.id}
             section={section}
-            siteTheme={globalTheme}
-            siteData={{ products, services, teamMembers, openingHours, galleryItems, reviews }}
+            siteTheme={plainTheme}
+            siteData={plainSiteData}
             isEditor={false}
           />
         ))}

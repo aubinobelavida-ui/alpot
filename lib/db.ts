@@ -1422,7 +1422,7 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
 }
 
 // Helper builder to generate complete Hair Salon pages (9 distinct modular blocks + booking engine)
-function buildHairSalonPages(cfg: any) {
+export function buildHairSalonPages(cfg: any) {
   const brandName = cfg.brandName || 'HairStudio';
   const primaryColor = cfg.primaryColor || '#c5a880';
 
