@@ -44,7 +44,14 @@ import {
   Pencil,
   MessageSquare,
   Send,
-  MessageCircle
+  MessageCircle,
+  Search,
+  Filter,
+  ChevronLeft,
+  UserCheck,
+  UserX,
+  CalendarDays,
+  SlidersHorizontal
 } from 'lucide-react';
 
 // Comprehensive Theme Presets for the entire Client Space
@@ -199,11 +206,40 @@ export default function ClientDashboardPage() {
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
 
+  // Active navigation section: 'dashboard' | 'bookings' | 'services' | 'team'
+  const [activeNavSection, setActiveNavSection] = useState<'dashboard' | 'bookings' | 'services' | 'team'>('dashboard');
+
+  // Side Drawer state for adding appointments (panneau latéral droit)
+  const [isBookingDrawerOpen, setIsBookingDrawerOpen] = useState(false);
+  const [newBookingClientName, setNewBookingClientName] = useState('');
+  const [newBookingClientEmail, setNewBookingClientEmail] = useState('');
+  const [newBookingClientPhone, setNewBookingClientPhone] = useState('');
+  const [newBookingService, setNewBookingService] = useState('');
+  const [newBookingStylist, setNewBookingStylist] = useState('');
+  const [newBookingDate, setNewBookingDate] = useState('2026-12-01');
+  const [newBookingTime, setNewBookingTime] = useState('10:00');
+  const [newBookingPrice, setNewBookingPrice] = useState(45);
+  const [newBookingNotes, setNewBookingNotes] = useState('');
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+
+  // Filters for bookings
+  const [bookingFilterStatus, setBookingFilterStatus] = useState<'ALL' | 'CONFIRMED' | 'PENDING' | 'CANCELLED'>('ALL');
+  const [bookingSearch, setBookingSearch] = useState('');
+
+  // Prestation creation & filter state
+  const [showAddServiceModal, setShowAddServiceModal] = useState(false);
+  const [newServiceTitle, setNewServiceTitle] = useState('');
+  const [newServiceCategory, setNewServiceCategory] = useState('Coupe Femme');
+  const [newServicePrice, setNewServicePrice] = useState(45);
+  const [newServiceDuration, setNewServiceDuration] = useState('45 min');
+  const [newServiceDescription, setNewServiceDescription] = useState('');
+  const [serviceSearch, setServiceSearch] = useState('');
+  const [selectedServiceCategory, setSelectedServiceCategory] = useState('all');
+
   // Modals state
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [showBookingModal, setShowBookingModal] = useState(false);
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
   const [showEditPricesModal, setShowEditPricesModal] = useState(false);
   const [showGalleryModal, setShowGalleryModal] = useState(false);
@@ -478,36 +514,45 @@ export default function ClientDashboardPage() {
     } catch { }
   };
 
-  // Add new booking (real API call)
-  const handleAddBooking = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clientInput = (document.getElementById('newClientName') as HTMLInputElement)?.value;
-    const clientEmail = (document.getElementById('newClientEmail') as HTMLInputElement)?.value || 'client@email.fr';
-    const clientPhone = (document.getElementById('newClientPhone') as HTMLInputElement)?.value || '06 00 00 00 00';
-    const serviceSelect = (document.getElementById('newService') as HTMLSelectElement)?.value || 'Coupe Femme';
-    const stylistSelect = (document.getElementById('newStylist') as HTMLSelectElement)?.value || 'Sophie Martin';
-    const dateInput = (document.getElementById('newDate') as HTMLInputElement)?.value || 'Sam. 29 Nov. 2026';
-    const timeInput = (document.getElementById('newTime') as HTMLInputElement)?.value || '11:00';
+  // Delete booking permanently
+  const handleDeleteBooking = async (bookingId: string) => {
+    if (!window.confirm('Supprimer ce rendez-vous ?')) return;
+    setBookings(prev => prev.filter(b => b.id !== bookingId));
+    triggerToast('Rendez-vous supprimé');
+    try {
+      await fetch(`/api/sites/${siteId}/bookings?bookingId=${bookingId}`, {
+        method: 'DELETE'
+      });
+    } catch { }
+  };
 
-    if (!clientInput) {
-      triggerToast('Veuillez renseigner le nom du client');
+  // Drawer Add Booking handler
+  const handleSubmitBookingDrawer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBookingClientName.trim()) {
+      triggerToast('Veuillez indiquer le nom du client');
       return;
     }
+    setIsSubmittingBooking(true);
 
-    const matchedService = services.find(s => s.title === serviceSelect);
-    const servicePrice = matchedService?.price_starting_at || 45;
+    const srvTitle = newBookingService || services[0]?.title || 'Coupe & Brushing';
+    const matchedService = services.find(s => s.title === srvTitle);
+    const staffName = newBookingStylist || teamMembers[0]?.name || 'Sophie Martin';
+    const matchedStaff = teamMembers.find(m => m.name === staffName);
 
     const newBookingData = {
       serviceId: matchedService?.id || null,
-      serviceTitle: serviceSelect,
-      teamMemberName: stylistSelect,
-      clientName: clientInput,
-      clientEmail,
-      clientPhone,
-      bookingDate: dateInput,
-      bookingTime: timeInput,
-      totalPrice: servicePrice,
-      durationMinutes: 45
+      serviceTitle: srvTitle,
+      teamMemberId: matchedStaff?.id || 'any',
+      teamMemberName: staffName,
+      clientName: newBookingClientName.trim(),
+      clientEmail: newBookingClientEmail.trim() || 'client@contact.fr',
+      clientPhone: newBookingClientPhone.trim() || '06 00 00 00 00',
+      bookingDate: newBookingDate,
+      bookingTime: newBookingTime,
+      totalPrice: Number(newBookingPrice) || Number(matchedService?.price_starting_at) || 45,
+      durationMinutes: matchedService?.duration_minutes || 45,
+      notes: newBookingNotes.trim()
     };
 
     try {
@@ -517,29 +562,115 @@ export default function ClientDashboardPage() {
         body: JSON.stringify(newBookingData)
       });
       const data = await res.json();
-
       if (res.ok && data.booking) {
         setBookings(prev => [
           {
             ...data.booking,
-            client_name: clientInput,
-            service_title: serviceSelect,
-            team_member_name: stylistSelect,
-            booking_date: dateInput,
-            booking_time: timeInput,
+            client_name: newBookingData.clientName,
+            client_email: newBookingData.clientEmail,
+            client_phone: newBookingData.clientPhone,
+            service_title: newBookingData.serviceTitle,
+            team_member_name: newBookingData.teamMemberName,
+            booking_date: newBookingData.bookingDate,
+            booking_time: newBookingData.bookingTime,
+            total_price: newBookingData.totalPrice,
             status: 'CONFIRMED',
-            avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80'
+            notes: newBookingData.notes
           },
           ...prev
         ]);
-        setShowBookingModal(false);
-        triggerToast('Réservation enregistrée avec succès !');
+        setIsBookingDrawerOpen(false);
+        setNewBookingClientName('');
+        setNewBookingClientPhone('');
+        setNewBookingClientEmail('');
+        setNewBookingNotes('');
+        triggerToast(`Rendez-vous pour ${newBookingData.clientName} enregistré !`);
       } else {
-        triggerToast(data.error || 'Erreur lors de l’enregistrement');
+        alert(data.error || 'Erreur lors de l’enregistrement');
       }
-    } catch (err: any) {
-      triggerToast(err.message || 'Erreur réseau');
+    } catch {
+      alert('Erreur réseau lors de l’enregistrement');
+    } finally {
+      setIsSubmittingBooking(false);
     }
+  };
+
+  // Prestations management
+  const handleAddService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newServiceTitle.trim()) {
+      alert('Veuillez renseigner le titre de la prestation');
+      return;
+    }
+    const newSrv = {
+      id: `srv-${Date.now()}`,
+      title: newServiceTitle.trim(),
+      category_name: newServiceCategory,
+      price_starting_at: Number(newServicePrice) || 35,
+      duration: newServiceDuration || '45 min',
+      duration_minutes: parseInt(newServiceDuration) || 45,
+      description: newServiceDescription.trim() || 'Prestation sur-mesure au salon',
+      icon: 'Scissors',
+      is_featured: 1
+    };
+    const updatedServices = [...services, newSrv];
+    setServices(updatedServices);
+    setEditablePrices(prev => ({ ...prev, [newSrv.id]: newSrv.price_starting_at }));
+    setShowAddServiceModal(false);
+    setNewServiceTitle('');
+    setNewServiceDescription('');
+    triggerToast(`Prestation « ${newSrv.title} » ajoutée !`);
+
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ services: updatedServices })
+      });
+    } catch { }
+  };
+
+  const handleDeleteService = async (serviceId: string) => {
+    const srv = services.find(s => s.id === serviceId);
+    if (!window.confirm(`Supprimer la prestation « ${srv?.title || ''} » ?`)) return;
+    const updated = services.filter(s => s.id !== serviceId);
+    setServices(updated);
+    triggerToast('Prestation supprimée du catalogue');
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ services: updated })
+      });
+    } catch { }
+  };
+
+  // Team management
+  const handleDeleteMember = async (memberId: string) => {
+    const member = teamMembers.find(m => m.id === memberId);
+    if (!window.confirm(`Retirer « ${member?.name || ''} » de l'équipe ?`)) return;
+    const updated = teamMembers.filter(m => m.id !== memberId);
+    setTeamMembers(updated);
+    triggerToast('Membre retiré de l’équipe');
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamMembers: updated })
+      });
+    } catch { }
+  };
+
+  const handleToggleMemberActive = async (memberId: string) => {
+    const updated = teamMembers.map(m => m.id === memberId ? { ...m, is_active: m.is_active ? 0 : 1 } : m);
+    setTeamMembers(updated);
+    try {
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamMembers: updated })
+      });
+    } catch { }
   };
 
   // Add new Team Member
@@ -685,6 +816,30 @@ export default function ClientDashboardPage() {
   const activeMembersCount = teamMembers.length;
   const activeServicesCount = services.length;
 
+  // Filtered Bookings for dedicated Rendez-vous section
+  const filteredBookings = bookings.filter(b => {
+    const matchesStatus = bookingFilterStatus === 'ALL' || b.status === bookingFilterStatus;
+    const q = bookingSearch.toLowerCase().trim();
+    const matchesSearch = !q ||
+      (b.client_name && b.client_name.toLowerCase().includes(q)) ||
+      (b.service_title && b.service_title.toLowerCase().includes(q)) ||
+      (b.team_member_name && b.team_member_name.toLowerCase().includes(q));
+    return matchesStatus && matchesSearch;
+  });
+
+  // Categories & filtered services for dedicated Prestations section
+  const rawCategories = Array.from(new Set(services.map(s => s.category_name).filter(Boolean)));
+  const serviceCategories = ['all', ...rawCategories];
+  const filteredServices = services.filter(s => {
+    const matchesCategory = selectedServiceCategory === 'all' ||
+      (s.category_name && s.category_name.toLowerCase() === selectedServiceCategory.toLowerCase());
+    const q = serviceSearch.toLowerCase().trim();
+    const matchesSearch = !q ||
+      (s.title && s.title.toLowerCase().includes(q)) ||
+      (s.description && s.description.toLowerCase().includes(q));
+    return matchesCategory && matchesSearch;
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0f1015] flex flex-col items-center justify-center text-white">
@@ -761,13 +916,16 @@ export default function ClientDashboardPage() {
           {/* Navigation Menu */}
           <nav className="space-y-1 pt-2">
 
-            {/* Tableau de bord (Active Pill) */}
+            {/* Tableau de bord */}
             <button
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs transition-colors shadow-md"
-              style={{
+              onClick={() => setActiveNavSection('dashboard')}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
+                activeNavSection === 'dashboard' ? 'shadow-md' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+              style={activeNavSection === 'dashboard' ? {
                 background: currentTheme.buttonBg,
                 color: currentTheme.buttonText
-              }}
+              } : {}}
             >
               <Home className="w-4 h-4" />
               <span>Tableau de bord</span>
@@ -775,33 +933,53 @@ export default function ClientDashboardPage() {
 
             {/* Rendez-vous (with notification badge showing real count) */}
             <button
-              onClick={() => setShowBookingModal(true)}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              onClick={() => setActiveNavSection('bookings')}
+              className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs transition-all ${
+                activeNavSection === 'bookings' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+              style={activeNavSection === 'bookings' ? {
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
+              } : {}}
             >
               <div className="flex items-center gap-3">
-                <Calendar className="w-4 h-4 text-slate-400" />
+                <Calendar className="w-4 h-4" style={activeNavSection === 'bookings' ? {} : { color: currentTheme.accent }} />
                 <span>Rendez-vous</span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+              <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm ${
+                activeNavSection === 'bookings' ? 'bg-black/30 text-white' : 'bg-red-600 text-white'
+              }`}>
                 {activeBookings.length}
               </span>
             </button>
 
             {/* Prestations */}
             <button
-              onClick={() => setShowEditPricesModal(true)}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              onClick={() => setActiveNavSection('services')}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${
+                activeNavSection === 'services' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+              style={activeNavSection === 'services' ? {
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
+              } : {}}
             >
-              <Scissors className="w-4 h-4 text-slate-400" />
+              <Scissors className="w-4 h-4" style={activeNavSection === 'services' ? {} : { color: currentTheme.accent }} />
               <span>Prestations ({services.length})</span>
             </button>
 
             {/* Équipe */}
             <button
-              onClick={() => setShowAddMemberModal(true)}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              onClick={() => setActiveNavSection('team')}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs transition-all ${
+                activeNavSection === 'team' ? 'shadow-md font-bold' : 'text-slate-300 hover:text-white hover:bg-white/5 font-medium'
+              }`}
+              style={activeNavSection === 'team' ? {
+                background: currentTheme.buttonBg,
+                color: currentTheme.buttonText
+              } : {}}
             >
-              <Users className="w-4 h-4 text-slate-400" />
+              <Users className="w-4 h-4" style={activeNavSection === 'team' ? {} : { color: currentTheme.accent }} />
               <span>Équipe ({teamMembers.length})</span>
             </button>
 
@@ -996,8 +1174,13 @@ export default function ClientDashboardPage() {
         <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
 
           {/* ======================================================== */}
-          {/* 3. PANORAMIC HERO BANNER WITH CAMERA BUTTON              */}
+          {/* TAB 1: TABLEAU DE BORD (OVERVIEW)                        */}
           {/* ======================================================== */}
+          {activeNavSection === 'dashboard' && (
+            <>
+              {/* ======================================================== */}
+              {/* 3. PANORAMIC HERO BANNER WITH CAMERA BUTTON              */}
+              {/* ======================================================== */}
           <div
             className="relative rounded-3xl overflow-hidden shadow-lg border min-h-[220px] sm:min-h-[260px] flex items-center transition-colors"
             style={{ borderColor: currentTheme.cardBorder }}
@@ -1166,14 +1349,28 @@ export default function ClientDashboardPage() {
                   <Calendar className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   <h3 className="text-sm font-bold text-slate-900">Prochains rendez-vous</h3>
                 </div>
-                <button
-                  onClick={() => setShowBookingModal(true)}
-                  className="text-xs font-semibold flex items-center gap-1 transition-colors"
-                  style={{ color: currentTheme.accentText }}
-                >
-                  <span>Ajouter un créneau</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setActiveNavSection('bookings')}
+                    className="text-xs font-semibold flex items-center gap-1 transition-colors"
+                    style={{ color: currentTheme.accentText }}
+                  >
+                    <span>Voir tout ({bookings.length})</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => setIsBookingDrawerOpen(true)}
+                    className="text-xs font-bold px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1"
+                    style={{
+                      borderColor: currentTheme.accentBorder,
+                      backgroundColor: currentTheme.accentLight,
+                      color: currentTheme.accentText
+                    }}
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Créneau</span>
+                  </button>
+                </div>
               </div>
 
               {/* Bookings List */}
@@ -1252,7 +1449,7 @@ export default function ClientDashboardPage() {
 
                 {/* 1. Ajouter un rendez-vous */}
                 <button
-                  onClick={() => setShowBookingModal(true)}
+                  onClick={() => setIsBookingDrawerOpen(true)}
                   className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
                   style={{
                     backgroundColor: currentTheme.accentLight,
@@ -1303,7 +1500,7 @@ export default function ClientDashboardPage() {
 
                 {/* 4. Modifier les tarifs */}
                 <button
-                  onClick={() => setShowEditPricesModal(true)}
+                  onClick={() => setActiveNavSection('services')}
                   className="p-3 rounded-2xl border flex flex-col items-center text-center justify-center gap-2 transition-all group"
                   style={{
                     backgroundColor: currentTheme.accentLight,
@@ -1314,7 +1511,7 @@ export default function ClientDashboardPage() {
                     <Tag className="w-4 h-4" style={{ color: currentTheme.accent }} />
                   </div>
                   <span className="text-[11px] font-bold text-slate-800 leading-tight">
-                    Modifier tarifs
+                    Gérer tarifs
                   </span>
                 </button>
 
@@ -1374,8 +1571,8 @@ export default function ClientDashboardPage() {
                     <Scissors className="w-4 h-4" style={{ color: currentTheme.accent }} />
                     <span>Vos prestations</span>
                   </div>
-                  <button onClick={() => setShowEditPricesModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
-                    Modifier →
+                  <button onClick={() => setActiveNavSection('services')} className="text-[11px] text-slate-400 hover:text-slate-700">
+                    Gérer tout →
                   </button>
                 </div>
 
@@ -1404,11 +1601,11 @@ export default function ClientDashboardPage() {
               </div>
 
               <button
-                onClick={() => setShowEditPricesModal(true)}
+                onClick={() => setActiveNavSection('services')}
                 className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
                 style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
               >
-                Gérer les prestations
+                Gérer les prestations ({services.length})
               </button>
             </div>
 
@@ -1445,11 +1642,11 @@ export default function ClientDashboardPage() {
               </div>
 
               <button
-                onClick={() => setShowAddMemberModal(true)}
+                onClick={() => setActiveNavSection('team')}
                 className="w-full py-2.5 rounded-xl font-bold text-xs text-center transition-opacity shadow-xs hover:opacity-90"
                 style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
               >
-                Gérer l'équipe
+                Gérer l'équipe ({teamMembers.length})
               </button>
             </div>
 
@@ -1544,6 +1741,585 @@ export default function ClientDashboardPage() {
             </div>
 
           </div>
+          </>
+        )}
+
+          {/* ======================================================== */}
+          {/* TAB 2: GESTION DES RENDEZ-VOUS                          */}
+          {/* ======================================================== */}
+          {activeNavSection === 'bookings' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Header with Title & CTA */}
+              <div
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-3xl border shadow-xs transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                <div>
+                  <button
+                    onClick={() => setActiveNavSection('dashboard')}
+                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-medium mb-2 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Retour au tableau de bord</span>
+                  </button>
+                  <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
+                    <Calendar className="w-7 h-7" style={{ color: currentTheme.accent }} />
+                    <span>Gestion des Rendez-vous</span>
+                    <span
+                      className="text-xs px-3 py-1 rounded-full font-sans font-bold"
+                      style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
+                    >
+                      {activeBookings.length} actifs
+                    </span>
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Consultez l'agenda de votre salon, planifiez de nouveaux rendez-vous et gérez vos clients.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setIsBookingDrawerOpen(true)}
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs shadow-md transition-all hover:scale-105 shrink-0"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Ajouter un rendez-vous</span>
+                </button>
+              </div>
+
+              {/* 4 Mini KPI Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div
+                  className="p-4 rounded-2xl border shadow-xs transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="text-xs text-slate-500 font-medium">Total créneaux</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{bookings.length}</div>
+                </div>
+                <div
+                  className="p-4 rounded-2xl border shadow-xs transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="text-xs text-emerald-600 font-medium">Confirmés</div>
+                  <div className="text-2xl font-black text-emerald-700 mt-1">{confirmedCount}</div>
+                </div>
+                <div
+                  className="p-4 rounded-2xl border shadow-xs transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="text-xs text-blue-600 font-medium">En attente</div>
+                  <div className="text-2xl font-black text-blue-700 mt-1">
+                    {activeBookings.filter(b => b.status !== 'CONFIRMED').length}
+                  </div>
+                </div>
+                <div
+                  className="p-4 rounded-2xl border shadow-xs transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div className="text-xs text-slate-500 font-medium">CA réservé</div>
+                  <div className="text-2xl font-black mt-1" style={{ color: currentTheme.accentText }}>
+                    {totalRevenue.toLocaleString('fr-FR')} €
+                  </div>
+                </div>
+              </div>
+
+              {/* Filters & Search Toolbar */}
+              <div
+                className="p-4 rounded-2xl border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                {/* Search */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={bookingSearch}
+                    onChange={(e) => setBookingSearch(e.target.value)}
+                    placeholder="Rechercher par client, prestation ou coiffeur..."
+                    className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
+                  />
+                </div>
+
+                {/* Status Tabs */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  <button
+                    onClick={() => setBookingFilterStatus('ALL')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      bookingFilterStatus === 'ALL'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
+                    }`}
+                  >
+                    Tous ({bookings.length})
+                  </button>
+                  <button
+                    onClick={() => setBookingFilterStatus('CONFIRMED')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      bookingFilterStatus === 'CONFIRMED'
+                        ? 'bg-emerald-700 text-white shadow-xs'
+                        : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    }`}
+                  >
+                    Confirmés ({confirmedCount})
+                  </button>
+                  <button
+                    onClick={() => setBookingFilterStatus('PENDING')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      bookingFilterStatus === 'PENDING'
+                        ? 'bg-blue-700 text-white shadow-xs'
+                        : 'bg-blue-50 text-blue-800 hover:bg-blue-100'
+                    }`}
+                  >
+                    En attente ({activeBookings.filter(b => b.status !== 'CONFIRMED').length})
+                  </button>
+                </div>
+              </div>
+
+              {/* Bookings List */}
+              {filteredBookings.length === 0 ? (
+                <div
+                  className="rounded-3xl p-12 border text-center space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div
+                    className="w-16 h-16 rounded-full mx-auto flex items-center justify-center"
+                    style={{ backgroundColor: currentTheme.accentLight }}
+                  >
+                    <Calendar className="w-8 h-8" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Aucun rendez-vous trouvé</h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                      {bookingSearch ? "Aucun rendez-vous ne correspond à vos filtres." : "Votre agenda est vide pour le moment. Enregistrez un rendez-vous pour commencer."}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setIsBookingDrawerOpen(true)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Ajouter un rendez-vous</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredBookings.map((bk) => (
+                    <div
+                      key={bk.id}
+                      className="rounded-2xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 group relative"
+                      style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                    >
+                      {/* Top Row: Date badge + Status */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-100 text-slate-700">
+                          <CalendarDays className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{bk.booking_date}</span>
+                          <span>•</span>
+                          <span style={{ color: currentTheme.accentText }}>{bk.booking_time}</span>
+                        </div>
+
+                        <button
+                          onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
+                          className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${
+                            bk.status === 'CONFIRMED'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                          }`}
+                          title="Cliquer pour basculer le statut"
+                        >
+                          {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
+                        </button>
+                      </div>
+
+                      {/* Client details */}
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={bk.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                          alt={bk.client_name}
+                          className="w-12 h-12 rounded-full object-cover border border-stone-200 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-sm font-bold text-slate-900 truncate">{bk.client_name}</h4>
+                          <p className="text-xs text-slate-500 truncate flex items-center gap-1">
+                            <Phone className="w-3 h-3 shrink-0" />
+                            <span>{bk.client_phone || '06 00 00 00 00'}</span>
+                          </p>
+                          {bk.client_email && (
+                            <p className="text-[11px] text-slate-400 truncate flex items-center gap-1">
+                              <Mail className="w-3 h-3 shrink-0" />
+                              <span>{bk.client_email}</span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Service & Staff summary */}
+                      <div className="p-3 bg-stone-50 rounded-xl space-y-1.5 border border-stone-100 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-slate-800 flex items-center gap-1.5 truncate max-w-[170px]">
+                            <Scissors className="w-3.5 h-3.5 shrink-0" style={{ color: currentTheme.accent }} />
+                            <span className="truncate">{bk.service_title}</span>
+                          </span>
+                          <span className="font-bold text-slate-900 shrink-0" style={{ color: currentTheme.accentText }}>
+                            {bk.total_price || bk.price || 45} €
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                          <Users className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="truncate">Assigné à : <strong className="text-slate-700">{bk.team_member_name}</strong></span>
+                        </div>
+                        {bk.notes && (
+                          <div className="text-[11px] text-slate-500 italic pt-1 border-t border-stone-200/60 line-clamp-2">
+                            « {bk.notes} »
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center justify-between pt-1 border-t border-stone-100">
+                        <span className="text-[10px] text-slate-400 truncate max-w-[120px]">Ref: {bk.id}</span>
+                        <button
+                          onClick={() => handleDeleteBooking(bk.id)}
+                          className="flex items-center gap-1 text-[11px] text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-lg transition-colors font-medium"
+                          title="Supprimer définitivement ce rendez-vous"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Supprimer</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* TAB 3: CATALOGUE DES PRESTATIONS                         */}
+          {/* ======================================================== */}
+          {activeNavSection === 'services' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Header with Title & CTAs */}
+              <div
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-3xl border shadow-xs transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                <div>
+                  <button
+                    onClick={() => setActiveNavSection('dashboard')}
+                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-medium mb-2 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Retour au tableau de bord</span>
+                  </button>
+                  <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
+                    <Scissors className="w-7 h-7" style={{ color: currentTheme.accent }} />
+                    <span>Catalogue des Prestations</span>
+                    <span
+                      className="text-xs px-3 py-1 rounded-full font-sans font-bold"
+                      style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
+                    >
+                      {services.length} prestations
+                    </span>
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Gérez la carte des soins de votre salon, créez de nouvelles prestations et ajustez vos tarifs.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  <button
+                    onClick={() => setShowEditPricesModal(true)}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-slate-800 font-bold text-xs shadow-xs transition-colors"
+                  >
+                    <Tag className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                    <span>Modifier les tarifs</span>
+                  </button>
+                  <button
+                    onClick={() => setShowAddServiceModal(true)}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Nouvelle Prestation</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Filters & Search Toolbar */}
+              <div
+                className="p-4 rounded-2xl border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                {/* Search */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={serviceSearch}
+                    onChange={(e) => setServiceSearch(e.target.value)}
+                    placeholder="Rechercher une prestation, un soin..."
+                    className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
+                  />
+                </div>
+
+                {/* Categories Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  {serviceCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedServiceCategory(cat)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                        selectedServiceCategory === cat
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
+                      }`}
+                    >
+                      {cat === 'all' ? 'Toutes les catégories' : cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Services Grid */}
+              {filteredServices.length === 0 ? (
+                <div
+                  className="rounded-3xl p-12 border text-center space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div
+                    className="w-16 h-16 rounded-full mx-auto flex items-center justify-center"
+                    style={{ backgroundColor: currentTheme.accentLight }}
+                  >
+                    <Scissors className="w-8 h-8" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Aucune prestation trouvée</h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                      {serviceSearch ? "Aucun service ne correspond à votre recherche." : "Ajoutez dès maintenant votre première prestation au catalogue."}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowAddServiceModal(true)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Créer une prestation</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {filteredServices.map((srv) => (
+                    <div
+                      key={srv.id}
+                      className="rounded-2xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 group"
+                      style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                    >
+                      <div>
+                        {/* Top Category Badge & Delete */}
+                        <div className="flex items-center justify-between mb-3">
+                          <span
+                            className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
+                            style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
+                          >
+                            {srv.category_name || 'Coupe & Coiffage'}
+                          </span>
+                          <button
+                            onClick={() => handleDeleteService(srv.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            title="Supprimer cette prestation"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* Title & Description */}
+                        <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
+                          {srv.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2">
+                          {srv.description || 'Prestation sur-mesure réalisée par nos experts.'}
+                        </p>
+                      </div>
+
+                      {/* Footer: Duration & Price */}
+                      <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{srv.duration || `${srv.duration_minutes || 45} min`}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-xs text-slate-400">À partir de</span>
+                          <span className="text-lg font-black text-slate-900" style={{ color: currentTheme.accentText }}>
+                            {srv.price_starting_at || srv.price || 35} €
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* TAB 4: ÉQUIPE DU SALON (HARMONISÉE AVEC PRESTATIONS)     */}
+          {/* ======================================================== */}
+          {activeNavSection === 'team' && (
+            <div className="space-y-6 animate-fade-in">
+              {/* Header with Title & CTA */}
+              <div
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-3xl border shadow-xs transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                <div>
+                  <button
+                    onClick={() => setActiveNavSection('dashboard')}
+                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 font-medium mb-2 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Retour au tableau de bord</span>
+                  </button>
+                  <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
+                    <Users className="w-7 h-7" style={{ color: currentTheme.accent }} />
+                    <span>Membres de l'Équipe</span>
+                    <span
+                      className="text-xs px-3 py-1 rounded-full font-sans font-bold"
+                      style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
+                    >
+                      {teamMembers.length} collaborateurs
+                    </span>
+                  </h1>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Gérez vos coiffeurs, barbiers et coloristes, définissez leur statut et mettez à jour leurs photos.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setShowAddMemberModal(true)}
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs shadow-md transition-all hover:scale-105 shrink-0"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Nouveau Membre</span>
+                </button>
+              </div>
+
+              {/* Filters & Search Toolbar (Harmonized) */}
+              <div
+                className="p-4 rounded-2xl border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+              >
+                {/* Search */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Rechercher un collaborateur par nom ou spécialité..."
+                    className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
+                  />
+                </div>
+
+                {/* Status Pills */}
+                <div className="flex items-center gap-1.5">
+                  <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white shadow-xs">
+                    Tous ({teamMembers.length})
+                  </span>
+                  <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800">
+                    Actifs ({teamMembers.filter(m => m.is_active !== 0).length})
+                  </span>
+                </div>
+              </div>
+
+              {/* Team Grid */}
+              {teamMembers.length === 0 ? (
+                <div
+                  className="rounded-3xl p-12 border text-center space-y-4 transition-colors"
+                  style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                >
+                  <div
+                    className="w-16 h-16 rounded-full mx-auto flex items-center justify-center"
+                    style={{ backgroundColor: currentTheme.accentLight }}
+                  >
+                    <Users className="w-8 h-8" style={{ color: currentTheme.accent }} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Aucun membre dans l'équipe</h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                      Ajoutez les coiffeurs et stylistes de votre salon pour leur attribuer des réservations.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowAddMemberModal(true)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105"
+                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Ajouter un membre</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                  {teamMembers.map((tm) => (
+                    <div
+                      key={tm.id}
+                      className="rounded-2xl p-5 border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4 text-center group"
+                      style={{ backgroundColor: currentTheme.cardBg, borderColor: currentTheme.cardBorder }}
+                    >
+                      {/* Top Row: Active status toggle & Delete */}
+                      <div className="flex items-center justify-between">
+                        <button
+                          onClick={() => handleToggleMemberActive(tm.id)}
+                          className={`text-[10px] font-bold px-2.5 py-1 rounded-full border transition-all flex items-center gap-1 ${
+                            tm.is_active !== 0
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-stone-100 text-stone-500 border-stone-200'
+                          }`}
+                          title="Cliquer pour basculer disponibilité"
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${tm.is_active !== 0 ? 'bg-emerald-500' : 'bg-stone-400'}`} />
+                          <span>{tm.is_active !== 0 ? 'Actif' : 'En pause'}</span>
+                        </button>
+                        <button
+                          onClick={() => handleDeleteMember(tm.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          title="Retirer ce membre de l'équipe"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Avatar */}
+                      <div className="relative mx-auto">
+                        <img
+                          src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'}
+                          alt={tm.name}
+                          className="w-24 h-24 rounded-full object-cover mx-auto border-4 shadow-sm"
+                          style={{ borderColor: currentTheme.accentBorder }}
+                        />
+                      </div>
+
+                      {/* Info */}
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">{tm.name}</h3>
+                        <p className="text-xs font-semibold mt-0.5" style={{ color: currentTheme.accentText }}>
+                          {tm.role || 'Coiffeur & Styliste'}
+                        </p>
+                      </div>
+
+                      {/* Bottom Footer */}
+                      <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-slate-500">
+                        <span className="text-[11px] text-slate-400">Réservable en ligne</span>
+                        <Check className="w-4 h-4 text-emerald-600" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
         </div>
 
@@ -1906,123 +2682,6 @@ export default function ClientDashboardPage() {
                   style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
                 >
                   Enregistrer les modifications
-                </button>
-              </div>
-            </form>
-
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* 10. MODAL: NOUVEAU RENDEZ-VOUS                           */}
-      {/* ======================================================== */}
-      {showBookingModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div
-            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <CalendarPlus className="w-5 h-5" style={{ color: currentTheme.accent }} />
-                <h3 className="text-base font-bold text-white">Ajouter un rendez-vous</h3>
-              </div>
-              <button
-                onClick={() => setShowBookingModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddBooking} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-slate-300 mb-1">Nom et prénom du client *</label>
-                <input
-                  type="text"
-                  required
-                  id="newClientName"
-                  placeholder="Ex: Camille Laurent"
-                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 mb-1">Téléphone client</label>
-                  <input
-                    type="text"
-                    id="newClientPhone"
-                    placeholder="06 12 34 56 78"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-300 mb-1">E-mail client</label>
-                  <input
-                    type="email"
-                    id="newClientEmail"
-                    placeholder="client@gmail.com"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 mb-1">Prestation</label>
-                  <select
-                    id="newService"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                  >
-                    {services.map(s => (
-                      <option key={s.id} value={s.title}>{s.title} ({s.price_starting_at || s.price || 45} €)</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-300 mb-1">Coiffeur / Styliste</label>
-                  <select
-                    id="newStylist"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                  >
-                    {teamMembers.map(tm => (
-                      <option key={tm.id} value={tm.name}>{tm.name} ({tm.role})</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-300 mb-1">Date</label>
-                  <input
-                    type="text"
-                    id="newDate"
-                    defaultValue="Sam. 29 Nov. 2026"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-300 mb-1">Heure</label>
-                  <input
-                    type="time"
-                    id="newTime"
-                    defaultValue="11:00"
-                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-3">
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl font-bold text-xs shadow-md transition-opacity hover:opacity-90"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
-                >
-                  Confirmer et enregistrer le rendez-vous
                 </button>
               </div>
             </form>
@@ -2615,6 +3274,308 @@ export default function ClientDashboardPage() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 15. RIGHT SLIDE-OVER DRAWER: NOUVEAU RENDEZ-VOUS          */}
+      {/* ======================================================== */}
+      {isBookingDrawerOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          {/* Dark Backdrop */}
+          <div
+            onClick={() => setIsBookingDrawerOpen(false)}
+            className="absolute inset-0 bg-black/70 backdrop-blur-xs transition-opacity duration-300"
+          />
+
+          {/* Slide-over panel (Right drawer) */}
+          <div className="fixed inset-y-0 right-0 max-w-md w-full bg-[#15181f] text-white shadow-2xl flex flex-col justify-between border-l border-white/10 z-50">
+            {/* Drawer Header */}
+            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: currentTheme.accentLight }}
+                >
+                  <CalendarPlus className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Nouveau Rendez-vous</h3>
+                  <p className="text-[11px] text-slate-400">Enregistrer un créneau dans votre agenda</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsBookingDrawerOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Scrollable Form Content */}
+            <form id="drawerBookingForm" onSubmit={handleSubmitBookingDrawer} className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+              {/* Client Name */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Nom complet du client *</label>
+                <input
+                  type="text"
+                  required
+                  value={newBookingClientName}
+                  onChange={(e) => setNewBookingClientName(e.target.value)}
+                  placeholder="Ex: Camille Laurent"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              {/* Phone & Email */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Téléphone</label>
+                  <input
+                    type="tel"
+                    value={newBookingClientPhone}
+                    onChange={(e) => setNewBookingClientPhone(e.target.value)}
+                    placeholder="06 12 34 56 78"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">E-mail</label>
+                  <input
+                    type="email"
+                    value={newBookingClientEmail}
+                    onChange={(e) => setNewBookingClientEmail(e.target.value)}
+                    placeholder="client@gmail.com"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              {/* Prestation */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Prestation choisie</label>
+                <select
+                  value={newBookingService || (services[0]?.title || '')}
+                  onChange={(e) => {
+                    const title = e.target.value;
+                    setNewBookingService(title);
+                    const found = services.find(s => s.title === title);
+                    if (found) {
+                      setNewBookingPrice(Number(found.price_starting_at || found.price || 45));
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                >
+                  {services.map(s => (
+                    <option key={s.id} value={s.title}>
+                      {s.title} ({s.price_starting_at || s.price || 40} €)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Coiffeur / Collaborateur */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Coiffeur / Styliste assigné</label>
+                <select
+                  value={newBookingStylist || (teamMembers[0]?.name || '')}
+                  onChange={(e) => setNewBookingStylist(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                >
+                  {teamMembers.map(tm => (
+                    <option key={tm.id} value={tm.name}>
+                      {tm.name} ({tm.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Date & Heure */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={newBookingDate}
+                    onChange={(e) => setNewBookingDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Heure</label>
+                  <input
+                    type="time"
+                    required
+                    value={newBookingTime}
+                    onChange={(e) => setNewBookingTime(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              {/* Price */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Tarif estimé (€)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={newBookingPrice}
+                  onChange={(e) => setNewBookingPrice(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Remarques ou instructions</label>
+                <textarea
+                  rows={2}
+                  value={newBookingNotes}
+                  onChange={(e) => setNewBookingNotes(e.target.value)}
+                  placeholder="Ex: Cheveux épais, première visite..."
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+                />
+              </div>
+            </form>
+
+            {/* Bottom Actions */}
+            <div className="p-5 border-t border-white/10 flex items-center justify-end gap-3 bg-[#111318]">
+              <button
+                type="button"
+                onClick={() => setIsBookingDrawerOpen(false)}
+                className="px-4 py-2.5 rounded-xl text-xs text-slate-400 hover:text-white"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                form="drawerBookingForm"
+                disabled={isSubmittingBooking}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105 flex items-center gap-2"
+                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+              >
+                {isSubmittingBooking ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Enregistrement...</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>Confirmer le rendez-vous</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 16. MODAL: AJOUTER UNE NOUVELLE PRESTATION               */}
+      {/* ======================================================== */}
+      {showAddServiceModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
+            style={{ borderColor: currentTheme.accentBorder }}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Scissors className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <h3 className="text-base font-bold text-white">Ajouter une prestation au catalogue</h3>
+              </div>
+              <button
+                onClick={() => setShowAddServiceModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddService} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Nom de la prestation *</label>
+                <input
+                  type="text"
+                  required
+                  value={newServiceTitle}
+                  onChange={(e) => setNewServiceTitle(e.target.value)}
+                  placeholder="Ex: Balayage Californien & Soin Olaplex"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Catégorie</label>
+                  <select
+                    value={newServiceCategory}
+                    onChange={(e) => setNewServiceCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="Coupe Femme">Coupe Femme</option>
+                    <option value="Coupe Homme">Coupe Homme</option>
+                    <option value="Coloration & Mèches">Coloration & Mèches</option>
+                    <option value="Soins & Traitements">Soins & Traitements</option>
+                    <option value="Coiffage & Événements">Coiffage & Événements</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-300 font-semibold mb-1">Tarif de départ (€) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={newServicePrice}
+                    onChange={(e) => setNewServicePrice(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Durée estimée</label>
+                <input
+                  type="text"
+                  value={newServiceDuration}
+                  onChange={(e) => setNewServiceDuration(e.target.value)}
+                  placeholder="Ex: 45 min, 1h15, 2h..."
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={newServiceDescription}
+                  onChange={(e) => setNewServiceDescription(e.target.value)}
+                  placeholder="Description détaillée de la prestation pour vos clients..."
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddServiceModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
+                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                >
+                  Ajouter au catalogue
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
