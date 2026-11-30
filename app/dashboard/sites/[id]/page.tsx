@@ -235,6 +235,34 @@ export default function ClientDashboardPage() {
   const [customButtonColor, setCustomButtonColor] = useState<string | null>(null);
   const [customButtonTextColor, setCustomButtonTextColor] = useState<string | null>(null);
 
+  const applyAndSaveButtonColor = async (bg: string | null, text: string | null = '#ffffff') => {
+    setCustomButtonColor(bg);
+    setCustomButtonTextColor(text);
+    if (bg) {
+      localStorage.setItem(`helpot_btn_color_${siteId}`, bg);
+      if (text) localStorage.setItem(`helpot_btn_text_${siteId}`, text);
+    } else {
+      localStorage.removeItem(`helpot_btn_color_${siteId}`);
+      localStorage.removeItem(`helpot_btn_text_${siteId}`);
+    }
+
+    try {
+      const updatedTheme = {
+        ...(site?.globalTheme || {}),
+        buttonColor: bg || undefined,
+        buttonTextColor: text || undefined
+      };
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ globalTheme: updatedTheme })
+      });
+      setSite((prev: any) => prev ? { ...prev, globalTheme: updatedTheme } : prev);
+    } catch (e) {
+      console.warn('Failed to persist button color to server:', e);
+    }
+  };
+
   const baseTheme = DASHBOARD_THEMES[currentThemeKey];
   const currentTheme = {
     ...baseTheme,
@@ -443,6 +471,10 @@ export default function ClientDashboardPage() {
 
         const s = data.site;
         setSite(s);
+        if (s.globalTheme?.buttonColor && !savedBtn) {
+          setCustomButtonColor(s.globalTheme.buttonColor);
+          if (s.globalTheme.buttonTextColor) setCustomButtonTextColor(s.globalTheme.buttonTextColor);
+        }
         if (s.custom_domain) {
           setCustomDomainInput(s.custom_domain);
           setDomainVerified(true);
@@ -2877,12 +2909,15 @@ ${brandName}`
 
               {/* Team Grid */}
               {(() => {
+                const normalize = (str: string) => (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
                 const filteredTeamMembers = teamMembers.filter((m) => {
-                  const q = teamSearchQuery.toLowerCase().trim();
+                  const q = normalize(teamSearchQuery);
+                  const specs = Array.isArray(m.specialties) ? m.specialties.join(' ') : (m.specialties_json || '');
                   const matchQuery = !q ||
-                    (m.name || '').toLowerCase().includes(q) ||
-                    (m.role || '').toLowerCase().includes(q) ||
-                    (m.bio || '').toLowerCase().includes(q);
+                    normalize(m.name).includes(q) ||
+                    normalize(m.role).includes(q) ||
+                    normalize(m.bio).includes(q) ||
+                    normalize(specs).includes(q);
                   const matchStatus = teamFilterStatus === 'ALL' ||
                     (teamFilterStatus === 'ACTIVE' && m.is_active !== 0) ||
                     (teamFilterStatus === 'INACTIVE' && m.is_active === 0);
@@ -3802,10 +3837,7 @@ ${brandName}`
                   <button
                     type="button"
                     onClick={() => {
-                      setCustomButtonColor(null);
-                      setCustomButtonTextColor(null);
-                      localStorage.removeItem(`helpot_btn_color_${siteId}`);
-                      localStorage.removeItem(`helpot_btn_text_${siteId}`);
+                      applyAndSaveButtonColor(null, null);
                       triggerToast('Couleur des boutons réinitialisée sur le thème');
                     }}
                     className="text-[10px] text-amber-400 hover:underline"
@@ -3838,10 +3870,7 @@ ${brandName}`
                       key={idx}
                       type="button"
                       onClick={() => {
-                        setCustomButtonColor(btn.bg);
-                        setCustomButtonTextColor(btn.text);
-                        localStorage.setItem(`helpot_btn_color_${siteId}`, btn.bg);
-                        localStorage.setItem(`helpot_btn_text_${siteId}`, btn.text);
+                        applyAndSaveButtonColor(btn.bg, btn.text);
                         triggerToast(`Couleur des boutons modifiée : ${btn.name}`);
                       }}
                       className={`h-9 rounded-xl flex items-center justify-center relative transition-all border ${
@@ -3867,7 +3896,7 @@ ${brandName}`
                       const val = e.target.value;
                       setCustomButtonColor(val);
                       if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
-                        localStorage.setItem(`helpot_btn_color_${siteId}`, val);
+                        applyAndSaveButtonColor(val, '#ffffff');
                       }
                     }}
                     className="w-full pl-8 pr-3 py-1.5 bg-[#0e1014] border border-white/15 rounded-xl text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
@@ -3883,8 +3912,7 @@ ${brandName}`
                     value={customButtonColor && /^#[0-9A-Fa-f]{6}$/.test(customButtonColor) ? customButtonColor : '#D4AF37'}
                     onChange={(e) => {
                       const val = e.target.value;
-                      setCustomButtonColor(val);
-                      localStorage.setItem(`helpot_btn_color_${siteId}`, val);
+                      applyAndSaveButtonColor(val, '#ffffff');
                       triggerToast('Couleur personnalisée appliquée aux boutons');
                     }}
                     className="sr-only"

@@ -194,6 +194,18 @@ export default async function PublicPublishedSitePage({
     if (Array.isArray(publishedSnapshot.services) && publishedSnapshot.services.length > 0) {
       services = publishedSnapshot.services;
     }
+    if (Array.isArray(publishedSnapshot.teamMembers) && publishedSnapshot.teamMembers.length > 0) {
+      teamMembers = publishedSnapshot.teamMembers;
+    }
+    if (Array.isArray(publishedSnapshot.galleryItems) && publishedSnapshot.galleryItems.length > 0) {
+      galleryItems = publishedSnapshot.galleryItems;
+    }
+    if (Array.isArray(publishedSnapshot.openingHours) && publishedSnapshot.openingHours.length > 0) {
+      openingHours = publishedSnapshot.openingHours;
+    }
+    if (Array.isArray(publishedSnapshot.reviews) && publishedSnapshot.reviews.length > 0) {
+      reviews = publishedSnapshot.reviews;
+    }
   } else {
     // Fall back to live draft pages & sections
     if (db && site?.id) {
@@ -273,6 +285,7 @@ export default async function PublicPublishedSitePage({
   const plainSiteData = toPlain({
     siteId: site.id,
     subdomain: site.subdomain_slug,
+    companyInfo,
     products,
     services,
     teamMembers,

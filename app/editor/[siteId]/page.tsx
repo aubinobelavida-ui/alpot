@@ -97,6 +97,8 @@ function VisualEditorContent() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'dirty'>('saved');
   const [lastSavedSections, setLastSavedSections] = useState<any[]>([]);
   const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const latestSectionsRef = useRef<any[]>([]);
+  latestSectionsRef.current = sections;
 
   // Modals
   const [isAddPageModalOpen, setIsAddPageModalOpen] = useState(false);
@@ -157,6 +159,7 @@ function VisualEditorContent() {
       const data = await res.json();
       if (res.ok) {
         const secs = data.sections || [];
+        latestSectionsRef.current = secs;
         setSections(secs);
         setLastSavedSections(JSON.parse(JSON.stringify(secs)));
         setHistory([secs]);
@@ -177,6 +180,7 @@ function VisualEditorContent() {
 
   // State mutator with history tracking and autosave debounce
   const updateSectionsState = (newSections: any[], saveImmediately = false) => {
+    latestSectionsRef.current = newSections;
     setSections(newSections);
     setSaveStatus('dirty');
 
@@ -197,26 +201,30 @@ function VisualEditorContent() {
   };
 
   // Save sections to backend
-  const savePageSections = async (secsToSave = sections) => {
-    if (!currentPageId) return;
+  const savePageSections = async (secsToSave?: any[]): Promise<boolean> => {
+    const dataToSave = secsToSave || latestSectionsRef.current || sections;
+    if (!currentPageId || !dataToSave) return false;
     setSaveStatus('saving');
     try {
       const res = await fetch(`/api/sites/${siteId}/pages/${currentPageId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sections: secsToSave })
+        body: JSON.stringify({ sections: dataToSave })
       });
       if (res.ok) {
         setSaveStatus('saved');
-        setLastSavedSections(JSON.parse(JSON.stringify(secsToSave)));
+        setLastSavedSections(JSON.parse(JSON.stringify(dataToSave)));
         showToast('Modifications enregistrées !');
+        return true;
       } else {
         setSaveStatus('dirty');
         showToast('Erreur lors de l’enregistrement');
+        return false;
       }
     } catch {
       setSaveStatus('dirty');
       showToast('Erreur réseau lors de l’enregistrement');
+      return false;
     }
   };
 
@@ -233,6 +241,7 @@ function VisualEditorContent() {
 
     if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
     const restored = JSON.parse(JSON.stringify(lastSavedSections));
+    latestSectionsRef.current = restored;
     setSections(restored);
     setHistory([restored]);
     setHistoryIndex(0);
@@ -241,7 +250,7 @@ function VisualEditorContent() {
   };
 
   // Save Global Theme / Salon Business Data
-  const saveSiteData = async (updatedTheme?: any, updatedCompany?: any, updatedServices?: any) => {
+  const saveSiteData = async (updatedTheme?: any, updatedCompany?: any, updatedServices?: any): Promise<boolean> => {
     try {
       setSaveStatus('saving');
       const res = await fetch(`/api/sites/${siteId}/business-data`, {
@@ -256,9 +265,12 @@ function VisualEditorContent() {
       if (res.ok) {
         setSaveStatus('saved');
         showToast('Paramètres enregistrés avec succès !');
+        return true;
       }
+      return false;
     } catch {
       setSaveStatus('dirty');
+      return false;
     }
   };
 
@@ -266,6 +278,7 @@ function VisualEditorContent() {
   const handleUndo = () => {
     if (historyIndex > 0) {
       const targetSecs = history[historyIndex - 1];
+      latestSectionsRef.current = targetSecs;
       setSections(targetSecs);
       setHistoryIndex(historyIndex - 1);
       savePageSections(targetSecs);
@@ -276,6 +289,7 @@ function VisualEditorContent() {
   const handleRedo = () => {
     if (historyIndex < history.length - 1) {
       const targetSecs = history[historyIndex + 1];
+      latestSectionsRef.current = targetSecs;
       setSections(targetSecs);
       setHistoryIndex(historyIndex + 1);
       savePageSections(targetSecs);
@@ -284,24 +298,27 @@ function VisualEditorContent() {
 
   // Section actions
   const moveSection = (index: number, direction: 'up' | 'down') => {
+    const current = latestSectionsRef.current || sections;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= sections.length) return;
+    if (targetIndex < 0 || targetIndex >= current.length) return;
 
-    const copy = [...sections];
+    const copy = [...current];
     const [moved] = copy.splice(index, 1);
     copy.splice(targetIndex, 0, moved);
     updateSectionsState(copy, true);
   };
 
   const toggleHideSection = (secId: string) => {
-    const updated = sections.map(s => s.id === secId ? { ...s, is_hidden: !s.is_hidden } : s);
+    const current = latestSectionsRef.current || sections;
+    const updated = current.map((s: any) => s.id === secId ? { ...s, is_hidden: !s.is_hidden } : s);
     updateSectionsState(updated);
   };
 
   const duplicateSection = (secId: string) => {
-    const idx = sections.findIndex(s => s.id === secId);
+    const current = latestSectionsRef.current || sections;
+    const idx = current.findIndex((s: any) => s.id === secId);
     if (idx === -1) return;
-    const original = sections[idx];
+    const original = current[idx];
     const cloned = {
       ...original,
       id: `sec-${currentPageId}-${Date.now()}`,
@@ -309,7 +326,7 @@ function VisualEditorContent() {
       settings: JSON.parse(JSON.stringify(original.settings || {})),
       styles: JSON.parse(JSON.stringify(original.styles || {}))
     };
-    const copy = [...sections];
+    const copy = [...current];
     copy.splice(idx + 1, 0, cloned);
     updateSectionsState(copy, true);
     handleSelectSection(cloned.id);
@@ -317,11 +334,12 @@ function VisualEditorContent() {
   };
 
   const deleteSection = (secId: string) => {
-    if (sections.length <= 1) {
+    const current = latestSectionsRef.current || sections;
+    if (current.length <= 1) {
       alert('Une page doit comporter au moins une section.');
       return;
     }
-    const updated = sections.filter(s => s.id !== secId);
+    const updated = current.filter((s: any) => s.id !== secId);
     updateSectionsState(updated, true);
     if (updated[0]?.id) {
       handleSelectSection(updated[0].id);
@@ -332,6 +350,7 @@ function VisualEditorContent() {
   };
 
   const handleAddSection = (type: string, name: string, defaultSettings: any, defaultStyles: any) => {
+    const current = latestSectionsRef.current || sections;
     const newSection = {
       id: `sec-${currentPageId}-${Date.now()}`,
       type,
@@ -340,7 +359,7 @@ function VisualEditorContent() {
       settings: defaultSettings,
       styles: defaultStyles
     };
-    const updated = [...sections, newSection];
+    const updated = [...current, newSection];
     updateSectionsState(updated, true);
     handleSelectSection(newSection.id);
     showToast(`Section « ${name} » ajoutée !`);
@@ -357,58 +376,38 @@ function VisualEditorContent() {
     }
   };
 
-  // Selected section properties mutation
+  // Selected section properties mutation - Atomic updates
   const selectedSection = sections.find(s => s.id === selectedSectionId);
 
-  const updateSelectedSetting = (key: string, value: any, saveImmediately = false) => {
+  const updateSelectedSectionProps = (
+    updates: { settings?: Record<string, any>; styles?: Record<string, any> },
+    saveImmediately = false
+  ) => {
     if (!selectedSectionId) return;
-    const updated = sections.map(s => {
+    const current = latestSectionsRef.current || sections;
+    const updated = current.map((s: any) => {
       if (s.id === selectedSectionId) {
         return {
           ...s,
-          settings: {
-            ...s.settings,
-            [key]: value
-          }
+          settings: updates.settings ? { ...s.settings, ...updates.settings } : s.settings,
+          styles: updates.styles ? { ...s.styles, ...updates.styles } : s.styles,
         };
       }
       return s;
     });
     updateSectionsState(updated, saveImmediately);
+  };
+
+  const updateSelectedSetting = (key: string, value: any, saveImmediately = false) => {
+    updateSelectedSectionProps({ settings: { [key]: value } }, saveImmediately);
   };
 
   const updateSelectedSettings = (updates: Record<string, any>, saveImmediately = false) => {
-    if (!selectedSectionId) return;
-    const updated = sections.map(s => {
-      if (s.id === selectedSectionId) {
-        return {
-          ...s,
-          settings: {
-            ...s.settings,
-            ...updates
-          }
-        };
-      }
-      return s;
-    });
-    updateSectionsState(updated, saveImmediately);
+    updateSelectedSectionProps({ settings: updates }, saveImmediately);
   };
 
-  const updateSelectedStyle = (key: string, value: any) => {
-    if (!selectedSectionId) return;
-    const updated = sections.map(s => {
-      if (s.id === selectedSectionId) {
-        return {
-          ...s,
-          styles: {
-            ...s.styles,
-            [key]: value
-          }
-        };
-      }
-      return s;
-    });
-    updateSectionsState(updated);
+  const updateSelectedStyle = (key: string, value: any, saveImmediately = false) => {
+    updateSelectedSectionProps({ styles: { [key]: value } }, saveImmediately);
   };
 
   // Page Management
@@ -467,11 +466,15 @@ function VisualEditorContent() {
     setIsPublishing(true);
     try {
       if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+      const currentSecs = latestSectionsRef.current || sections;
       // Ensure all current changes (sections, colors/theme and salon business data) are persisted before snapshot
-      await Promise.all([
-        savePageSections(sections),
+      const [savedOk] = await Promise.all([
+        savePageSections(currentSecs),
         saveSiteData(site?.globalTheme, site?.companyInfo)
       ]);
+      if (savedOk === false) {
+        throw new Error('Impossible d’enregistrer les dernières modifications avant publication');
+      }
       const res = await fetch(`/api/sites/${siteId}/publish`, {
         method: 'POST'
       });
@@ -614,10 +617,10 @@ function VisualEditorContent() {
             onClick={() => savePageSections()}
             disabled={saveStatus === 'saving'}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs border ${saveStatus === 'saved'
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : saveStatus === 'saving'
-                  ? 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse'
-                  : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : saveStatus === 'saving'
+                ? 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse'
+                : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
               }`}
             title="Enregistrer manuellement les modifications"
           >
@@ -1332,8 +1335,9 @@ function VisualEditorContent() {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        updateSelectedStyle('buttonColor', undefined);
-                                        updateSelectedStyle('buttonTextColor', undefined);
+                                        updateSelectedSectionProps({
+                                          styles: { buttonColor: undefined, buttonTextColor: undefined }
+                                        });
                                       }}
                                       className="text-[10px] text-amber-600 hover:underline"
                                     >
@@ -1364,12 +1368,12 @@ function VisualEditorContent() {
                                         key={idx}
                                         type="button"
                                         onClick={() => {
-                                          updateSelectedStyle('buttonColor', b.bg);
-                                          updateSelectedStyle('buttonTextColor', b.text);
+                                          updateSelectedSectionProps({
+                                            styles: { buttonColor: b.bg, buttonTextColor: b.text }
+                                          });
                                         }}
-                                        className={`h-7 rounded-lg border transition-all flex items-center justify-center ${
-                                          isSel ? 'ring-2 ring-amber-500 border-white scale-105 shadow-sm' : 'border-slate-300 hover:scale-102'
-                                        }`}
+                                        className={`h-7 rounded-lg border transition-all flex items-center justify-center ${isSel ? 'ring-2 ring-amber-500 border-white scale-105 shadow-sm' : 'border-slate-300 hover:scale-102'
+                                          }`}
                                         style={{ backgroundColor: b.bg }}
                                         title={b.name}
                                       >
@@ -1564,8 +1568,10 @@ function VisualEditorContent() {
                                         type="color"
                                         value={selectedSection.styles?.buttonColor || selectedSection.settings?.buttonColor || site?.globalTheme?.buttonColor || '#c5a880'}
                                         onChange={(e) => {
-                                          updateSelectedStyle('buttonColor', e.target.value);
-                                          updateSelectedSetting('buttonColor', e.target.value);
+                                          updateSelectedSectionProps({
+                                            styles: { buttonColor: e.target.value },
+                                            settings: { buttonColor: e.target.value }
+                                          });
                                         }}
                                         className="w-6 h-6 rounded-lg cursor-pointer border border-stone-300"
                                       />
@@ -1597,8 +1603,8 @@ function VisualEditorContent() {
                                       </span>
                                     </label>
                                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${selectedSection.settings?.showTopBar !== false
-                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                        : 'bg-stone-100 text-stone-500 border border-stone-200'
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : 'bg-stone-100 text-stone-500 border border-stone-200'
                                       }`}>
                                       <span className={`w-1.5 h-1.5 rounded-full ${selectedSection.settings?.showTopBar !== false ? 'bg-emerald-500' : 'bg-stone-400'
                                         }`} />
@@ -1717,8 +1723,8 @@ function VisualEditorContent() {
                                   </label>
 
                                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all ${selectedSection.settings?.enableCarousel !== false
-                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                      : 'bg-stone-100 text-stone-500 border border-stone-200'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-stone-100 text-stone-500 border border-stone-200'
                                     }`}>
                                     <span className={`w-1.5 h-1.5 rounded-full ${selectedSection.settings?.enableCarousel !== false ? 'bg-emerald-500' : 'bg-stone-400'
                                       }`} />
@@ -1733,8 +1739,8 @@ function VisualEditorContent() {
                                       type="button"
                                       onClick={() => updateSelectedSetting('activeSlideIndex', 0)}
                                       className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${(selectedSection.settings?.activeSlideIndex ?? 0) === 0
-                                          ? 'bg-white text-stone-900 shadow-xs'
-                                          : 'text-stone-600 hover:text-stone-900'
+                                        ? 'bg-white text-stone-900 shadow-xs'
+                                        : 'text-stone-600 hover:text-stone-900'
                                         }`}
                                     >
                                       Slide 1
@@ -1743,8 +1749,8 @@ function VisualEditorContent() {
                                       type="button"
                                       onClick={() => updateSelectedSetting('activeSlideIndex', 1)}
                                       className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${(selectedSection.settings?.activeSlideIndex ?? 0) === 1
-                                          ? 'bg-white text-stone-900 shadow-xs'
-                                          : 'text-stone-600 hover:text-stone-900'
+                                        ? 'bg-white text-stone-900 shadow-xs'
+                                        : 'text-stone-600 hover:text-stone-900'
                                         }`}
                                     >
                                       Slide 2
@@ -1822,9 +1828,10 @@ function VisualEditorContent() {
                                           type="color"
                                           value={selectedSection.styles?.buttonColor || selectedSection.settings?.buttonColor || selectedSection.settings?.slide1ButtonColor || site?.globalTheme?.buttonColor || '#c5a880'}
                                           onChange={(e) => {
-                                            updateSelectedStyle('buttonColor', e.target.value);
-                                            updateSelectedSetting('buttonColor', e.target.value);
-                                            updateSelectedSetting('slide1ButtonColor', e.target.value);
+                                            updateSelectedSectionProps({
+                                              styles: { buttonColor: e.target.value },
+                                              settings: { buttonColor: e.target.value, slide1ButtonColor: e.target.value }
+                                            });
                                           }}
                                           className="w-6 h-6 rounded-lg cursor-pointer border border-stone-300"
                                         />
@@ -2097,15 +2104,13 @@ function VisualEditorContent() {
                                       return (
                                         <div
                                           key={idx}
-                                          className={`p-3 bg-stone-50 border rounded-2xl space-y-3 transition-colors ${
-                                            isSignature ? 'border-amber-400/80 bg-amber-50/20' : 'border-stone-200'
-                                          }`}
+                                          className={`p-3 bg-stone-50 border rounded-2xl space-y-3 transition-colors ${isSignature ? 'border-amber-400/80 bg-amber-50/20' : 'border-stone-200'
+                                            }`}
                                         >
                                           <div className="flex items-center justify-between border-b border-stone-200/80 pb-2">
                                             <div className="flex items-center gap-2">
-                                              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                                                isSignature ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white'
-                                              }`}>
+                                              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isSignature ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white'
+                                                }`}>
                                                 {isSignature ? '🌟 Photo 1 (Grand format Signature)' : `Photo ${idx + 1}`}
                                               </span>
                                             </div>
@@ -2420,8 +2425,9 @@ function VisualEditorContent() {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        updateSelectedStyle('buttonColor', undefined);
-                                        updateSelectedStyle('buttonTextColor', undefined);
+                                        updateSelectedSectionProps({
+                                          styles: { buttonColor: undefined, buttonTextColor: undefined }
+                                        });
                                       }}
                                       className="text-[10px] text-amber-600 hover:underline"
                                     >
@@ -2452,12 +2458,12 @@ function VisualEditorContent() {
                                         key={idx}
                                         type="button"
                                         onClick={() => {
-                                          updateSelectedStyle('buttonColor', b.bg);
-                                          updateSelectedStyle('buttonTextColor', b.text);
+                                          updateSelectedSectionProps({
+                                            styles: { buttonColor: b.bg, buttonTextColor: b.text }
+                                          });
                                         }}
-                                        className={`h-7 rounded-lg border transition-all flex items-center justify-center ${
-                                          isSel ? 'ring-2 ring-amber-500 border-white scale-105 shadow-sm' : 'border-slate-300 hover:scale-102'
-                                        }`}
+                                        className={`h-7 rounded-lg border transition-all flex items-center justify-center ${isSel ? 'ring-2 ring-amber-500 border-white scale-105 shadow-sm' : 'border-slate-300 hover:scale-102'
+                                          }`}
                                         style={{ backgroundColor: b.bg }}
                                         title={b.name}
                                       >
@@ -2943,6 +2949,9 @@ function VisualEditorContent() {
                     onSelect={() => handleSelectSection(section.id)}
                     siteTheme={site?.globalTheme}
                     siteData={{
+                      siteId: site?.id,
+                      subdomain: site?.subdomain_slug,
+                      companyInfo: site?.companyInfo,
                       products: site?.products || [],
                       services: site?.services || [],
                       teamMembers: site?.teamMembers || [],

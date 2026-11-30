@@ -40,6 +40,7 @@ interface SectionRendererProps {
   siteData?: {
     siteId?: string;
     subdomain?: string;
+    companyInfo?: any;
     products?: any[];
     services?: any[];
     teamMembers?: any[];
@@ -127,7 +128,7 @@ export default function SectionRenderer({
             setLocalBookings(data.bookings);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [siteData?.siteId, isEditor]);
 
@@ -309,7 +310,7 @@ export default function SectionRenderer({
       const dayIndex = d.getDay(); // 0 is Sunday, 1 is Monday...
       const dayNames = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
       const currentDayName = dayNames[dayIndex];
-      const foundHour = (siteData?.openingHours || []).find((h: any) => 
+      const foundHour = (siteData?.openingHours || []).find((h: any) =>
         (h.day_of_week && h.day_of_week.toLowerCase() === currentDayName.toLowerCase()) ||
         (h.day && h.day.toLowerCase() === currentDayName.toLowerCase())
       );
@@ -361,7 +362,7 @@ export default function SectionRenderer({
     }
 
     // Check collision against booked appointments on this date
-    const dayBookings = localBookings.filter((b: any) => 
+    const dayBookings = localBookings.filter((b: any) =>
       b.booking_date === selectedDate && b.status !== 'CANCELLED'
     );
 
@@ -374,7 +375,7 @@ export default function SectionRenderer({
 
     if (selectedStaff && selectedStaff.id !== 'any') {
       // Specific hairdresser or colorist selected
-      const staffBusy = collidingBookings.some((b: any) => 
+      const staffBusy = collidingBookings.some((b: any) =>
         b.team_member_id === selectedStaff.id ||
         (b.team_member_name && selectedStaff.name && b.team_member_name.toLowerCase().trim() === selectedStaff.name.toLowerCase().trim())
       );
@@ -533,11 +534,10 @@ export default function SectionRenderer({
                     setSelectedService(srv);
                     setBookingStep(selectedStaff ? 3 : 2);
                   }}
-                  className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between hover:shadow-xs ${
-                    selectedService?.id === srv.id
+                  className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all flex items-center justify-between hover:shadow-xs ${selectedService?.id === srv.id
                       ? 'border-amber-600 bg-amber-50/70 ring-2 ring-amber-500/20'
                       : 'border-stone-200 hover:border-amber-400 hover:bg-stone-50'
-                  }`}
+                    }`}
                 >
                   <div className="space-y-1">
                     <span className="text-[10px] font-bold uppercase text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded-full">
@@ -589,11 +589,10 @@ export default function SectionRenderer({
                   setSelectedSlot('');
                   setBookingStep(3);
                 }}
-                className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 hover:shadow-xs ${
-                  selectedStaff?.id === 'any'
+                className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 hover:shadow-xs ${selectedStaff?.id === 'any'
                     ? 'border-amber-600 bg-amber-50/70 ring-2 ring-amber-500/20'
                     : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50'
-                }`}
+                  }`}
               >
                 <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
                   <User className="w-6 h-6" />
@@ -613,11 +612,10 @@ export default function SectionRenderer({
                     setSelectedSlot('');
                     setBookingStep(3);
                   }}
-                  className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 hover:shadow-xs ${
-                    selectedStaff?.id === tm.id
+                  className={`p-4 rounded-2xl border text-center cursor-pointer transition-all space-y-2 hover:shadow-xs ${selectedStaff?.id === tm.id
                       ? 'border-amber-600 bg-amber-50/70 ring-2 ring-amber-500/20'
                       : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50'
-                  }`}
+                    }`}
                 >
                   <img
                     src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
@@ -672,11 +670,10 @@ export default function SectionRenderer({
                   className="w-full p-2.5 rounded-xl border border-stone-200 text-xs font-bold text-stone-800 outline-none focus:border-amber-600 bg-white"
                 />
 
-                <div className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
-                  dayInfo.isOpen
+                <div className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${dayInfo.isOpen
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                     : 'bg-amber-50 border-amber-200 text-amber-800'
-                }`}>
+                  }`}>
                   <span className={`w-2 h-2 rounded-full ${dayInfo.isOpen ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                   <span className="font-medium text-[11px]">
                     {dayInfo.isOpen
@@ -722,13 +719,12 @@ export default function SectionRenderer({
                           onClick={() => {
                             if (!isUnavailable) setSelectedSlot(slot);
                           }}
-                          className={`py-2 px-1 text-center rounded-xl border text-xs font-mono font-bold transition-all flex flex-col items-center justify-center ${
-                            isUnavailable
+                          className={`py-2 px-1 text-center rounded-xl border text-xs font-mono font-bold transition-all flex flex-col items-center justify-center ${isUnavailable
                               ? 'bg-stone-100/90 text-stone-400 border-stone-200/80 cursor-not-allowed opacity-60'
                               : isChosen
-                              ? 'bg-stone-900 text-white border-stone-900 shadow-md ring-2 ring-amber-500/30'
-                              : 'bg-white text-stone-800 border-stone-200 hover:border-amber-400 hover:bg-amber-50/40 cursor-pointer'
-                          }`}
+                                ? 'bg-stone-900 text-white border-stone-900 shadow-md ring-2 ring-amber-500/30'
+                                : 'bg-white text-stone-800 border-stone-200 hover:border-amber-400 hover:bg-amber-50/40 cursor-pointer'
+                            }`}
                         >
                           <span className={isUnavailable ? 'line-through' : ''}>{slot}</span>
                           {isUnavailable && (
@@ -954,13 +950,31 @@ export default function SectionRenderer({
           ========================================================================= */}
       {section.type === 'header' && (() => {
         const showTopBar = settings.showTopBar !== false;
-        const phoneVal = settings.phone !== undefined ? settings.phone : '+1 555 123 4567';
-        const emailVal = settings.email !== undefined ? settings.email : 'contact@hairstudio.com';
-        const brandNameVal = settings.brandName !== undefined ? settings.brandName : 'HairStudio';
-        const subtitleVal = settings.subtitle !== undefined ? settings.subtitle : 'Salon de coiffure';
+        
+        // Brand identity smart resolution with companyInfo precedence over legacy template demo defaults
+        const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
+        const brandNameVal = (settings.brandName && settings.brandName !== 'HairStudio' && settings.brandName !== 'L’Atelier BARON' && settings.brandName !== "L'Atelier BARON")
+          ? settings.brandName
+          : fallbackBrand;
+
+        const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Salon de coiffure';
+        const subtitleVal = (settings.subtitle && settings.subtitle !== 'Salon de coiffure')
+          ? settings.subtitle
+          : fallbackSubtitle;
+
+        const fallbackPhone = siteData?.companyInfo?.phone || '01 42 68 00 00';
+        const phoneVal = (settings.phone && settings.phone !== '+1 555 123 4567')
+          ? settings.phone
+          : fallbackPhone;
+
+        const fallbackEmail = siteData?.companyInfo?.email || 'bojejea@gmail.com';
+        const emailVal = (settings.email && settings.email !== 'contact@hairstudio.com' && settings.email !== 'contact@latelier-baron.fr')
+          ? settings.email
+          : fallbackEmail;
+
         const ctaTextVal = settings.ctaButtonText !== undefined ? settings.ctaButtonText : 'Prendre rendez-vous';
         const ctaLinkVal = settings.ctaButtonLink !== undefined ? settings.ctaButtonLink : '#reservation';
-        const logoUrl = settings.logoUrl;
+        const logoUrl = settings.logoUrl || siteData?.companyInfo?.logoUrl;
 
         const hasPhone = Boolean(phoneVal && phoneVal.trim() !== '');
         const hasEmail = Boolean(emailVal && emailVal.trim() !== '');
@@ -1085,8 +1099,8 @@ export default function SectionRenderer({
                         }
                       }}
                       className={`transition-colors cursor-pointer ${idx === 0
-                          ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5'
-                          : 'hover:text-amber-600'
+                        ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5'
+                        : 'hover:text-amber-600'
                         }`}
                     >
                       {link.label}
@@ -1136,11 +1150,11 @@ export default function SectionRenderer({
             subtitle: settings.subtitle !== undefined ? settings.subtitle : 'Un salon de coiffure d’exception pour sublimer votre style.',
             ctaPrimaryText: settings.ctaPrimaryText !== undefined ? settings.ctaPrimaryText : 'Prendre rendez-vous',
             ctaPrimaryLink: settings.ctaPrimaryLink !== undefined ? settings.ctaPrimaryLink : '/reservation',
-            bgImageUrl: settings.slide1BgImageUrl !== undefined 
-              ? settings.slide1BgImageUrl 
+            bgImageUrl: settings.slide1BgImageUrl !== undefined
+              ? settings.slide1BgImageUrl
               : (settings.bgImageUrl || ''),
-            imageUrl: settings.slide1ImageUrl !== undefined 
-              ? settings.slide1ImageUrl 
+            imageUrl: settings.slide1ImageUrl !== undefined
+              ? settings.slide1ImageUrl
               : (settings.heroImageUrl !== undefined ? settings.heroImageUrl : '/images/slides/slide-1.png')
           },
           ...(isCarouselEnabled ? [{
@@ -1150,11 +1164,11 @@ export default function SectionRenderer({
             subtitle: settings.slide2Subtitle !== undefined ? settings.slide2Subtitle : 'Des coupes d’art, balayages lumineux et rituels personnalisés pour magnifier votre allure.',
             ctaPrimaryText: settings.slide2CtaText !== undefined ? settings.slide2CtaText : 'Découvrir nos rituels',
             ctaPrimaryLink: settings.slide2CtaLink !== undefined ? settings.slide2CtaLink : '#prestations',
-            bgImageUrl: settings.slide2BgImageUrl !== undefined 
-              ? settings.slide2BgImageUrl 
+            bgImageUrl: settings.slide2BgImageUrl !== undefined
+              ? settings.slide2BgImageUrl
               : '',
-            imageUrl: settings.slide2ImageUrl !== undefined 
-              ? settings.slide2ImageUrl 
+            imageUrl: settings.slide2ImageUrl !== undefined
+              ? settings.slide2ImageUrl
               : '/images/slides/slide-2.png'
           }] : [])
         ];
@@ -1431,8 +1445,11 @@ export default function SectionRenderer({
                     <button
                       type="button"
                       onClick={() => scrollToBooking()}
-                      className="px-6 py-2.5 rounded-full text-xs font-bold text-stone-900 shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2"
-                      style={{ backgroundColor: primaryColor }}
+                      className="px-6 py-2.5 rounded-full text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2"
+                      style={{
+                        backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                        color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
+                      }}
                     >
                       <span>{settings.buttonText || settings.ctaPrimaryText}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -1608,11 +1625,10 @@ export default function SectionRenderer({
                   <div
                     key={idx}
                     onClick={() => setPreviewGalleryItem(item)}
-                    className={`group relative overflow-hidden rounded-xl sm:rounded-2xl border border-stone-200/90 bg-stone-900 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${
-                      isFeatured
+                    className={`group relative overflow-hidden rounded-xl sm:rounded-2xl border border-stone-200/90 bg-stone-900 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${isFeatured
                         ? 'sm:col-span-2 lg:col-span-2 row-span-2 h-[280px] sm:h-[320px] lg:h-[360px]'
                         : 'col-span-1 row-span-1 h-[135px] sm:h-[155px] lg:h-[175px]'
-                    }`}
+                      }`}
                   >
                     {/* Image HD avec zoom progressif */}
                     <img
@@ -1646,9 +1662,8 @@ export default function SectionRenderer({
                             {item.category}
                           </span>
                         )}
-                        <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${
-                          isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-xs sm:text-[13px]'
-                        }`}>
+                        <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-xs sm:text-[13px]'
+                          }`}>
                           {item.title}
                         </h3>
                       </div>
@@ -1857,82 +1872,126 @@ export default function SectionRenderer({
       {/* =========================================================================
           09. FOOTER LUXE SOMBRE DU SALON DE COIFFURE
           ========================================================================= */}
-      {(section.type === 'footer' || section.type === 'salon_footer') && (
-        <footer
-          id="contact"
-          className="bg-[#121214] text-stone-400 text-xs border-t border-stone-800"
-          style={{ backgroundColor: styles.bgColor || '#121214' }}
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 space-y-12">
+      {(section.type === 'footer' || section.type === 'salon_footer') && (() => {
+        const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
+        const brandNameVal = (settings.brandName && settings.brandName !== 'HairStudio' && settings.brandName !== 'L’Atelier BARON' && settings.brandName !== "L'Atelier BARON")
+          ? settings.brandName
+          : fallbackBrand;
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 text-left items-start">
+        const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Salon de coiffure';
+        const subtitleVal = (settings.subtitle && settings.subtitle !== 'Salon de coiffure')
+          ? settings.subtitle
+          : fallbackSubtitle;
 
-              {/* Col 1 : Logo & Silhouette */}
-              <div className="md:col-span-4 space-y-3">
-                <div className="flex items-center gap-3">
-                  <HairStudioLogo className="w-9 h-9" color={primaryColor} />
-                  <div>
-                    <span className="text-lg font-serif font-bold text-white tracking-tight block">
-                      {settings.brandName || 'HairStudio'}
-                    </span>
-                    <span className="text-[9px] font-medium tracking-[0.2em] uppercase text-stone-400 block -mt-0.5">
-                      {settings.subtitle || 'Salon de coiffure'}
-                    </span>
+        const fallbackPhone = siteData?.companyInfo?.phone || '01 42 68 00 00';
+        const phoneVal = (settings.phone && settings.phone !== '+1 555 123 4567')
+          ? settings.phone
+          : fallbackPhone;
+
+        const fallbackEmail = siteData?.companyInfo?.email || 'bojejea@gmail.com';
+        const emailVal = (settings.email && settings.email !== 'contact@hairstudio.com' && settings.email !== 'contact@latelier-baron.fr')
+          ? settings.email
+          : fallbackEmail;
+
+        const fallbackAddress = siteData?.companyInfo?.address || '18 Rue Royale, 75008 Paris';
+        const addressVal = (settings.address && settings.address !== '45 Avenue de la Beauté, Paris 75008')
+          ? settings.address
+          : fallbackAddress;
+
+        const copyrightVal = settings.copyright && !settings.copyright.includes('HairStudio') && !settings.copyright.includes('BARON')
+          ? settings.copyright
+          : `© 2026 ${brandNameVal}. Tous droits réservés.`;
+
+        const logoUrl = settings.logoUrl || siteData?.companyInfo?.logoUrl;
+
+        return (
+          <footer
+            id="contact"
+            className="bg-[#121214] text-stone-400 text-xs border-t border-stone-800"
+            style={{ backgroundColor: styles.bgColor || '#121214' }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 space-y-12">
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 text-left items-start">
+
+                {/* Col 1 : Logo & Silhouette */}
+                <div className="md:col-span-4 space-y-3">
+                  <div className="flex items-center gap-3">
+                    {logoUrl ? (
+                      <img
+                        src={logoUrl}
+                        alt={brandNameVal}
+                        className="h-9 w-auto max-w-[120px] object-contain rounded-md"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <HairStudioLogo className="w-9 h-9" color={primaryColor} />
+                    )}
+                    <div>
+                      <span className="text-lg font-serif font-bold text-white tracking-tight block">
+                        {brandNameVal}
+                      </span>
+                      <span className="text-[9px] font-medium tracking-[0.2em] uppercase text-stone-400 block -mt-0.5">
+                        {subtitleVal}
+                      </span>
+                    </div>
                   </div>
                 </div>
+
+                {/* Col 2 : Coordonnées (Adresse, Tél, Email) */}
+                <div className="md:col-span-4 space-y-2.5 text-stone-300">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                    <span>{addressVal}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                    <a href={`tel:${phoneVal}`} className="hover:text-amber-300 transition-colors">{phoneVal}</a>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                    <a href={`mailto:${emailVal}`} className="hover:text-amber-300 transition-colors">{emailVal}</a>
+                  </div>
+                </div>
+
+                {/* Col 3 : Suivez-nous & Réseaux sociaux */}
+                <div className="md:col-span-2 space-y-3">
+                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">Suivez-nous</h4>
+                  <div className="flex items-center gap-3 text-stone-300">
+                    <a href={settings.facebookUrl || "https://facebook.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                      <Facebook className="w-4 h-4" />
+                    </a>
+                    <a href={settings.instagramUrl || "https://instagram.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                      <Instagram className="w-4 h-4" />
+                    </a>
+                    <a href={settings.youtubeUrl || "https://youtube.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                      <Youtube className="w-4 h-4" />
+                    </a>
+                    <a href={settings.tiktokUrl || "https://tiktok.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                      <TikTokIcon className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Col 4 : Liens Légaux */}
+                <div className="md:col-span-2 space-y-2 text-[11px] text-stone-400 text-left md:text-right">
+                  <div><a href="#" className="hover:text-stone-200 transition-colors">Mentions légales</a></div>
+                  <div><a href="#" className="hover:text-stone-200 transition-colors">Politique de confidentialité</a></div>
+                </div>
+
               </div>
 
-              {/* Col 2 : Coordonnées (Adresse, Tél, Email) */}
-              <div className="md:col-span-4 space-y-2.5 text-stone-300">
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                  <span>{settings.address || '45 Avenue de la Beauté, Paris 75008'}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                  <span>{settings.phone || '+1 555 123 4567'}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                  <span>{settings.email || 'contact@hairstudio.com'}</span>
-                </div>
-              </div>
-
-              {/* Col 3 : Suivez-nous & Réseaux sociaux */}
-              <div className="md:col-span-2 space-y-3">
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider">Suivez-nous</h4>
-                <div className="flex items-center gap-3 text-stone-300">
-                  <a href="https://facebook.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                    <Facebook className="w-4 h-4" />
-                  </a>
-                  <a href="https://instagram.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                    <Instagram className="w-4 h-4" />
-                  </a>
-                  <a href="https://youtube.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                    <Youtube className="w-4 h-4" />
-                  </a>
-                  <a href="https://tiktok.com" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                    <TikTokIcon className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Col 4 : Liens Légaux */}
-              <div className="md:col-span-2 space-y-2 text-[11px] text-stone-400 text-left md:text-right">
-                <div><a href="#" className="hover:text-stone-200 transition-colors">Mentions légales</a></div>
-                <div><a href="#" className="hover:text-stone-200 transition-colors">Politique de confidentialité</a></div>
+              {/* Copyright centré */}
+              <div className="pt-6 border-t border-stone-800 text-center text-[11px] text-stone-500">
+                <p>{copyrightVal}</p>
               </div>
 
             </div>
-
-            {/* Copyright centré */}
-            <div className="pt-6 border-t border-stone-800 text-center text-[11px] text-stone-500">
-              <p>{settings.copyright || '© 2025 HairStudio. Tous droits réservés.'}</p>
-            </div>
-
-          </div>
-        </footer>
-      )}
+          </footer>
+        );
+      })()}
 
       {/* =========================================================================
           10. MODULE INTERACTIF DE RÉSERVATION EN TEMPS RÉEL (5 ÉTAPES)

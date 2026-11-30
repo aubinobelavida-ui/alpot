@@ -1169,7 +1169,7 @@ export function syncBojejeaSalonSite(db: DatabaseSync, targetUserId?: string) {
     db.prepare(`
       UPDATE site_instances 
       SET user_id = ?, status = 'PUBLISHED', name = 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception',
-          company_info_json = COALESCE(company_info_json, ?)
+          company_info_json = ?
       WHERE id = 'site-bojejea-baron'
          OR (user_id IN (SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com') AND template_id = 'tpl-luxe-barber')
     `).run(effectiveUserId, compInfo);
@@ -1440,7 +1440,11 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
 
 // Helper builder to generate complete Hair Salon pages (9 distinct modular blocks + booking engine)
 export function buildHairSalonPages(cfg: any) {
-  const brandName = cfg.brandName || 'HairStudio';
+  const brandName = cfg.brandName || 'BENIE COIFFURE';
+  const subtitle = cfg.subtitle || 'Beauté & Élégance';
+  const phone = cfg.phone || '01 42 68 00 00';
+  const email = cfg.email || 'bojejea@gmail.com';
+  const address = cfg.address || '18 Rue Royale, 75008 Paris';
   const primaryColor = cfg.primaryColor || '#c5a880';
 
   const navLinks = [
@@ -1457,9 +1461,9 @@ export function buildHairSalonPages(cfg: any) {
     name: '01. En-tête & Navigation',
     settings: {
       brandName,
-      subtitle: 'Salon de coiffure',
-      phone: '+1 555 123 4567',
-      email: 'contact@hairstudio.com',
+      subtitle,
+      phone,
+      email,
       navLinks,
       ctaButtonText: 'Réserver maintenant',
       ctaButtonLink: '/reservation'
@@ -1472,11 +1476,11 @@ export function buildHairSalonPages(cfg: any) {
     name: '09. Coordonnées & Horaires',
     settings: {
       brandName,
-      subtitle: 'Salon de coiffure',
-      copyright: `© 2025 ${brandName}. Tous droits réservés.`,
-      phone: '+1 555 123 4567',
-      email: 'contact@hairstudio.com',
-      address: '45 Avenue de la Beauté, Paris 75008',
+      subtitle,
+      copyright: `© 2026 ${brandName}. Tous droits réservés.`,
+      phone,
+      email,
+      address,
       hours: [
         { day: 'Lundi', hours: 'Fermé' },
         { day: 'Mardi', hours: '09:00 - 19:30' },

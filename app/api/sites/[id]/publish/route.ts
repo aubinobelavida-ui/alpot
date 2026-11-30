@@ -49,12 +49,12 @@ export async function POST(
     let openingHours: any[] = [];
     let reviews: any[] = [];
 
-    try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(id) as any[]; } catch {}
-    try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(id) as any[]; } catch {}
-    try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(id) as any[]; } catch {}
-    try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ?').all(id) as any[]; } catch {}
-    try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ?').all(id) as any[]; } catch {}
-    try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(id) as any[]; } catch {}
+    try { products = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(id) as any[]; } catch { }
+    try { services = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(id) as any[]; } catch { }
+    try { teamMembers = db.prepare('SELECT * FROM site_team_members WHERE site_id = ?').all(id) as any[]; } catch { }
+    try { galleryItems = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ?').all(id) as any[]; } catch { }
+    try { openingHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ?').all(id) as any[]; } catch { }
+    try { reviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(id) as any[]; } catch { }
 
     const snapshot = {
       siteInfo: {
