@@ -134,3 +134,69 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+// PATCH: Update booking status or notes (e.g. from Dashboard)
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: siteId } = await params;
+    const user = await getCurrentUser();
+    const hasAccess = await verifySiteAccess(siteId, user);
+
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Accès non autorisé' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { bookingId, status, notes } = body;
+
+    if (!bookingId) {
+      return NextResponse.json({ error: 'ID de réservation manquant' }, { status: 400 });
+    }
+
+    const db = getDb();
+    db.prepare(`
+      UPDATE site_bookings SET
+        status = COALESCE(?, status),
+        notes = COALESCE(?, notes),
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND site_id = ?
+    `).run(status || null, notes || null, bookingId, siteId);
+
+    return NextResponse.json({ success: true, message: 'Réservation mise à jour' });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE: Cancel/delete a booking
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: siteId } = await params;
+    const user = await getCurrentUser();
+    const hasAccess = await verifySiteAccess(siteId, user);
+
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Accès non autorisé' }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const bookingId = searchParams.get('bookingId');
+
+    if (!bookingId) {
+      return NextResponse.json({ error: 'ID de réservation manquant' }, { status: 400 });
+    }
+
+    const db = getDb();
+    db.prepare('DELETE FROM site_bookings WHERE id = ? AND site_id = ?').run(bookingId, siteId);
+
+    return NextResponse.json({ success: true, message: 'Réservation supprimée' });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

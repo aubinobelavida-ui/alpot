@@ -3,16 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  Globe, 
-  Edit3, 
-  ExternalLink, 
-  Settings, 
-  PlusCircle, 
-  CheckCircle, 
-  Clock, 
-  Sparkles, 
+import {
+  LayoutDashboard,
+  Globe,
+  Edit3,
+  ExternalLink,
+  Settings,
+  PlusCircle,
+  CheckCircle,
+  Clock,
+  Sparkles,
   ShieldCheck,
   Layers,
   ShoppingBag,
@@ -88,7 +88,7 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      
+
       {/* 5.1 Dashboard Welcome & Quick Stats */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-8 sm:p-10 text-white shadow-xl relative overflow-hidden">
         <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(ellipse_at_center,rgba(59,130,246,0.2),transparent)] pointer-events-none" />
@@ -211,20 +211,19 @@ export default function DashboardPage() {
 
                     <div className="grid grid-cols-2 gap-2">
                       <Link
-                        href={`/sites/${site.subdomain_slug}`}
-                        target="_blank"
-                        className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                        href={`/dashboard/sites/${site.id}`}
+                        className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-xs"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Prévisualiser</span>
+                        <LayoutDashboard className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Tableau de bord</span>
                       </Link>
 
                       <Link
-                        href={`/dashboard/sites/${site.id}`}
-                        className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                        href={`/onboarding/${site.id}`}
+                        className="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors border border-amber-200/60"
                       >
-                        <Settings className="w-3.5 h-3.5" />
-                        <span>Gérer mon site</span>
+                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Identité & Logo</span>
                       </Link>
                     </div>
                   </div>

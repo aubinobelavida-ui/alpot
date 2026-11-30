@@ -138,54 +138,66 @@ function CheckoutContent() {
   };
 
   if (successOrder) {
+    const firstSite = successOrder.createdSites?.[0];
+
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-6">
-        <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
-          <CheckCircle className="w-10 h-10" />
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
+        <div className="w-20 h-20 bg-gradient-to-br from-[#d4af37] to-[#936b28] text-slate-950 rounded-full flex items-center justify-center mx-auto shadow-xl shadow-[#c99846]/30 animate-pulse">
+          <Sparkles className="w-10 h-10" />
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-black text-slate-900">
+        <h1 className="text-3xl sm:text-4xl font-serif font-black text-slate-900">
           Félicitations pour votre acquisition !
         </h1>
 
-        <p className="text-slate-600 max-w-lg mx-auto">
-          Votre paiement de <strong>{successOrder.totalAmount?.toFixed(2)} €</strong> a été confirmé. Vos espaces de travail indépendants ont été générés avec succès.
+        <p className="text-slate-600 max-w-lg mx-auto text-sm sm:text-base">
+          Votre commande a été confirmée avec succès. Vous pouvez dès maintenant définir l’identité de votre salon (nom, logo, téléphone, adresse) pour configurer votre tableau de bord et votre site web.
         </p>
 
         {/* List of created site instances */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 text-left max-w-md mx-auto space-y-3 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">Vos nouveaux sites web :</h3>
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 text-left max-w-lg mx-auto space-y-3 shadow-sm">
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Votre nouvel établissement :</h3>
           {successOrder.createdSites?.map((s: any) => (
-            <div key={s.siteId} className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
+            <div key={s.siteId} className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-bold text-slate-900">{s.name}</div>
-                <div className="text-xs text-blue-600 font-mono">{s.subdomain}.helpot.fr</div>
+                <div className="text-base font-bold text-slate-900">{s.name}</div>
+                <div className="text-xs text-amber-700 font-mono">{s.subdomain}.helpot.fr</div>
               </div>
-              <Link
-                href={`/editor/${s.siteId}`}
-                className="text-xs font-bold px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-              >
-                Personnaliser
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/onboarding/${s.siteId}`}
+                  className="text-xs font-bold px-3.5 py-2 bg-[#c99846] hover:bg-[#b58536] text-slate-950 rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Configurer</span>
+                </Link>
+                <Link
+                  href={`/dashboard/sites/${s.siteId}`}
+                  className="text-xs font-bold px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition-colors"
+                >
+                  Tableau de bord
+                </Link>
+              </div>
             </div>
           ))}
         </div>
 
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/dashboard"
-            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition-all"
-          >
-            Accéder à mon Espace Client
-          </Link>
-          {successOrder.createdSites?.[0] && (
+          {firstSite && (
             <Link
-              href={`/editor/${successOrder.createdSites[0].siteId}`}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-all"
+              href={`/onboarding/${firstSite.siteId}`}
+              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-[#d4af37] via-[#c99846] to-[#b38434] hover:from-[#e0bd47] hover:to-[#c4923b] text-slate-950 font-black text-sm shadow-xl shadow-[#c99846]/20 transition-all flex items-center justify-center gap-2"
             >
-              Ouvrir l’éditeur visuel
+              <Sparkles className="w-4 h-4 text-slate-950" />
+              <span>Configurer mon salon (Logo, Coordonnées & Dashboard)</span>
             </Link>
           )}
+          <Link
+            href={firstSite ? `/dashboard/sites/${firstSite.siteId}` : '/dashboard'}
+            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition-all"
+          >
+            Accéder directement au Tableau de bord
+          </Link>
         </div>
       </div>
     );

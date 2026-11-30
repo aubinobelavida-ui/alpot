@@ -4,60 +4,199 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
-  ArrowLeft, 
-  Edit3, 
-  Globe, 
-  Settings, 
-  Layers, 
+  Home, 
+  Calendar, 
+  Scissors, 
+  Users, 
+  Image as ImageIcon, 
   Palette, 
-  Building2, 
-  Share2, 
-  CheckCircle, 
-  ShoppingBag, 
-  Mail, 
+  Settings, 
+  HelpCircle, 
+  ExternalLink, 
+  LogOut, 
+  Bell, 
+  Headphones, 
+  Sparkles, 
+  Camera, 
+  TrendingUp, 
+  Check, 
+  CheckCircle2, 
+  Clock, 
+  MoreVertical, 
+  CalendarPlus, 
+  UserPlus, 
   Plus, 
-  Save, 
-  ExternalLink,
-  ShieldCheck,
-  Trash2
+  Tag, 
+  Gift, 
+  Paintbrush, 
+  ArrowRight, 
+  Upload, 
+  X, 
+  RefreshCw, 
+  Trash2, 
+  Menu,
+  ChevronDown,
+  Store,
+  Phone,
+  Mail,
+  MapPin,
+  CheckCheck
 } from 'lucide-react';
 
-export default function SiteManagementPage() {
+// Theme Presets for the Client Space
+type DashboardThemeKey = 'gold-black' | 'champagne-rose' | 'emerald-gold' | 'sapphire-gold' | 'cognac-amber';
+
+interface DashboardTheme {
+  id: DashboardThemeKey;
+  name: string;
+  badge: string;
+  primaryBg: string;
+  sidebarBg: string;
+  cardBg: string;
+  accentGold: string;
+  accentGoldLight: string;
+  accentGoldHover: string;
+  borderGold: string;
+  textGold: string;
+  headerBg: string;
+}
+
+const DASHBOARD_THEMES: Record<DashboardThemeKey, DashboardTheme> = {
+  'gold-black': {
+    id: 'gold-black',
+    name: 'Noir & Or Prestige',
+    badge: 'Prestige',
+    primaryBg: '#0f1015',
+    sidebarBg: '#11131a',
+    cardBg: '#ffffff',
+    accentGold: '#d4af37',
+    accentGoldLight: '#f3e5ab',
+    accentGoldHover: '#c5a028',
+    borderGold: '#c99846',
+    textGold: '#b38434',
+    headerBg: '#ffffff'
+  },
+  'champagne-rose': {
+    id: 'champagne-rose',
+    name: 'Champagne & Rose Poudré',
+    badge: 'Douceur',
+    primaryBg: '#151014',
+    sidebarBg: '#1a1318',
+    cardBg: '#ffffff',
+    accentGold: '#d9a08b',
+    accentGoldLight: '#fbece8',
+    accentGoldHover: '#c78a74',
+    borderGold: '#d9a08b',
+    textGold: '#b87560',
+    headerBg: '#ffffff'
+  },
+  'emerald-gold': {
+    id: 'emerald-gold',
+    name: 'Émeraude Royal & Or',
+    badge: 'Majestueux',
+    primaryBg: '#0a1410',
+    sidebarBg: '#0e1c17',
+    cardBg: '#ffffff',
+    accentGold: '#c5a059',
+    accentGoldLight: '#e8f3ee',
+    accentGoldHover: '#ad8740',
+    borderGold: '#2d6a4f',
+    textGold: '#1b4332',
+    headerBg: '#ffffff'
+  },
+  'sapphire-gold': {
+    id: 'sapphire-gold',
+    name: 'Bleu Nuit Saphir & Or',
+    badge: 'Élégance',
+    primaryBg: '#0b1120',
+    sidebarBg: '#0e1628',
+    cardBg: '#ffffff',
+    accentGold: '#e0b04c',
+    accentGoldLight: '#eef2ff',
+    accentGoldHover: '#ca9b3b',
+    borderGold: '#3b82f6',
+    textGold: '#1d4ed8',
+    headerBg: '#ffffff'
+  },
+  'cognac-amber': {
+    id: 'cognac-amber',
+    name: 'Chocolat Cuir & Ambre',
+    badge: 'Chaleureux',
+    primaryBg: '#16100b',
+    sidebarBg: '#1e1610',
+    cardBg: '#ffffff',
+    accentGold: '#d9822b',
+    accentGoldLight: '#fff3e0',
+    accentGoldHover: '#bf6c1b',
+    borderGold: '#d9822b',
+    textGold: '#a85714',
+    headerBg: '#ffffff'
+  }
+};
+
+export default function ClientDashboardPage() {
   const params = useParams();
   const router = useRouter();
   const siteId = params.id as string;
 
-  const [activeTab, setActiveTab] = useState<'pages' | 'general' | 'data' | 'leads'>('pages');
   const [loading, setLoading] = useState(true);
   const [site, setSite] = useState<any>(null);
   const [pages, setPages] = useState<any[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
+  const [homePageId, setHomePageId] = useState<string>('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Active theme
+  const [currentThemeKey, setCurrentThemeKey] = useState<DashboardThemeKey>('gold-black');
+  const currentTheme = DASHBOARD_THEMES[currentThemeKey];
+
+  // Salon identity data
+  const [brandName, setBrandName] = useState('HairStudio');
+  const [subtitle, setSubtitle] = useState('Beauté & Élégance');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [phone, setPhone] = useState('+33 1 42 68 55 00');
+  const [email, setEmail] = useState('contact@hairstudio.fr');
+  const [address, setAddress] = useState('45 Avenue de la Beauté, 75008 Paris');
+  const [bannerImageUrl, setBannerImageUrl] = useState('/images/slides/slide-1.png');
+
+  // Business Data
+  const [bookings, setBookings] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
-  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [galleryItems, setGalleryItems] = useState<any[]>([]);
 
-  // Editable fields
-  const [siteName, setSiteName] = useState('');
-  const [subdomain, setSubdomain] = useState('');
-  const [customDomain, setCustomDomain] = useState('');
-  const [primaryColor, setPrimaryColor] = useState('#2563eb');
-  const [secondaryColor, setSecondaryColor] = useState('#0f172a');
-  const [seoTitle, setSeoTitle] = useState('');
-  const [seoDesc, setSeoDesc] = useState('');
-  const [companyPhone, setCompanyPhone] = useState('');
-  const [companyAddress, setCompanyAddress] = useState('');
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState('');
+  // Modals state
+  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [showThemeModal, setShowThemeModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [showNotificationToast, setShowNotificationToast] = useState<string | null>(null);
 
-  // New item modal state
-  const [showAddData, setShowAddData] = useState(false);
-  const [newItemTitle, setNewItemTitle] = useState('');
-  const [newItemPrice, setNewItemPrice] = useState('');
-  const [newItemDesc, setNewItemDesc] = useState('');
+  // Camera modal tab
+  const [cameraTab, setCameraTab] = useState<'gallery' | 'upload' | 'url'>('gallery');
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [customBannerUrl, setCustomBannerUrl] = useState('');
 
+  // Sample gallery images for quick selection
+  const sampleBannerImages = [
+    { title: 'Slide 1 — Modèle Blonde & Salon', url: '/images/slides/slide-1.png' },
+    { title: 'Slide 2 — Modèle Brunette Épurée', url: '/images/slides/slide-2.png' },
+    { title: 'Salon Lumineux & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=80' },
+    { title: 'Atelier Chic & Fauteuils Cuir', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1200&q=80' },
+    { title: 'Ambiance Soins & Bien-être', url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80' }
+  ];
+
+  // Load site and all business data
   useEffect(() => {
-    async function loadSite() {
+    async function fetchSiteData() {
       try {
         setLoading(true);
+
+        // Load saved theme preference if any
+        const savedTheme = localStorage.getItem(`helpot_theme_${siteId}`) as DashboardThemeKey;
+        if (savedTheme && DASHBOARD_THEMES[savedTheme]) {
+          setCurrentThemeKey(savedTheme);
+        }
+
         const res = await fetch(`/api/sites/${siteId}`);
         const data = await res.json();
         if (!res.ok) {
@@ -65,489 +204,1409 @@ export default function SiteManagementPage() {
           return;
         }
 
-        setSite(data.site);
+        const s = data.site;
+        setSite(s);
         setPages(data.pages || []);
 
-        setSiteName(data.site.name || '');
-        setSubdomain(data.site.subdomain_slug || '');
-        setCustomDomain(data.site.custom_domain || '');
-        setPrimaryColor(data.site.globalTheme?.primaryColor || '#2563eb');
-        setSecondaryColor(data.site.globalTheme?.secondaryColor || '#0f172a');
-        setSeoTitle(data.site.seoMeta?.title || '');
-        setSeoDesc(data.site.seoMeta?.description || '');
-        setCompanyPhone(data.site.companyInfo?.phone || '');
-        setCompanyAddress(data.site.companyInfo?.address || '');
+        // Company info
+        if (s.name) setBrandName(s.name.split('—')[0].trim());
+        if (s.companyInfo?.companyName) setBrandName(s.companyInfo.companyName);
+        if (s.companyInfo?.subtitle) setSubtitle(s.companyInfo.subtitle);
+        if (s.companyInfo?.logoUrl) setLogoUrl(s.companyInfo.logoUrl);
+        if (s.companyInfo?.phone) setPhone(s.companyInfo.phone);
+        if (s.companyInfo?.email) setEmail(s.companyInfo.email);
+        if (s.companyInfo?.address) setAddress(s.companyInfo.address);
 
-        // Fetch data (products, services, leads)
-        const dataRes = await fetch(`/api/sites/${siteId}/data`);
-        const dataJson = await dataRes.json();
-        setProducts(dataJson.products || []);
-        setServices(dataJson.services || []);
-        setSubmissions(dataJson.submissions || []);
+        // Theme from DB if saved
+        if (s.globalTheme?.dashboardTheme && DASHBOARD_THEMES[s.globalTheme.dashboardTheme as DashboardThemeKey]) {
+          setCurrentThemeKey(s.globalTheme.dashboardTheme as DashboardThemeKey);
+        }
+
+        // Fetch home page sections to get slide1 / banner image
+        const homePage = data.pages?.find((p: any) => p.is_home) || data.pages?.[0];
+        if (homePage) {
+          setHomePageId(homePage.id);
+          const pageRes = await fetch(`/api/sites/${siteId}/pages/${homePage.id}`);
+          const pageData = await pageRes.json();
+          const heroSec = pageData.sections?.find((sec: any) => sec.type === 'hero');
+          if (heroSec?.settings?.slide1ImageUrl) {
+            setBannerImageUrl(heroSec.settings.slide1ImageUrl);
+          } else if (heroSec?.settings?.bgImageUrl) {
+            setBannerImageUrl(heroSec.settings.bgImageUrl);
+          }
+        }
+
+        // Bookings
+        if (s.bookings && s.bookings.length > 0) {
+          setBookings(s.bookings);
+        } else {
+          // Default luxury appointments matching mockup
+          setBookings([
+            {
+              id: 'bk-1',
+              client_name: 'Marie Dubois',
+              booking_date: 'Sam. 29 Nov. 2026',
+              booking_time: '09:00',
+              service_title: 'Coupe + Brushing',
+              team_member_name: 'Julie Dupont',
+              status: 'CONFIRMED',
+              avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80'
+            },
+            {
+              id: 'bk-2',
+              client_name: 'Claire Bernard',
+              booking_date: 'Sam. 29 Nov. 2026',
+              booking_time: '10:30',
+              service_title: 'Coloration',
+              team_member_name: 'Sophie Martin',
+              status: 'PENDING',
+              avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80'
+            },
+            {
+              id: 'bk-3',
+              client_name: 'Anne Lefèvre',
+              booking_date: 'Sam. 29 Nov. 2026',
+              booking_time: '14:00',
+              service_title: 'Brushing',
+              team_member_name: 'Julie Dupont',
+              status: 'CONFIRMED',
+              avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'
+            },
+            {
+              id: 'bk-4',
+              client_name: 'Isabelle Petit',
+              booking_date: 'Sam. 29 Nov. 2026',
+              booking_time: '16:00',
+              service_title: 'Coupe Femme',
+              team_member_name: 'Sophie Martin',
+              status: 'PENDING',
+              avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80'
+            }
+          ]);
+        }
+
+        // Services
+        if (s.services && s.services.length > 0) {
+          setServices(s.services);
+        } else {
+          setServices([
+            { id: 'srv-1', title: 'Coupe Femme', price_starting_at: 25 },
+            { id: 'srv-2', title: 'Brushing', price_starting_at: 30 },
+            { id: 'srv-3', title: 'Coloration', price_starting_at: 50 },
+            { id: 'srv-4', title: 'Soin Capillaire', price_starting_at: 35 }
+          ]);
+        }
+
+        // Team members
+        if (s.teamMembers && s.teamMembers.length > 0) {
+          setTeamMembers(s.teamMembers);
+        } else {
+          setTeamMembers([
+            { id: 'tm-1', name: 'Sophie', role: 'Coiffeuse', avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80' },
+            { id: 'tm-2', name: 'Julie', role: 'Coiffeuse', avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' },
+            { id: 'tm-3', name: 'Thomas', role: 'Coiffeur', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
+            { id: 'tm-4', name: 'Emma', role: 'Coiffeuse', avatar_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80' }
+          ]);
+        }
+
+        // Gallery items
+        if (s.galleryItems && s.galleryItems.length > 0) {
+          setGalleryItems(s.galleryItems);
+        } else {
+          setGalleryItems([
+            { id: 'gal-1', image_url: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=300&q=80' },
+            { id: 'gal-2', image_url: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?auto=format&fit=crop&w=300&q=80' },
+            { id: 'gal-3', image_url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=300&q=80' },
+            { id: 'gal-4', image_url: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=300&q=80' }
+          ]);
+        }
+
       } catch (err) {
-        console.error(err);
+        console.error('Error fetching site dashboard:', err);
       } finally {
         setLoading(false);
       }
     }
-    loadSite();
+    fetchSiteData();
   }, [siteId, router]);
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaveError('');
-    setSaveSuccess(false);
+  // Toast notification helper
+  const triggerToast = (msg: string) => {
+    setShowNotificationToast(msg);
+    setTimeout(() => setShowNotificationToast(null), 3500);
+  };
 
+  // Switch Theme
+  const handleThemeChange = async (themeKey: DashboardThemeKey) => {
+    setCurrentThemeKey(themeKey);
+    localStorage.setItem(`helpot_theme_${siteId}`, themeKey);
+    setShowThemeModal(false);
+    triggerToast(`Thème « ${DASHBOARD_THEMES[themeKey].name} » appliqué`);
+
+    // Persist to site global theme
     try {
-      const res = await fetch(`/api/sites/${siteId}`, {
+      await fetch(`/api/sites/${siteId}/business-data`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: siteName,
-          subdomain_slug: subdomain,
-          custom_domain: customDomain,
-          globalTheme: { primaryColor, secondaryColor, font: 'Inter', radius: '8px' },
-          seoMeta: { title: seoTitle, description: seoDesc },
-          companyInfo: { phone: companyPhone, address: companyAddress }
+          globalTheme: { ...(site?.globalTheme || {}), dashboardTheme: themeKey }
         })
       });
+    } catch {
+      // Local storage already holds the fallback
+    }
+  };
 
-      const json = await res.json();
-      if (!res.ok) {
-        setSaveError(json.error || 'Erreur lors de l’enregistrement');
+  // Handle Banner Image Selection / Update
+  const handleUpdateBannerImage = async (newUrl: string) => {
+    if (!newUrl) return;
+    setBannerImageUrl(newUrl);
+    setShowCameraModal(false);
+
+    try {
+      const res = await fetch(`/api/sites/${siteId}/banner`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bannerImageUrl: newUrl })
+      });
+      if (res.ok) {
+        triggerToast('Photo de bannière mise à jour avec succès');
       } else {
-        setSaveSuccess(true);
-        setTimeout(() => setSaveSuccess(false), 3000);
+        triggerToast('Photo appliquée localement');
+      }
+    } catch {
+      triggerToast('Photo appliquée localement');
+    }
+  };
+
+  // Upload file for banner
+  const handleBannerFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploadingBanner(true);
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+
+      if (res.ok && data.url) {
+        handleUpdateBannerImage(data.url);
+      } else {
+        triggerToast(data.error || 'Erreur d’importation');
       }
     } catch (err: any) {
-      setSaveError(err.message);
+      triggerToast(err.message || 'Erreur de connexion');
+    } finally {
+      setUploadingBanner(false);
     }
   };
 
-  const handleAddDataItem = async (e: React.FormEvent) => {
+  // Save Settings from modal
+  const handleSaveCompanySettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    const isEcommerce = site.type === 'ECOMMERCE' || site.type === 'HYBRID';
-    const entityType = isEcommerce ? 'product' : 'service';
-
-    const res = await fetch(`/api/sites/${siteId}/data`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        entityType,
-        data: {
-          title: newItemTitle,
-          description: newItemDesc,
-          price: parseFloat(newItemPrice) || 0,
-          price_starting_at: parseFloat(newItemPrice) || 0
-        }
-      })
-    });
-
-    if (res.ok) {
-      setShowAddData(false);
-      setNewItemTitle('');
-      setNewItemPrice('');
-      setNewItemDesc('');
-      // Reload data
-      const dataRes = await fetch(`/api/sites/${siteId}/data`);
-      const dataJson = await dataRes.json();
-      setProducts(dataJson.products || []);
-      setServices(dataJson.services || []);
+    try {
+      const res = await fetch(`/api/sites/${siteId}/onboarding`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brandName,
+          subtitle,
+          logoUrl,
+          phone,
+          email,
+          address
+        })
+      });
+      if (res.ok) {
+        setShowSettingsModal(false);
+        triggerToast('Coordonnées du salon mises à jour');
+      }
+    } catch (err: any) {
+      triggerToast(err.message || 'Erreur lors de la sauvegarde');
     }
   };
 
-  if (loading || !site) {
+  // Toggle booking status
+  const handleToggleBookingStatus = async (bookingId: string, currentStatus: string) => {
+    const nextStatus = currentStatus === 'CONFIRMED' ? 'PENDING' : 'CONFIRMED';
+    setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: nextStatus } : b));
+    triggerToast(`Statut mis à jour : ${nextStatus === 'CONFIRMED' ? 'Confirmé' : 'En attente'}`);
+
+    try {
+      await fetch(`/api/sites/${siteId}/bookings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId, status: nextStatus })
+      });
+    } catch {
+      // Local state already updated
+    }
+  };
+
+  if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-24 text-center">
-        <div className="inline-block animate-spin rounded-full h-10 w-10 border-4 border-blue-600 border-t-transparent" />
-        <p className="mt-4 text-sm font-medium text-slate-500">Chargement des paramètres du site...</p>
+      <div className="min-h-screen bg-[#0f1015] flex flex-col items-center justify-center text-white">
+        <div className="w-12 h-12 border-4 border-[#d4af37] border-t-transparent rounded-full animate-spin" />
+        <p className="mt-4 text-sm font-serif text-slate-300">Chargement de votre espace HairStudio...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="min-h-screen flex bg-[#fbf9f5] text-slate-900 font-sans selection:bg-[#d4af37] selection:text-black">
       
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div className="space-y-1">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 mb-1"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Retour à mes sites
-          </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{site.name}</h1>
-            <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-              site.status === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-            }`}>
-              {site.status === 'PUBLISHED' ? 'En ligne' : 'En personnalisation'}
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 font-mono">
-            Adresse : {site.subdomain_slug}.helpot.fr
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/editor/${site.id}`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all"
-          >
-            <Edit3 className="w-4 h-4" />
-            <span>Ouvrir l'Éditeur Visuel</span>
-          </Link>
-          <Link
-            href={`/sites/${site.subdomain_slug}`}
-            target="_blank"
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all"
-          >
-            <ExternalLink className="w-4 h-4" />
-            <span>Aperçu Public</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Tabs Bar */}
-      <div className="flex border-b border-slate-200 gap-6">
-        <button
-          onClick={() => setActiveTab('pages')}
-          className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
-            activeTab === 'pages' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          <span>Structure & Pages ({pages.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('general')}
-          className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
-            activeTab === 'general' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Settings className="w-4 h-4" />
-          <span>Paramètres généraux & SEO</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('data')}
-          className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
-            activeTab === 'data' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>{site.type === 'ECOMMERCE' ? 'Catalogue Produits' : 'Catalogue Services'}</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('leads')}
-          className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
-            activeTab === 'leads' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Mail className="w-4 h-4" />
-          <span>Demandes reçues ({submissions.length})</span>
-        </button>
-      </div>
-
-      {/* TAB 1: Pages & Structure */}
-      {activeTab === 'pages' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-600">
-              Toutes les pages disponibles dans votre site. Cliquez sur « Personnaliser » pour ouvrir l'éditeur visuel sur la page choisie.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {pages.map((p) => (
-              <div key={p.id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
-                      {p.is_home ? 'Page d’accueil' : 'Page secondaire'}
-                    </span>
-                    <h3 className="text-base font-bold text-slate-900 mt-0.5">{p.title}</h3>
-                    <div className="text-xs font-mono text-slate-400 mt-0.5">/{p.slug}</div>
-                  </div>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" title="Active" />
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-xs text-slate-400">Prête à être modifiée</span>
-                  <Link
-                    href={`/editor/${site.id}?pageId=${p.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white font-bold text-xs transition-colors"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Éditer la page</span>
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Toast Notification */}
+      {showNotificationToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#161920] border border-[#d4af37]/40 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md">
+          <CheckCircle2 className="w-5 h-5 text-[#d4af37]" />
+          <span className="text-xs font-semibold">{showNotificationToast}</span>
         </div>
       )}
 
-      {/* TAB 2: General Settings & SEO */}
-      {activeTab === 'general' && (
-        <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6 max-w-3xl">
-          <h2 className="text-lg font-bold text-slate-900">Identité visuelle & Domaine</h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Nom du site</label>
-              <input
-                type="text"
-                value={siteName}
-                onChange={(e) => setSiteName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Sous-domaine offert (*.helpot.fr)</label>
-              <div className="flex">
-                <input
-                  type="text"
-                  value={subdomain}
-                  onChange={(e) => setSubdomain(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-l-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 font-mono"
-                />
-                <span className="bg-slate-100 border border-l-0 border-slate-200 rounded-r-xl px-3 py-2.5 text-xs text-slate-500 font-mono flex items-center">
-                  .helpot.fr
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Couleur primaire de la marque</label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer"
-                />
-                <input
-                  type="text"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono"
+      {/* ======================================================== */}
+      {/* 1. LEFT SIDEBAR (Dark Luxury Black & Gold)               */}
+      {/* ======================================================== */}
+      <aside 
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0e1014] text-white flex flex-col justify-between transition-transform duration-300 lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+        style={{ backgroundColor: currentTheme.sidebarBg }}
+      >
+        {/* Top: Salon Branding & Logo */}
+        <div className="p-6 space-y-6">
+          
+          {/* Logo & Brand Box */}
+          <div className="flex flex-col items-center text-center space-y-2 pt-2">
+            {logoUrl ? (
+              <div className="w-16 h-16 rounded-2xl overflow-hidden bg-black/40 border-2 border-[#d4af37]/50 p-1 flex items-center justify-center shadow-lg shadow-[#d4af37]/10">
+                <img
+                  src={logoUrl}
+                  alt={brandName}
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    (e.target as any).style.display = 'none';
+                  }}
                 />
               </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Couleur secondaire</label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={secondaryColor}
-                  onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="w-10 h-10 rounded-xl border border-slate-200 cursor-pointer"
-                />
-                <input
-                  type="text"
-                  value={secondaryColor}
-                  onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono"
-                />
+            ) : (
+              /* Golden Salon Silhouette Crest from mockup */
+              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#d4af37] via-[#f3e5ab] to-[#997922] p-[2px] shadow-xl shadow-[#d4af37]/20 flex items-center justify-center">
+                <div className="w-full h-full bg-[#11131a] rounded-full flex items-center justify-center">
+                  <Scissors className="w-7 h-7 text-[#d4af37]" />
+                </div>
               </div>
-            </div>
-          </div>
+            )}
 
-          <h2 className="text-lg font-bold text-slate-900 pt-4 border-t border-slate-100">Coordonnées de l'entreprise</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Téléphone de contact</label>
-              <input
-                type="text"
-                placeholder="06 00 00 00 00"
-                value={companyPhone}
-                onChange={(e) => setCompanyPhone(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Adresse physique / Siège</label>
-              <input
-                type="text"
-                placeholder="10 Rue de la République, 75001 Paris"
-                value={companyAddress}
-                onChange={(e) => setCompanyAddress(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-          </div>
-
-          <h2 className="text-lg font-bold text-slate-900 pt-4 border-t border-slate-100">Optimisation Référencement (SEO)</h2>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Balise Titre Google (Meta Title)</label>
-              <input
-                type="text"
-                value={seoTitle}
-                onChange={(e) => setSeoTitle(e.target.value)}
-                placeholder="Nom entreprise — Votre activité principale"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Meta Description</label>
-              <textarea
-                rows={3}
-                value={seoDesc}
-                onChange={(e) => setSeoDesc(e.target.value)}
-                placeholder="Description concise pour les moteurs de recherche (max 160 caractères)..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-          </div>
-
-          {saveSuccess && (
-            <div className="p-3 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200">
-              ✓ Vos paramètres ont été enregistrés avec succès.
-            </div>
-          )}
-
-          {saveError && (
-            <div className="p-3 bg-rose-50 text-rose-700 text-xs font-bold rounded-xl border border-rose-200">
-              ✕ {saveError}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition-all"
-          >
-            <Save className="w-4 h-4" />
-            <span>Enregistrer les paramètres</span>
-          </button>
-        </form>
-      )}
-
-      {/* TAB 3: Business Data Catalog */}
-      {activeTab === 'data' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                {site.type === 'ECOMMERCE' ? 'Produits en vente' : 'Services & Prestations'}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Ces éléments sont automatiquement synchronisés avec les widgets de votre site.
+              <h1 className="text-xl font-serif font-black tracking-wide text-white">
+                {brandName}
+              </h1>
+              <p className="text-[11px] text-[#d4af37] font-medium tracking-wider">
+                {subtitle}
               </p>
             </div>
+          </div>
+
+          {/* Navigation Menu */}
+          <nav className="space-y-1 pt-2">
+            
+            {/* Tableau de bord (Active Pill) */}
             <button
-              onClick={() => setShowAddData(!showAddData)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs text-slate-950 transition-colors shadow-md"
+              style={{
+                backgroundColor: currentTheme.accentGold,
+                color: '#0e1014'
+              }}
             >
-              <Plus className="w-4 h-4" />
-              <span>Ajouter un élément</span>
+              <Home className="w-4 h-4" />
+              <span>Tableau de bord</span>
+            </button>
+
+            {/* Rendez-vous (with notification badge 5) */}
+            <button
+              onClick={() => setShowBookingModal(true)}
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <Calendar className="w-4 h-4 text-slate-400" />
+                <span>Rendez-vous</span>
+              </div>
+              <span className="w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                5
+              </span>
+            </button>
+
+            {/* Prestations */}
+            <Link
+              href={`/editor/${siteId}?tab=content`}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <Scissors className="w-4 h-4 text-slate-400" />
+              <span>Prestations</span>
+            </Link>
+
+            {/* Équipe */}
+            <Link
+              href={`/editor/${siteId}?tab=content`}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <Users className="w-4 h-4 text-slate-400" />
+              <span>Équipe</span>
+            </Link>
+
+            {/* Galerie */}
+            <button
+              onClick={() => setShowCameraModal(true)}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <ImageIcon className="w-4 h-4 text-slate-400" />
+              <span>Galerie</span>
+            </button>
+
+            {/* Personnalisation du site */}
+            <Link
+              href={`/editor/${siteId}`}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <Palette className="w-4 h-4 text-slate-400" />
+              <span>Personnalisation du site</span>
+            </Link>
+
+            {/* Paramètres (Opens Coordonnées / Identity Drawer) */}
+            <button
+              onClick={() => setShowSettingsModal(true)}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <Settings className="w-4 h-4 text-slate-400" />
+              <span>Paramètres</span>
+            </button>
+
+            {/* Aide */}
+            <button
+              onClick={() => triggerToast('Centre d’assistance disponible 24/7')}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <HelpCircle className="w-4 h-4 text-slate-400" />
+              <span>Aide</span>
+            </button>
+          </nav>
+        </div>
+
+        {/* Bottom Area: External Link Button & User Profile */}
+        <div className="p-5 space-y-4 relative overflow-hidden">
+          
+          {/* Subtle gold ribbon curves decoration at bottom */}
+          <div className="absolute -bottom-8 -left-8 w-44 h-44 pointer-events-none opacity-20">
+            <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
+              <path d="M0,100 C30,70 70,80 100,50 C60,40 20,60 0,100 Z" fill="#d4af37" />
+              <path d="M0,100 C40,50 80,60 100,20 C70,30 30,40 0,100 Z" fill="#f3e5ab" opacity="0.6" />
+            </svg>
+          </div>
+
+          {/* "Voir mon site" Framed Pill */}
+          <Link
+            href={`/sites/${site?.subdomain_slug || 'hairstudio'}`}
+            target="_blank"
+            className="w-full py-2.5 px-4 rounded-xl border border-[#d4af37]/40 hover:border-[#d4af37] bg-black/30 hover:bg-[#d4af37]/10 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-inner"
+          >
+            <span>Voir mon site</span>
+            <ExternalLink className="w-3.5 h-3.5 text-[#d4af37]" />
+          </Link>
+
+          {/* User Profile Card */}
+          <div className="pt-2 border-t border-white/10 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80"
+                alt="Sophie Martin"
+                className="w-9 h-9 rounded-full object-cover border border-[#d4af37]/50 shadow-sm"
+              />
+              <div className="text-left">
+                <div className="text-xs font-bold text-white leading-tight">Sophie Martin</div>
+                <div className="text-[10px] text-slate-400">Propriétaire</div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => router.push('/login')}
+              title="Déconnexion"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-white/5 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Add Item form */}
-          {showAddData && (
-            <form onSubmit={handleAddDataItem} className="bg-white p-6 rounded-2xl border border-blue-200 shadow-md space-y-4 max-w-lg">
-              <h4 className="text-sm font-bold text-slate-900">Nouvel élément de catalogue</h4>
+        </div>
+      </aside>
+
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 bg-black/60 z-30 lg:hidden backdrop-blur-sm"
+        />
+      )}
+
+      {/* ======================================================== */}
+      {/* 2. MAIN CONTENT AREA                                     */}
+      {/* ======================================================== */}
+      <main className="flex-1 lg:ml-64 flex flex-col min-h-screen bg-[#f7f5f0]">
+        
+        {/* Top Header Bar */}
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-xs">
+          
+          {/* Left Greeting & Mobile Toggle */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 rounded-xl text-slate-600 hover:bg-stone-100 lg:hidden"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <div>
+              <h2 className="text-base sm:text-lg font-serif font-bold text-slate-900 leading-tight">
+                Bonjour Sophie Martin !
+              </h2>
+              <p className="text-xs text-slate-500">
+                Voici un aperçu de votre salon aujourd'hui.
+              </p>
+            </div>
+          </div>
+
+          {/* Right Action Icons: Notification, Palette Theme Switcher, Assistance */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            
+            {/* Notification Bell */}
+            <div className="relative">
+              <button 
+                onClick={() => triggerToast('Vous avez 3 nouveaux rendez-vous à valider')}
+                className="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-700 transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+              </button>
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-600 text-white rounded-full text-[10px] font-bold flex items-center justify-center">
+                3
+              </span>
+            </div>
+
+            {/* Dashboard Color Theme Customizer Button ("permettre aussi qu'on change les couleurs de l'espace utilisateur") */}
+            <button
+              onClick={() => setShowThemeModal(true)}
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-700 text-xs font-semibold border border-stone-200 transition-all shadow-xs"
+              title="Changer les couleurs de l'espace client"
+            >
+              <Palette className="w-3.5 h-3.5 text-[#d4af37]" />
+              <span>Couleurs de l'espace</span>
+            </button>
+
+            {/* Assistance Button */}
+            <button
+              onClick={() => triggerToast('Notre équipe support vous répond sous 5 minutes')}
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-slate-900 text-xs font-bold shadow-xs transition-all hover:opacity-95"
+              style={{ backgroundColor: currentTheme.accentGold }}
+            >
+              <Headphones className="w-3.5 h-3.5" />
+              <span>Assistance</span>
+            </button>
+
+          </div>
+        </header>
+
+        {/* Dashboard Main Container */}
+        <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+          
+          {/* ======================================================== */}
+          {/* 3. PANORAMIC HERO BANNER WITH CAMERA BUTTON              */}
+          {/* ======================================================== */}
+          <div className="relative rounded-3xl overflow-hidden shadow-lg border border-stone-200/80 min-h-[220px] sm:min-h-[260px] flex items-center">
+            
+            {/* Banner Background Photo */}
+            <img
+              src={bannerImageUrl}
+              alt="Hero Banner"
+              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500"
+              onError={() => setBannerImageUrl('/images/slides/slide-1.png')}
+            />
+
+            {/* Dark & Gold Gradient Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
+
+            {/* Floating Camera Button (as explicitly requested by the user!) */}
+            <div className="absolute top-4 right-4 z-10">
+              <button
+                onClick={() => setShowCameraModal(true)}
+                className="group flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-[#d4af37] text-white hover:text-slate-950 text-xs font-bold backdrop-blur-md border border-white/20 transition-all shadow-lg"
+                title="Changer la photo de la bannière"
+              >
+                <Camera className="w-4 h-4 text-[#d4af37] group-hover:text-slate-950 transition-colors" />
+                <span className="hidden sm:inline">Changer la bannière</span>
+              </button>
+            </div>
+
+            {/* Banner Center/Left Content */}
+            <div className="relative z-10 p-6 sm:p-10 max-w-2xl text-white space-y-3">
+              <h2 className="text-2xl sm:text-4xl font-serif font-black tracking-wide">
+                {brandName}
+              </h2>
+              <p className="text-sm sm:text-xl text-[#f3e5ab] font-serif italic font-normal tracking-wide">
+                Votre beauté, notre passion
+              </p>
+
+              <div className="pt-2">
+                <Link
+                  href={`/editor/${siteId}`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-slate-950 font-bold text-xs shadow-md transition-all hover:scale-105"
+                  style={{ backgroundColor: currentTheme.accentGold }}
+                >
+                  <Paintbrush className="w-3.5 h-3.5" />
+                  <span>Personnaliser mon site</span>
+                </Link>
+              </div>
+            </div>
+
+          </div>
+
+          {/* ======================================================== */}
+          {/* 4. 4 KPI STAT CARDS                                      */}
+          {/* ======================================================== */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            
+            {/* KPI 1: Rendez-vous aujourd'hui */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+              <div className="space-y-1">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">24</span>
+                <p className="text-xs text-slate-500 font-medium">Rendez-vous aujourd'hui</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                  <span>↑ +12%</span>
+                </div>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
+                <Calendar className="w-6 h-6 text-[#d4af37]" />
+              </div>
+            </div>
+
+            {/* KPI 2: Prestations populaires */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+              <div className="space-y-1">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">12</span>
+                <p className="text-xs text-slate-500 font-medium">Prestations populaires</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                  <span>↑ +8%</span>
+                </div>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
+                <Scissors className="w-6 h-6 text-[#d4af37]" />
+              </div>
+            </div>
+
+            {/* KPI 3: Membres de l'équipe */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+              <div className="space-y-1">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">5</span>
+                <p className="text-xs text-slate-500 font-medium">Membres de l'équipe</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                  <span>→ 100% actifs</span>
+                  <div className="flex -space-x-1.5 ml-1">
+                    <img className="w-4 h-4 rounded-full border border-white" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=50&q=80" alt="team" />
+                    <img className="w-4 h-4 rounded-full border border-white" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=50&q=80" alt="team" />
+                    <img className="w-4 h-4 rounded-full border border-white" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=50&q=80" alt="team" />
+                  </div>
+                </div>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
+                <Users className="w-6 h-6 text-[#d4af37]" />
+              </div>
+            </div>
+
+            {/* KPI 4: Chiffre d'affaires ce mois */}
+            <div className="bg-white rounded-2xl p-5 border border-stone-200/80 shadow-xs flex items-center justify-between">
+              <div className="space-y-1">
+                <span className="text-2xl sm:text-3xl font-black text-slate-900">1 250 €</span>
+                <p className="text-xs text-slate-500 font-medium">Chiffre d'affaires ce mois</p>
+                <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 pt-0.5">
+                  <span>↑ +15%</span>
+                </div>
+              </div>
+              <div className="w-12 h-12 rounded-full bg-[#fbf6ea] border border-[#d4af37]/30 flex items-center justify-center shrink-0">
+                <TrendingUp className="w-6 h-6 text-[#d4af37]" />
+              </div>
+            </div>
+
+          </div>
+
+          {/* ======================================================== */}
+          {/* 5. SPLIT MIDDLE ROW: PROCHAINS RENDEZ-VOUS & GESTION     */}
+          {/* ======================================================== */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            {/* Left (~60%): Prochains rendez-vous */}
+            <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-stone-200/80 shadow-xs space-y-4">
+              
+              <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-slate-700" />
+                  <h3 className="text-sm font-bold text-slate-900">Prochains rendez-vous</h3>
+                </div>
+                <button
+                  onClick={() => setShowBookingModal(true)}
+                  className="text-xs font-semibold text-slate-600 hover:text-[#d4af37] flex items-center gap-1 transition-colors"
+                >
+                  <span>Voir tous les rendez-vous</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Bookings List */}
+              <div className="space-y-3">
+                {bookings.slice(0, 4).map((bk) => (
+                  <div
+                    key={bk.id}
+                    className="p-3.5 rounded-2xl bg-stone-50 hover:bg-[#fcfaf5] border border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                  >
+                    {/* Client info & avatar */}
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={bk.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                        alt={bk.client_name}
+                        className="w-9 h-9 rounded-full object-cover border border-stone-200 shrink-0"
+                      />
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">{bk.client_name}</div>
+                        <div className="text-[11px] text-slate-400">
+                          {bk.booking_date} • <span className="font-semibold text-slate-600">{bk.booking_time}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Service & Staff */}
+                    <div className="text-xs text-left sm:text-right space-y-0.5">
+                      <div className="font-semibold text-slate-800">{bk.service_title}</div>
+                      <div className="text-[11px] text-slate-500">{bk.team_member_name}</div>
+                    </div>
+
+                    {/* Status Pill & Actions */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleToggleBookingStatus(bk.id, bk.status)}
+                        className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${
+                          bk.status === 'CONFIRMED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                        }`}
+                        title="Cliquer pour basculer le statut"
+                      >
+                        {bk.status === 'CONFIRMED' ? 'Confirmé' : 'En attente'}
+                      </button>
+
+                      <button
+                        onClick={() => triggerToast(`Détails du rendez-vous #${bk.id}`)}
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                  </div>
+                ))}
+              </div>
+
+            </div>
+
+            {/* Right (~40%): Gestion rapide */}
+            <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-stone-200/80 shadow-xs space-y-4">
+              
+              <div className="flex items-center gap-2 pb-3 border-b border-stone-100">
+                <Sparkles className="w-4 h-4 text-[#d4af37]" />
+                <h3 className="text-sm font-bold text-slate-900">Gestion rapide</h3>
+              </div>
+
+              {/* 3x2 Action Cards Grid matching mockup */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                
+                {/* 1. Ajouter un rendez-vous */}
+                <button
+                  onClick={() => setShowBookingModal(true)}
+                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
+                    <CalendarPlus className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Ajouter un rendez-vous
+                  </span>
+                </button>
+
+                {/* 2. Ajouter un membre */}
+                <Link
+                  href={`/editor/${siteId}?tab=content`}
+                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
+                    <UserPlus className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Ajouter un membre
+                  </span>
+                </Link>
+
+                {/* 3. Ajouter des photos */}
+                <button
+                  onClick={() => setShowCameraModal(true)}
+                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Ajouter des photos
+                  </span>
+                </button>
+
+                {/* 4. Modifier les tarifs */}
+                <Link
+                  href={`/editor/${siteId}?tab=content`}
+                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
+                    <Tag className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Modifier les tarifs
+                  </span>
+                </Link>
+
+                {/* 5. Gérer les offres spéciales */}
+                <button
+                  onClick={() => triggerToast('Module promotions & cartes cadeaux activé')}
+                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
+                    <Gift className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Gérer les offres spéciales
+                  </span>
+                </button>
+
+                {/* 6. Modifier le style du site */}
+                <Link
+                  href={`/editor/${siteId}?tab=theme`}
+                  className="p-3 rounded-2xl bg-[#fcfaf5] hover:bg-[#f6ebd4] border border-[#d4af37]/20 flex flex-col items-center text-center justify-center gap-2 transition-all group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#d4af37] group-hover:scale-110 transition-transform">
+                    <Paintbrush className="w-4 h-4" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Modifier le style du site
+                  </span>
+                </Link>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* ======================================================== */}
+          {/* 6. BOTTOM ROW: 4 FEATURE MODULE CARDS                    */}
+          {/* ======================================================== */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            
+            {/* Module 1: Vos prestations */}
+            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Titre / Intitulé</label>
+                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <Scissors className="w-4 h-4 text-[#d4af37]" />
+                    <span>Vos prestations</span>
+                  </div>
+                  <Link href={`/editor/${siteId}?tab=content`} className="text-[11px] text-slate-400 hover:text-slate-700">
+                    Voir tout →
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-3 pt-3">
+                  <img
+                    src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=150&q=80"
+                    alt="Prestation"
+                    className="w-16 h-20 rounded-xl object-cover shrink-0 shadow-xs"
+                  />
+                  <div className="space-y-1.5 flex-1 text-xs">
+                    <div className="flex items-center justify-between text-slate-800">
+                      <span className="flex items-center gap-1.5 text-[11px]">
+                        <Check className="w-3 h-3 text-[#d4af37]" /> Coupe Femme
+                      </span>
+                      <span className="font-bold text-[11px]">25 €</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-800">
+                      <span className="flex items-center gap-1.5 text-[11px]">
+                        <Check className="w-3 h-3 text-[#d4af37]" /> Brushing
+                      </span>
+                      <span className="font-bold text-[11px]">30 €</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-800">
+                      <span className="flex items-center gap-1.5 text-[11px]">
+                        <Check className="w-3 h-3 text-[#d4af37]" /> Coloration
+                      </span>
+                      <span className="font-bold text-[11px]">50 €</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-800">
+                      <span className="flex items-center gap-1.5 text-[11px]">
+                        <Check className="w-3 h-3 text-[#d4af37]" /> Soin Capillaire
+                      </span>
+                      <span className="font-bold text-[11px]">35 €</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                href={`/editor/${siteId}?tab=content`}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
+                style={{ backgroundColor: currentTheme.accentGold }}
+              >
+                Gérer les prestations
+              </Link>
+            </div>
+
+            {/* Module 2: Votre équipe */}
+            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <Users className="w-4 h-4 text-[#d4af37]" />
+                    <span>Votre équipe</span>
+                  </div>
+                  <Link href={`/editor/${siteId}?tab=content`} className="text-[11px] text-slate-400 hover:text-slate-700">
+                    Voir tout →
+                  </Link>
+                </div>
+
+                {/* 4 Team circular photos */}
+                <div className="grid grid-cols-4 gap-2 text-center pt-3">
+                  {teamMembers.slice(0, 4).map((tm) => (
+                    <div key={tm.id} className="space-y-1">
+                      <img
+                        src={tm.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80'}
+                        alt={tm.name}
+                        className="w-12 h-12 rounded-full object-cover mx-auto border-2 border-stone-100 shadow-xs"
+                      />
+                      <div className="text-[11px] font-bold text-slate-900 truncate">{tm.name}</div>
+                      <div className="text-[9px] text-slate-400 truncate">{tm.role}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Link
+                href={`/editor/${siteId}?tab=content`}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
+                style={{ backgroundColor: currentTheme.accentGold }}
+              >
+                Gérer l'équipe
+              </Link>
+            </div>
+
+            {/* Module 3: Votre galerie */}
+            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <ImageIcon className="w-4 h-4 text-[#d4af37]" />
+                    <span>Votre galerie</span>
+                  </div>
+                  <button onClick={() => setShowCameraModal(true)} className="text-[11px] text-slate-400 hover:text-slate-700">
+                    Voir tout →
+                  </button>
+                </div>
+
+                {/* 4 Gallery thumbnails */}
+                <div className="grid grid-cols-4 gap-2 pt-3">
+                  {galleryItems.slice(0, 4).map((gi, idx) => (
+                    <div key={idx} className="aspect-3/4 rounded-xl overflow-hidden bg-stone-100 shadow-xs border border-stone-100">
+                      <img
+                        src={gi.image_url || 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=200&q=80'}
+                        alt="Galerie"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowCameraModal(true)}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
+                style={{ backgroundColor: currentTheme.accentGold }}
+              >
+                Gérer la galerie
+              </button>
+            </div>
+
+            {/* Module 4: Personnalisation du site */}
+            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <Palette className="w-4 h-4 text-[#d4af37]" />
+                    <span>Personnalisation du site</span>
+                  </div>
+                </div>
+
+                {/* Miniature Site Preview Card */}
+                <div className="mt-3 relative aspect-16/9 rounded-xl overflow-hidden border border-stone-200 shadow-inner group">
+                  <img
+                    src={bannerImageUrl}
+                    alt="Site miniature"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-2 text-center">
+                    <span className="text-white text-[11px] font-serif font-black">{brandName}</span>
+                  </div>
+                </div>
+
+                {/* Status checks */}
+                <div className="pt-3 space-y-1 text-[11px] text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Thème : Élégance</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Couleurs : {currentTheme.name}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Sections : 8/8 actives</span>
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                href={`/editor/${siteId}`}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-slate-950 text-center transition-colors shadow-xs"
+                style={{ backgroundColor: currentTheme.accentGold }}
+              >
+                Personnaliser maintenant
+              </Link>
+            </div>
+
+          </div>
+
+        </div>
+
+      </main>
+
+      {/* ======================================================== */}
+      {/* 7. MODAL: CAMERA / BANNER IMAGE CHANGER                  */}
+      {/* ======================================================== */}
+      {showCameraModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Camera className="w-5 h-5 text-[#d4af37]" />
+                <h3 className="text-base font-bold text-white">Changer la photo de bannière Hero</h3>
+              </div>
+              <button
+                onClick={() => setShowCameraModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex items-center gap-2 bg-[#0e1014] p-1 rounded-xl text-xs">
+              <button
+                onClick={() => setCameraTab('gallery')}
+                className={`flex-1 py-2 rounded-lg font-bold transition-colors ${
+                  cameraTab === 'gallery' ? 'bg-[#d4af37] text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Galerie du salon
+              </button>
+              <button
+                onClick={() => setCameraTab('upload')}
+                className={`flex-1 py-2 rounded-lg font-bold transition-colors ${
+                  cameraTab === 'upload' ? 'bg-[#d4af37] text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Importer du PC
+              </button>
+              <button
+                onClick={() => setCameraTab('url')}
+                className={`flex-1 py-2 rounded-lg font-bold transition-colors ${
+                  cameraTab === 'url' ? 'bg-[#d4af37] text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                URL Web
+              </button>
+            </div>
+
+            {/* Tab 1: Salon Gallery */}
+            {cameraTab === 'gallery' && (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-400">Sélectionnez une photo haute définition pour votre bannière :</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-64 overflow-y-auto pr-1">
+                  {sampleBannerImages.map((img, i) => (
+                    <div
+                      key={i}
+                      onClick={() => handleUpdateBannerImage(img.url)}
+                      className="group cursor-pointer aspect-16/10 rounded-xl overflow-hidden relative border-2 border-white/10 hover:border-[#d4af37] transition-all"
+                    >
+                      <img src={img.url} alt={img.title} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/50 group-hover:bg-black/20 flex items-end p-2 transition-colors">
+                        <span className="text-[10px] font-bold text-white leading-tight drop-shadow">{img.title}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Upload from PC */}
+            {cameraTab === 'upload' && (
+              <div className="space-y-4 text-center py-4">
+                <label className="border-2 border-dashed border-[#d4af37]/40 hover:border-[#d4af37] rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBannerFileUpload}
+                    disabled={uploadingBanner}
+                    className="hidden"
+                  />
+                  {uploadingBanner ? (
+                    <RefreshCw className="w-8 h-8 text-[#d4af37] animate-spin mb-3" />
+                  ) : (
+                    <Upload className="w-8 h-8 text-[#d4af37] mb-3" />
+                  )}
+                  <span className="text-sm font-bold text-white">
+                    {uploadingBanner ? 'Téléversement en cours...' : 'Cliquez pour sélectionner une photo de votre PC'}
+                  </span>
+                  <span className="text-xs text-slate-400 mt-1">PNG, JPG, WebP jusqu’à 10 Mo</span>
+                </label>
+              </div>
+            )}
+
+            {/* Tab 3: URL Web */}
+            {cameraTab === 'url' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1.5">Lien direct de l'image (URL) :</label>
+                  <input
+                    type="text"
+                    value={customBannerUrl}
+                    onChange={(e) => setCustomBannerUrl(e.target.value)}
+                    placeholder="https://images.unsplash.com/photo-..."
+                    className="w-full px-4 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  />
+                </div>
+                <button
+                  onClick={() => handleUpdateBannerImage(customBannerUrl)}
+                  disabled={!customBannerUrl}
+                  className="w-full py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#c5a028] text-slate-950 font-bold text-xs disabled:opacity-50"
+                >
+                  Appliquer cette image
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 8. MODAL: DASHBOARD THEME / COLOR CUSTOMIZER             */}
+      {/* ======================================================== */}
+      {showThemeModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Palette className="w-5 h-5 text-[#d4af37]" />
+                <h3 className="text-base font-bold text-white">Couleurs de l'espace utilisateur</h3>
+              </div>
+              <button
+                onClick={() => setShowThemeModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300">
+              Choisissez l'ambiance visuelle pour votre barre latérale et vos boutons d'action :
+            </p>
+
+            <div className="space-y-2.5">
+              {(Object.keys(DASHBOARD_THEMES) as DashboardThemeKey[]).map((key) => {
+                const t = DASHBOARD_THEMES[key];
+                const isSelected = currentThemeKey === key;
+
+                return (
+                  <div
+                    key={key}
+                    onClick={() => handleThemeChange(key)}
+                    className={`p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all ${
+                      isSelected
+                        ? 'border-[#d4af37] bg-[#d4af37]/10'
+                        : 'border-white/10 bg-[#0e1014] hover:border-white/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {/* Swatch preview */}
+                      <div className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center overflow-hidden shadow-xs" style={{ backgroundColor: t.sidebarBg }}>
+                        <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: t.accentGold }} />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-white">{t.name}</div>
+                        <div className="text-[10px] text-slate-400">Ambiance {t.badge}</div>
+                      </div>
+                    </div>
+
+                    {isSelected && (
+                      <div className="w-6 h-6 rounded-full bg-[#d4af37] text-slate-950 flex items-center justify-center">
+                        <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 9. MODAL: PARAMÈTRES / COORDONNÉES DU SALON              */}
+      {/* ======================================================== */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Store className="w-5 h-5 text-[#d4af37]" />
+                <h3 className="text-base font-bold text-white">Identité & Coordonnées du Salon</h3>
+              </div>
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCompanySettings} className="space-y-4">
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">Nom de la boutique / salon</label>
                 <input
                   type="text"
                   required
-                  value={newItemTitle}
-                  onChange={(e) => setNewItemTitle(e.target.value)}
-                  placeholder="Ex: Table basse Chêne massif"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Prix (€)</label>
+                <label className="block text-xs text-slate-300 mb-1">Slogan / Sous-titre</label>
                 <input
-                  type="number"
-                  step="0.01"
-                  value={newItemPrice}
-                  onChange={(e) => setNewItemPrice(e.target.value)}
-                  placeholder="Ex: 120"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
+                  type="text"
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={newItemDesc}
-                  onChange={(e) => setNewItemDesc(e.target.value)}
-                  placeholder="Détails du produit ou de la prestation..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-blue-500"
+                <label className="block text-xs text-slate-300 mb-1">URL du Logo (ou via formulaire d'onboarding)</label>
+                <input
+                  type="text"
+                  value={logoUrl}
+                  onChange={(e) => setLogoUrl(e.target.value)}
+                  placeholder="https://.../logo.png"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
                 />
               </div>
-              <div className="flex gap-2 justify-end">
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1">Téléphone</label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1">E-mail</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">Adresse de la boutique</label>
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowAddData(false)}
-                  className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-800"
+                  onClick={() => setShowSettingsModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-blue-600 text-white font-bold text-xs rounded-xl hover:bg-blue-700"
+                  className="px-5 py-2 rounded-xl bg-[#d4af37] hover:bg-[#c5a028] text-slate-950 font-bold text-xs shadow-md"
                 >
-                  Enregistrer
+                  Enregistrer les modifications
                 </button>
               </div>
             </form>
-          )}
 
-          {/* Items List */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {(site.type === 'ECOMMERCE' ? products : services).map((item: any) => (
-              <div key={item.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-                <div className="flex justify-between items-start">
-                  <h4 className="text-sm font-bold text-slate-900">{item.title}</h4>
-                  <span className="text-xs font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg">
-                    {item.price || item.price_starting_at || 0} €
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 line-clamp-2">{item.description}</p>
-                {item.duration && (
-                  <div className="text-[11px] text-slate-400">Durée : {item.duration}</div>
-                )}
-              </div>
-            ))}
           </div>
         </div>
       )}
 
-      {/* TAB 4: Contact Submissions / Leads */}
-      {activeTab === 'leads' && (
-        <div className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">Demandes de contact reçues</h2>
-          {submissions.length === 0 ? (
-            <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 text-sm text-slate-500">
-              Aucun message reçu pour le moment. Vos demandes de devis et formulaires de contact apparaîtront ici.
+      {/* ======================================================== */}
+      {/* 10. MODAL: NOUVEAU RENDEZ-VOUS                           */}
+      {/* ======================================================== */}
+      {showBookingModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#15181f] text-white border border-[#d4af37]/40 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <CalendarPlus className="w-5 h-5 text-[#d4af37]" />
+                <h3 className="text-base font-bold text-white">Ajouter un rendez-vous</h3>
+              </div>
+              <button
+                onClick={() => setShowBookingModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          ) : (
-            <div className="space-y-3">
-              {submissions.map((sub: any) => (
-                <div key={sub.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-900">{sub.name || 'Visiteur'} ({sub.email})</span>
-                    <span className="text-slate-400">{new Date(sub.created_at).toLocaleString('fr-FR')}</span>
-                  </div>
-                  {sub.phone && <div className="text-xs text-slate-500">Tél : {sub.phone}</div>}
-                  <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-700">{sub.message}</div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-300 mb-1">Nom du client</label>
+                <input
+                  type="text"
+                  id="newClientName"
+                  placeholder="Ex: Camille Laurent"
+                  className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 mb-1">Prestation</label>
+                  <select
+                    id="newService"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  >
+                    <option value="Coupe Femme">Coupe Femme (25 €)</option>
+                    <option value="Coupe Homme">Coupe Homme (35 €)</option>
+                    <option value="Coloration">Coloration (50 €)</option>
+                    <option value="Balayage">Balayage (70 €)</option>
+                    <option value="Brushing">Brushing (30 €)</option>
+                  </select>
                 </div>
-              ))}
+
+                <div>
+                  <label className="block text-slate-300 mb-1">Coiffeur / Coiffeuse</label>
+                  <select
+                    id="newStylist"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  >
+                    <option value="Sophie Martin">Sophie Martin</option>
+                    <option value="Julie Dupont">Julie Dupont</option>
+                    <option value="Thomas Petit">Thomas Petit</option>
+                    <option value="Emma Bernard">Emma Bernard</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-300 mb-1">Date</label>
+                  <input
+                    type="date"
+                    id="newDate"
+                    defaultValue="2026-11-30"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-300 mb-1">Heure</label>
+                  <input
+                    type="time"
+                    id="newTime"
+                    defaultValue="11:00"
+                    className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-[#d4af37]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const clientInput = document.getElementById('newClientName') as HTMLInputElement;
+                    const serviceSelect = document.getElementById('newService') as HTMLSelectElement;
+                    const stylistSelect = document.getElementById('newStylist') as HTMLSelectElement;
+                    const timeInput = document.getElementById('newTime') as HTMLInputElement;
+
+                    const newBk = {
+                      id: `bk-${Date.now()}`,
+                      client_name: clientInput?.value || 'Nouveau Client',
+                      booking_date: "Aujourd'hui",
+                      booking_time: timeInput?.value || '11:00',
+                      service_title: serviceSelect?.value || 'Coupe Femme',
+                      team_member_name: stylistSelect?.value || 'Sophie Martin',
+                      status: 'CONFIRMED',
+                      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80'
+                    };
+
+                    setBookings(prev => [newBk, ...prev]);
+                    setShowBookingModal(false);
+                    triggerToast('Nouveau rendez-vous ajouté avec succès');
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#c5a028] text-slate-950 font-bold text-xs shadow-md"
+                >
+                  Confirmer le rendez-vous
+                </button>
+              </div>
+
             </div>
-          )}
+
+          </div>
         </div>
       )}
 
