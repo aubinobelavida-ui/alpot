@@ -462,7 +462,7 @@ export default function ClientDashboardPage() {
         if (savedBtn) setCustomButtonColor(savedBtn);
         if (savedBtnText) setCustomButtonTextColor(savedBtnText);
 
-        const res = await fetch(`/api/sites/${siteId}`);
+        const res = await fetch(`/api/sites/${siteId}`, { cache: 'no-store' });
         const data = await res.json();
         if (!res.ok) {
           router.push('/dashboard');

@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import { hydrateSiteFromCloud, pushSiteMetaToCloud } from '@/lib/cloud-sync';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(
   request: Request,
@@ -16,6 +19,8 @@ export async function GET(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, id);
+
     const site = db.prepare(`
       SELECT s.*, t.name as template_name, t.type as template_type
       FROM site_instances s
@@ -53,9 +58,9 @@ export async function GET(
       WHERE site_id = ?
       ORDER BY sort_order ASC
     `).all(id) as any[];
-    const teamMembers = rawTeam.map(t => ({
+    const teamMembers = rawTeam.map((t) => ({
       ...t,
-      specialties: t.specialties_json ? JSON.parse(t.specialties_json) : []
+      specialties: t.specialties_json ? JSON.parse(t.specialties_json) : [],
     }));
 
     const openingHours = db.prepare(`
@@ -82,22 +87,29 @@ export async function GET(
       ORDER BY booking_date DESC, booking_time DESC
     `).all(id) as any[];
 
-    return NextResponse.json({
-      site: {
-        ...site,
-        globalTheme: site.global_theme_json ? JSON.parse(site.global_theme_json) : {},
-        seoMeta: site.seo_meta_json ? JSON.parse(site.seo_meta_json) : {},
-        companyInfo: site.company_info_json ? JSON.parse(site.company_info_json) : {},
-        products,
-        services,
-        teamMembers,
-        openingHours,
-        galleryItems,
-        reviews,
-        bookings
+    return NextResponse.json(
+      {
+        site: {
+          ...site,
+          globalTheme: site.global_theme_json ? JSON.parse(site.global_theme_json) : {},
+          seoMeta: site.seo_meta_json ? JSON.parse(site.seo_meta_json) : {},
+          companyInfo: site.company_info_json ? JSON.parse(site.company_info_json) : {},
+          products,
+          services,
+          teamMembers,
+          openingHours,
+          galleryItems,
+          reviews,
+          bookings,
+        },
+        pages,
       },
-      pages
-    });
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        },
+      }
+    );
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -121,6 +133,7 @@ export async function PUT(
     const { name, subdomain_slug, custom_domain, globalTheme, seoMeta, companyInfo } = body;
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, id);
 
     // Check subdomain uniqueness if changed
     if (subdomain_slug) {
@@ -149,6 +162,8 @@ export async function PUT(
       companyInfo ? JSON.stringify(companyInfo) : null,
       id
     );
+
+    await pushSiteMetaToCloud(db, id);
 
     return NextResponse.json({ success: true, message: 'Paramètres mis à jour' });
   } catch (error: any) {

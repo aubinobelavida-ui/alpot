@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import {
+  hydrateSiteFromCloud,
+  pushSiteMetaToCloud,
+  pushCollectionsToCloud,
+} from '@/lib/cloud-sync';
+
+export const dynamic = 'force-dynamic';
 
 // PUT: Bulk or targeted update of salon business data (services, team, hours, identity)
 export async function PUT(
@@ -18,30 +25,37 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { 
-      services, 
-      teamMembers, 
-      openingHours, 
-      galleryItems, 
-      globalTheme, 
+    const {
+      name,
+      services,
+      teamMembers,
+      openingHours,
+      galleryItems,
+      globalTheme,
       companyInfo,
-      seoMeta 
+      seoMeta,
     } = body;
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
+
+    const updatedCollections: Array<'services' | 'teamMembers' | 'galleryItems' | 'openingHours'> = [];
+
     db.exec('BEGIN TRANSACTION;');
 
     try {
       // 1. Update Global Theme & Identity if provided
-      if (globalTheme || companyInfo || seoMeta) {
+      if (globalTheme || companyInfo || seoMeta || name) {
         db.prepare(`
           UPDATE site_instances SET
+            name = COALESCE(?, name),
             global_theme_json = COALESCE(?, global_theme_json),
             company_info_json = COALESCE(?, company_info_json),
             seo_meta_json = COALESCE(?, seo_meta_json),
             updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
         `).run(
+          name || null,
           globalTheme ? JSON.stringify(globalTheme) : null,
           companyInfo ? JSON.stringify(companyInfo) : null,
           seoMeta ? JSON.stringify(seoMeta) : null,
@@ -49,12 +63,12 @@ export async function PUT(
         );
       }
 
-      // 2. Replace Services if provided
+      // 2. Replace Services if provided (preserving image_url!)
       if (Array.isArray(services)) {
         db.prepare('DELETE FROM site_services WHERE site_id = ?').run(siteId);
         const insSrv = db.prepare(`
-          INSERT INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         for (const s of services) {
           insSrv.run(
@@ -67,9 +81,11 @@ export async function PUT(
             s.duration || '45 min',
             s.category_name || 'Coiffure & Soin',
             Number(s.duration_minutes || 45),
-            s.is_featured ? 1 : 0
+            s.is_featured ? 1 : 0,
+            s.image_url || s.imageUrl || null
           );
         }
+        updatedCollections.push('services');
       }
 
       // 3. Replace Team Members if provided
@@ -93,6 +109,7 @@ export async function PUT(
             tOrd++
           );
         }
+        updatedCollections.push('teamMembers');
       }
 
       // 4. Update Opening Hours if provided
@@ -114,6 +131,7 @@ export async function PUT(
             hOrd++
           );
         }
+        updatedCollections.push('openingHours');
       }
 
       // 5. Update Gallery Items if provided
@@ -136,26 +154,36 @@ export async function PUT(
             gOrd++
           );
         }
+        updatedCollections.push('galleryItems');
       }
 
       db.exec('COMMIT;');
-
-      try {
-        const site = db.prepare('SELECT subdomain_slug, custom_domain FROM site_instances WHERE id = ?').get(siteId) as any;
-        if (site) {
-          revalidatePath(`/sites/${site.subdomain_slug}`);
-          if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
-          revalidatePath(`/sites/${siteId}`);
-        }
-        revalidatePath(`/editor/${siteId}`);
-        revalidatePath(`/dashboard/sites/${siteId}`);
-      } catch {}
-
-      return NextResponse.json({ success: true, message: 'Données métier enregistrées avec succès' });
     } catch (err: any) {
       db.exec('ROLLBACK;');
       throw err;
     }
+
+    // Sync to Turso cloud
+    if (globalTheme || companyInfo || seoMeta || name) {
+      await pushSiteMetaToCloud(db, siteId);
+    }
+    if (updatedCollections.length > 0) {
+      await pushCollectionsToCloud(db, siteId, updatedCollections);
+    }
+
+    try {
+      const site = db.prepare('SELECT subdomain_slug, custom_domain FROM site_instances WHERE id = ?').get(siteId) as any;
+      if (site) {
+        revalidatePath(`/sites/${site.subdomain_slug}`);
+        if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
+        revalidatePath(`/sites/${siteId}`);
+      }
+      revalidatePath('/sites/[slug]', 'page');
+      revalidatePath(`/editor/${siteId}`);
+      revalidatePath(`/dashboard/sites/${siteId}`);
+    } catch {}
+
+    return NextResponse.json({ success: true, message: 'Données métier enregistrées avec succès' });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

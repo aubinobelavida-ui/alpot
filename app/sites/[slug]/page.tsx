@@ -1,5 +1,6 @@
 import React from 'react';
 import { getDb, syncBojejeaSalonSite, buildHairSalonPages } from '@/lib/db';
+import { hydrateSiteFromCloud } from '@/lib/cloud-sync';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import Link from 'next/link';
 import { Sparkles, Globe, Phone, Mail, MapPin, AlertCircle, Home, LayoutDashboard } from 'lucide-react';
@@ -22,16 +23,18 @@ export default async function PublicPublishedSitePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ p?: string }>;
+  searchParams: Promise<{ p?: string; draft?: string }>;
 }) {
   let slug = '';
   let pageSlug: string | undefined = undefined;
+  let isDraftPreview = false;
 
   try {
     const resolvedParams = await params;
     slug = decodeURIComponent(resolvedParams?.slug || '').trim();
     const resolvedSearch = searchParams ? await searchParams : {};
     pageSlug = resolvedSearch?.p;
+    isDraftPreview = resolvedSearch?.draft === '1';
   } catch (err) {
     console.error('Error resolving params in PublicPublishedSitePage:', err);
   }
@@ -110,6 +113,17 @@ export default async function PublicPublishedSitePage({
     );
   }
 
+  // Hydrate latest published & saved cloud state from Turso (critical for Vercel serverless persistence)
+  if (db && site?.id) {
+    try {
+      await hydrateSiteFromCloud(db, site.id);
+      const refreshedSite = db.prepare('SELECT * FROM site_instances WHERE id = ?').get(site.id) as any;
+      if (refreshedSite) site = refreshedSite;
+    } catch (err) {
+      console.warn('Notice hydrating site from cloud:', err);
+    }
+  }
+
   const safeJsonParse = (str: any, fallback: any = {}) => {
     if (!str) return fallback;
     if (typeof str === 'object') return str;
@@ -164,8 +178,8 @@ export default async function PublicPublishedSitePage({
     try { bookings = db.prepare('SELECT id, team_member_id, team_member_name, booking_date, booking_time, duration_minutes, status FROM site_bookings WHERE site_id = ? AND status != "CANCELLED"').all(site.id) as any[]; } catch { }
   }
 
-  // If a published release snapshot exists, use it as source of truth for the published site
-  if (publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
+  // If a published release snapshot exists and we are NOT in live draft preview mode, use it for page structure
+  if (!isDraftPreview && publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
     pages = publishedSnapshot.pages;
 
     const activePage = pageSlug
@@ -182,28 +196,29 @@ export default async function PublicPublishedSitePage({
         }));
     }
 
+    // Merge snapshot theme/company as base while keeping live dashboard edits on top
     if (publishedSnapshot.siteInfo?.globalTheme) {
-      globalTheme = { ...globalTheme, ...publishedSnapshot.siteInfo.globalTheme };
+      globalTheme = { ...publishedSnapshot.siteInfo.globalTheme, ...globalTheme };
     }
     if (publishedSnapshot.siteInfo?.companyInfo) {
-      companyInfo = { ...companyInfo, ...publishedSnapshot.siteInfo.companyInfo };
+      companyInfo = { ...publishedSnapshot.siteInfo.companyInfo, ...companyInfo };
     }
-    if (Array.isArray(publishedSnapshot.products) && publishedSnapshot.products.length > 0) {
+    if (products.length === 0 && Array.isArray(publishedSnapshot.products) && publishedSnapshot.products.length > 0) {
       products = publishedSnapshot.products;
     }
-    if (Array.isArray(publishedSnapshot.services) && publishedSnapshot.services.length > 0) {
+    if (services.length === 0 && Array.isArray(publishedSnapshot.services) && publishedSnapshot.services.length > 0) {
       services = publishedSnapshot.services;
     }
-    if (Array.isArray(publishedSnapshot.teamMembers) && publishedSnapshot.teamMembers.length > 0) {
+    if (teamMembers.length === 0 && Array.isArray(publishedSnapshot.teamMembers) && publishedSnapshot.teamMembers.length > 0) {
       teamMembers = publishedSnapshot.teamMembers;
     }
-    if (Array.isArray(publishedSnapshot.galleryItems) && publishedSnapshot.galleryItems.length > 0) {
+    if (galleryItems.length === 0 && Array.isArray(publishedSnapshot.galleryItems) && publishedSnapshot.galleryItems.length > 0) {
       galleryItems = publishedSnapshot.galleryItems;
     }
-    if (Array.isArray(publishedSnapshot.openingHours) && publishedSnapshot.openingHours.length > 0) {
+    if (openingHours.length === 0 && Array.isArray(publishedSnapshot.openingHours) && publishedSnapshot.openingHours.length > 0) {
       openingHours = publishedSnapshot.openingHours;
     }
-    if (Array.isArray(publishedSnapshot.reviews) && publishedSnapshot.reviews.length > 0) {
+    if (reviews.length === 0 && Array.isArray(publishedSnapshot.reviews) && publishedSnapshot.reviews.length > 0) {
       reviews = publishedSnapshot.reviews;
     }
   } else {
@@ -297,16 +312,28 @@ export default async function PublicPublishedSitePage({
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      
+
       {/* Top HELPot temporary site banner */}
       <div className="bg-slate-900 text-slate-300 text-[11px] py-1 px-4 flex items-center justify-between border-b border-slate-800">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span>Site propulsé par <strong>HELPot</strong> — Hébergé à l'adresse <code>{site.subdomain_slug}.helpot.fr</code></span>
+          <span className={`w-2 h-2 rounded-full ${isDraftPreview ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
+          {isDraftPreview ? (
+            <span>
+              <strong className="text-amber-300">Aperçu brouillon</strong> — Vous visualisez vos dernières modifications enregistrées avant publication.
+            </span>
+          ) : (
+            <span>Site propulsé par <strong>HELPot</strong> — Hébergé à l'adresse <code>{site.subdomain_slug}.helpot.fr</code></span>
+          )}
         </div>
-        <Link href="/" className="text-blue-400 hover:text-white font-semibold underline">
-          Créer un site similaire
-        </Link>
+        {isDraftPreview ? (
+          <Link href={`/editor/${site.id}`} className="text-amber-300 hover:text-white font-semibold underline">
+            Retour à l’éditeur
+          </Link>
+        ) : (
+          <Link href="/" className="text-blue-400 hover:text-white font-semibold underline">
+            Créer un site similaire
+          </Link>
+        )}
       </div>
 
       {/* Published Site Content */}

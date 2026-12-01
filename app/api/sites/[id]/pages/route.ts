@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import { hydrateSiteFromCloud, pushPageToCloud } from '@/lib/cloud-sync';
 
 // POST: Add a new page to the site
 export async function POST(
@@ -30,6 +31,7 @@ export async function POST(
       .replace(/^-|-$/g, '');
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
 
     // Check slug uniqueness within this site
     const existing = db.prepare('SELECT id FROM site_pages WHERE site_id = ? AND slug = ?').get(siteId, cleanSlug);
@@ -115,6 +117,8 @@ export async function POST(
       }
 
       db.exec('COMMIT;');
+
+      await pushPageToCloud(db, siteId, pageId);
 
       const createdPage = db.prepare('SELECT * FROM site_pages WHERE id = ?').get(pageId);
       return NextResponse.json({ success: true, page: createdPage });

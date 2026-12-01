@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import { hydrateSiteFromCloud, pushSiteMetaToCloud, pushPageToCloud } from '@/lib/cloud-sync';
 
 // POST / PUT: Save initial or updated onboarding business info and propagate to site sections
 export async function POST(
@@ -27,6 +28,7 @@ export async function POST(
     } = body;
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
     db.exec('BEGIN TRANSACTION;');
 
     try {
@@ -104,6 +106,13 @@ export async function POST(
       }
 
       db.exec('COMMIT;');
+
+      // Sync updated identity and pages to Turso cloud
+      await pushSiteMetaToCloud(db, siteId);
+      const sitePages = db.prepare('SELECT id FROM site_pages WHERE site_id = ?').all(siteId) as any[];
+      for (const p of sitePages) {
+        await pushPageToCloud(db, siteId, p.id);
+      }
 
       return NextResponse.json({
         success: true,

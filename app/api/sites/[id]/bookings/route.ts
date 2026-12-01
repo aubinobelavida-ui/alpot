@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import { hydrateSiteFromCloud, pushCollectionsToCloud } from '@/lib/cloud-sync';
+
+export const dynamic = 'force-dynamic';
 
 function timeToMins(t: string): number {
   if (!t) return 0;
@@ -17,6 +20,7 @@ export async function GET(
   try {
     const { id: siteId } = await params;
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
 
     // Check if requester is authenticated owner
     const user = await getCurrentUser();
@@ -86,6 +90,7 @@ export async function POST(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
 
     // 2. Query active team members for this salon
     const activeTeam = db.prepare(`
@@ -178,6 +183,8 @@ export async function POST(
       notes.trim()
     );
 
+    await pushCollectionsToCloud(db, siteId, ['bookings']);
+
     // 6. Invalidate Next.js cache so the dashboard and public site immediately reflect the booking
     try {
       const site = db.prepare('SELECT subdomain_slug, custom_domain FROM site_instances WHERE id = ?').get(siteId) as any;
@@ -239,13 +246,15 @@ export async function PATCH(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
     db.prepare(`
       UPDATE site_bookings SET
         status = COALESCE(?, status),
-        notes = COALESCE(?, notes),
-        updated_at = CURRENT_TIMESTAMP
+        notes = COALESCE(?, notes)
       WHERE id = ? AND site_id = ?
     `).run(status || null, notes || null, bookingId, siteId);
+
+    await pushCollectionsToCloud(db, siteId, ['bookings']);
 
     return NextResponse.json({ success: true, message: 'Réservation mise à jour' });
   } catch (error: any) {
@@ -275,7 +284,9 @@ export async function DELETE(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
     db.prepare('DELETE FROM site_bookings WHERE id = ? AND site_id = ?').run(bookingId, siteId);
+    await pushCollectionsToCloud(db, siteId, ['bookings']);
 
     return NextResponse.json({ success: true, message: 'Réservation supprimée' });
   } catch (error: any) {

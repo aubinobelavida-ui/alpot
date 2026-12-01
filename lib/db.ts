@@ -343,11 +343,24 @@ function initSchema(db: DatabaseSync) {
       FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
     );
 
+    -- Page Save Checkpoints (For reliable "Dernière sauvegarde" restore & history)
+    CREATE TABLE IF NOT EXISTS site_page_saves (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      page_id TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT 'Sauvegarde manuelle',
+      sections_json TEXT NOT NULL,
+      global_theme_json TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+
     -- Indexes for fast multi-tenant queries
     CREATE INDEX IF NOT EXISTS idx_site_instances_user ON site_instances(user_id);
     CREATE INDEX IF NOT EXISTS idx_site_instances_slug ON site_instances(subdomain_slug);
     CREATE INDEX IF NOT EXISTS idx_site_pages_site ON site_pages(site_id);
     CREATE INDEX IF NOT EXISTS idx_site_sections_page ON site_sections(page_id);
+    CREATE INDEX IF NOT EXISTS idx_site_page_saves_page ON site_page_saves(site_id, page_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_site_products_site ON site_products(site_id);
     CREATE INDEX IF NOT EXISTS idx_site_team_site ON site_team_members(site_id);
     CREATE INDEX IF NOT EXISTS idx_site_bookings_site ON site_bookings(site_id);
@@ -1168,8 +1181,12 @@ export function syncBojejeaSalonSite(db: DatabaseSync, targetUserId?: string) {
 
     db.prepare(`
       UPDATE site_instances 
-      SET user_id = ?, status = 'PUBLISHED', name = 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception',
-          company_info_json = ?
+      SET user_id = ?,
+          name = COALESCE(NULLIF(name, ''), 'BENIE COIFFURE — Salon de Coiffure & Barbier d’Exception'),
+          company_info_json = CASE
+            WHEN company_info_json IS NULL OR TRIM(company_info_json) = '' OR TRIM(company_info_json) = '{}' THEN ?
+            ELSE company_info_json
+          END
       WHERE id = 'site-bojejea-baron'
          OR (user_id IN (SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com') AND template_id = 'tpl-luxe-barber')
     `).run(effectiveUserId, compInfo);

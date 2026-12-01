@@ -96,9 +96,15 @@ function VisualEditorContent() {
   // Save & Autosave status
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'dirty'>('saved');
   const [lastSavedSections, setLastSavedSections] = useState<any[]>([]);
+  const [savedCheckpoints, setSavedCheckpoints] = useState<any[]>([]);
+  const [lastPublishedInfo, setLastPublishedInfo] = useState<any>(null);
+  const [isSavesMenuOpen, setIsSavesMenuOpen] = useState(false);
+  const [isRestoringSave, setIsRestoringSave] = useState(false);
   const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const latestSectionsRef = useRef<any[]>([]);
   latestSectionsRef.current = sections;
+  const latestSiteRef = useRef<any>(null);
+  latestSiteRef.current = site;
 
   // Modals
   const [isAddPageModalOpen, setIsAddPageModalOpen] = useState(false);
@@ -122,13 +128,17 @@ function VisualEditorContent() {
     async function init() {
       try {
         setLoading(true);
-        const res = await fetch(`/api/sites/${siteId}`);
+        const res = await fetch(`/api/sites/${siteId}`, {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache' }
+        });
         const data = await res.json();
         if (!res.ok) {
           router.push('/dashboard');
           return;
         }
 
+        latestSiteRef.current = data.site;
         setSite(data.site);
         setPages(data.pages || []);
 
@@ -149,7 +159,7 @@ function VisualEditorContent() {
     init();
   }, [siteId, router, initialPageId]);
 
-  // Load sections for selected page (always bypass cache to ensure latest saved version)
+  // Load sections & saved checkpoints for selected page (always bypass cache to ensure latest saved version)
   const loadPageSections = async (pageId: string) => {
     try {
       const res = await fetch(`/api/sites/${siteId}/pages/${pageId}`, {
@@ -159,9 +169,14 @@ function VisualEditorContent() {
       const data = await res.json();
       if (res.ok) {
         const secs = data.sections || [];
+        const saves = Array.isArray(data.saves) ? data.saves : [];
         latestSectionsRef.current = secs;
         setSections(secs);
-        setLastSavedSections(JSON.parse(JSON.stringify(secs)));
+        setSavedCheckpoints(saves);
+        setLastPublishedInfo(data.lastPublished || null);
+        // Set lastSavedSections to the most recent explicit checkpoint (or loaded sections if none)
+        const latestCheckpointSecs = saves[0]?.sections || secs;
+        setLastSavedSections(JSON.parse(JSON.stringify(latestCheckpointSecs)));
         setHistory([secs]);
         setHistoryIndex(0);
         setSelectedSectionId(secs[0]?.id || null);
@@ -174,11 +189,13 @@ function VisualEditorContent() {
 
   const handleSwitchPage = async (pageId: string) => {
     if (pageId === currentPageId) return;
+    if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+    setIsSavesMenuOpen(false);
     setCurrentPageId(pageId);
     await loadPageSections(pageId);
   };
 
-  // State mutator with history tracking and autosave debounce
+  // State mutator with history tracking and autosave debounce (autosave saves draft WITHOUT overwriting manual checkpoints)
   const updateSectionsState = (newSections: any[], saveImmediately = false) => {
     latestSectionsRef.current = newSections;
     setSections(newSections);
@@ -192,33 +209,54 @@ function VisualEditorContent() {
     if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
 
     if (saveImmediately) {
-      savePageSections(newSections);
+      savePageSections(newSections, 'autosave');
     } else {
       autosaveTimeoutRef.current = setTimeout(() => {
-        savePageSections(newSections);
+        savePageSections(newSections, 'autosave');
       }, 1200);
     }
   };
 
-  // Save sections to backend
-  const savePageSections = async (secsToSave?: any[]): Promise<boolean> => {
+  // Save sections to backend ('manual' creates a real checkpoint for "Dernière sauvegarde"; 'autosave' saves working draft only)
+  const savePageSections = async (
+    secsToSave?: any[],
+    mode: 'manual' | 'autosave' | 'restore' = 'manual',
+    customLabel?: string,
+    overrideTheme?: any
+  ): Promise<boolean> => {
     const dataToSave = secsToSave || latestSectionsRef.current || sections;
     if (!currentPageId || !dataToSave) return false;
     setSaveStatus('saving');
     try {
+      const currentTheme = overrideTheme || latestSiteRef.current?.globalTheme;
       const res = await fetch(`/api/sites/${siteId}/pages/${currentPageId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sections: dataToSave })
+        body: JSON.stringify({
+          sections: dataToSave,
+          mode,
+          label: customLabel,
+          globalTheme: mode !== 'autosave' ? currentTheme : undefined
+        })
       });
+      const data = await res.json();
       if (res.ok) {
         setSaveStatus('saved');
-        setLastSavedSections(JSON.parse(JSON.stringify(dataToSave)));
-        showToast('Modifications enregistrées !');
+        if (Array.isArray(data.saves)) {
+          setSavedCheckpoints(data.saves);
+          if (data.saves[0]?.sections) {
+            setLastSavedSections(JSON.parse(JSON.stringify(data.saves[0].sections)));
+          }
+        } else if (mode === 'manual') {
+          setLastSavedSections(JSON.parse(JSON.stringify(dataToSave)));
+        }
+        if (mode === 'manual') {
+          showToast('Modifications enregistrées !');
+        }
         return true;
       } else {
         setSaveStatus('dirty');
-        showToast('Erreur lors de l’enregistrement');
+        showToast(data.error || 'Erreur lors de l’enregistrement');
         return false;
       }
     } catch {
@@ -228,48 +266,156 @@ function VisualEditorContent() {
     }
   };
 
-  // Revert back to the last saved snapshot
-  const handleRevertToLastSave = () => {
-    if (!lastSavedSections || lastSavedSections.length === 0) {
-      showToast('Aucune sauvegarde disponible');
-      return;
-    }
-    const confirmed = window.confirm(
-      'Voulez-vous annuler toutes les modifications non enregistrées et rétablir la dernière version sauvegardée ?'
-    );
-    if (!confirmed) return;
-
+  // Explicit manual save (saves both current page checkpoint AND global theme / company info / SEO)
+  const handleManualSave = async () => {
     if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-    const restored = JSON.parse(JSON.stringify(lastSavedSections));
-    latestSectionsRef.current = restored;
-    setSections(restored);
-    setHistory([restored]);
-    setHistoryIndex(0);
-    setSaveStatus('saved');
-    showToast('Dernière version sauvegardée rétablie !');
+    const currentSecs = latestSectionsRef.current || sections;
+    const currentSite = latestSiteRef.current || site;
+    const [secOk] = await Promise.all([
+      savePageSections(currentSecs, 'manual', 'Sauvegarde manuelle', currentSite?.globalTheme),
+      saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true)
+    ]);
+    if (secOk) {
+      showToast('Sauvegarde enregistrée ! Vous pourrez y revenir à tout moment.');
+    }
   };
 
-  // Save Global Theme / Salon Business Data
-  const saveSiteData = async (updatedTheme?: any, updatedCompany?: any, updatedServices?: any): Promise<boolean> => {
+  // Helper to compare two section arrays cleanly
+  const areSectionsEqual = (a: any[], b: any[]) => {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const normalize = (arr: any[]) =>
+      arr.map((s) => ({
+        id: s.id,
+        type: s.type,
+        name: s.name,
+        is_hidden: Boolean(s.is_hidden),
+        settings: s.settings || {},
+        styles: s.styles || {}
+      }));
+    return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+  };
+
+  // Restore a specific checkpoint (persisted both in canvas AND in DB/Turso!)
+  const handleRestoreCheckpoint = async (checkpoint: any) => {
+    if (!checkpoint || !Array.isArray(checkpoint.sections) || checkpoint.sections.length === 0) {
+      showToast('Sauvegarde invalide ou vide');
+      return;
+    }
+
+    setIsRestoringSave(true);
     try {
-      setSaveStatus('saving');
+      if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+      const restored = JSON.parse(JSON.stringify(checkpoint.sections));
+      latestSectionsRef.current = restored;
+      setSections(restored);
+      setHistory([restored]);
+      setHistoryIndex(0);
+      if (restored[0]?.id && !restored.some((s: any) => s.id === selectedSectionId)) {
+        setSelectedSectionId(restored[0].id);
+      }
+
+      // Restore global theme if recorded in that checkpoint
+      let restoredTheme = latestSiteRef.current?.globalTheme;
+      if (checkpoint.globalTheme && typeof checkpoint.globalTheme === 'object') {
+        restoredTheme = checkpoint.globalTheme;
+        const updatedSite = { ...(latestSiteRef.current || site), globalTheme: restoredTheme };
+        latestSiteRef.current = updatedSite;
+        setSite(updatedSite);
+      }
+
+      // Persist the restored version immediately to DB & Turso
+      const ok = await savePageSections(restored, 'restore', undefined, restoredTheme);
+      setIsSavesMenuOpen(false);
+      if (ok) {
+        const formattedTime = checkpoint.created_at
+          ? new Date(checkpoint.created_at).toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          })
+          : '';
+        showToast(`Sauvegarde « ${checkpoint.label || 'Dernière sauvegarde'} »${formattedTime ? ` (${formattedTime})` : ''} rétablie !`);
+      }
+    } finally {
+      setIsRestoringSave(false);
+    }
+  };
+
+  // Quick revert to the most relevant previous saved checkpoint
+  const handleRevertToLastSave = async () => {
+    const currentSecs = latestSectionsRef.current || sections;
+    let targetCheckpoint: any = null;
+
+    if (savedCheckpoints.length > 0) {
+      // If current canvas differs from the latest save, revert to savedCheckpoints[0]
+      // Otherwise revert to savedCheckpoints[1] (the save before the current one)
+      if (!areSectionsEqual(currentSecs, savedCheckpoints[0].sections)) {
+        targetCheckpoint = savedCheckpoints[0];
+      } else if (savedCheckpoints.length > 1) {
+        targetCheckpoint = savedCheckpoints[1];
+      } else {
+        targetCheckpoint = savedCheckpoints[0];
+      }
+    } else if (lastSavedSections && lastSavedSections.length > 0) {
+      targetCheckpoint = {
+        id: 'local-last-save',
+        label: 'Dernière sauvegarde',
+        sections: lastSavedSections,
+        created_at: null
+      };
+    }
+
+    if (!targetCheckpoint) {
+      showToast('Aucune sauvegarde disponible pour cette page');
+      return;
+    }
+
+    if (areSectionsEqual(currentSecs, targetCheckpoint.sections)) {
+      showToast('Vous êtes déjà sur la dernière version sauvegardée.');
+      setIsSavesMenuOpen(false);
+      return;
+    }
+
+    await handleRestoreCheckpoint(targetCheckpoint);
+  };
+
+  // Save Global Theme / Salon Business Data (never wipes services unless explicitly passed)
+  const saveSiteData = async (
+    updatedTheme?: any,
+    updatedCompany?: any,
+    updatedServices?: any,
+    updatedSeo?: any,
+    updatedName?: string,
+    silent = false
+  ): Promise<boolean> => {
+    try {
+      const currentSite = latestSiteRef.current || site;
+      if (!silent) setSaveStatus('saving');
+      const payload: Record<string, any> = {
+        globalTheme: updatedTheme || currentSite?.globalTheme,
+        companyInfo: updatedCompany || currentSite?.companyInfo,
+        seoMeta: updatedSeo || currentSite?.seoMeta,
+        name: updatedName || currentSite?.name
+      };
+      if (Array.isArray(updatedServices)) {
+        payload.services = updatedServices;
+      }
       const res = await fetch(`/api/sites/${siteId}/business-data`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          globalTheme: updatedTheme || site?.globalTheme,
-          companyInfo: updatedCompany || site?.companyInfo,
-          services: updatedServices || site?.services
-        })
+        body: JSON.stringify(payload)
       });
       if (res.ok) {
-        setSaveStatus('saved');
-        showToast('Paramètres enregistrés avec succès !');
+        if (!silent) {
+          setSaveStatus('saved');
+          showToast('Paramètres enregistrés avec succès !');
+        }
         return true;
       }
       return false;
     } catch {
-      setSaveStatus('dirty');
+      if (!silent) setSaveStatus('dirty');
       return false;
     }
   };
@@ -281,7 +427,7 @@ function VisualEditorContent() {
       latestSectionsRef.current = targetSecs;
       setSections(targetSecs);
       setHistoryIndex(historyIndex - 1);
-      savePageSections(targetSecs);
+      savePageSections(targetSecs, 'autosave');
     }
   };
 
@@ -292,7 +438,7 @@ function VisualEditorContent() {
       latestSectionsRef.current = targetSecs;
       setSections(targetSecs);
       setHistoryIndex(historyIndex + 1);
-      savePageSections(targetSecs);
+      savePageSections(targetSecs, 'autosave');
     }
   };
 
@@ -461,26 +607,67 @@ function VisualEditorContent() {
     }
   };
 
-  // Publication Trigger
+  // Open live draft preview (flushes latest edits first so preview always reflects current canvas)
+  const handleOpenPreview = async () => {
+    if (!site?.subdomain_slug) return;
+    if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+    const currentSecs = latestSectionsRef.current || sections;
+    const currentSite = latestSiteRef.current || site;
+    await Promise.all([
+      savePageSections(currentSecs, 'autosave'),
+      saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true)
+    ]);
+    window.open(`/sites/${site.subdomain_slug}?draft=1&t=${Date.now()}`, '_blank', 'noopener,noreferrer');
+  };
+
+  // Publication Trigger (Atomically commits current page sections + theme + creates immutable snapshot + checkpoint)
   const handlePublish = async () => {
     setIsPublishing(true);
     try {
       if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
       const currentSecs = latestSectionsRef.current || sections;
-      // Ensure all current changes (sections, colors/theme and salon business data) are persisted before snapshot
+      const currentSite = latestSiteRef.current || site;
+      // Persist sections and business data first
       const [savedOk] = await Promise.all([
-        savePageSections(currentSecs),
-        saveSiteData(site?.globalTheme, site?.companyInfo)
+        savePageSections(currentSecs, 'autosave'),
+        saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true)
       ]);
       if (savedOk === false) {
         throw new Error('Impossible d’enregistrer les dernières modifications avant publication');
       }
+      // Send live state directly inside the publish payload so serverless containers always snapshot the exact latest version
       const res = await fetch(`/api/sites/${siteId}/publish`, {
-        method: 'POST'
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pageId: currentPageId,
+          sections: currentSecs,
+          globalTheme: currentSite?.globalTheme,
+          companyInfo: currentSite?.companyInfo,
+          seoMeta: currentSite?.seoMeta,
+          name: currentSite?.name
+        })
       });
       const data = await res.json();
       if (res.ok) {
         setPublishSuccessData(data);
+        setLastPublishedInfo({
+          version: data.version,
+          published_at: data.publishedAt || new Date().toISOString()
+        });
+        // Refresh checkpoints so the new "Version publiée vN" appears immediately in "Dernière sauvegarde"
+        if (currentPageId) {
+          try {
+            const pRes = await fetch(`/api/sites/${siteId}/pages/${currentPageId}`, { cache: 'no-store' });
+            const pData = await pRes.json();
+            if (pRes.ok && Array.isArray(pData.saves)) {
+              setSavedCheckpoints(pData.saves);
+              if (pData.saves[0]?.sections) {
+                setLastSavedSections(JSON.parse(JSON.stringify(pData.saves[0].sections)));
+              }
+            }
+          } catch { }
+        }
       } else {
         alert(data.error || 'Erreur lors de la publication');
       }
@@ -600,21 +787,149 @@ function VisualEditorContent() {
             </button>
           </div>
 
-          {/* Bouton Rétablir la dernière sauvegarde */}
-          <button
-            type="button"
-            onClick={handleRevertToLastSave}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors shadow-xs"
-            title="Annuler les modifications en cours et rétablir la dernière version sauvegardée"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-            <span className="hidden lg:inline">Dernière sauvegarde</span>
-          </button>
+          {/* Bouton & Menu Dernière sauvegarde (accès aux checkpoints enregistrés & versions publiées) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsSavesMenuOpen((prev) => !prev)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-xs ${isSavesMenuOpen
+                  ? 'border-amber-400 bg-amber-50 text-amber-900'
+                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                }`}
+              title="Accéder à la dernière sauvegarde et à l'historique des versions enregistrées"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-amber-600" />
+              <span className="hidden lg:inline">Dernière sauvegarde</span>
+              {savedCheckpoints.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                  {savedCheckpoints.length}
+                </span>
+              )}
+            </button>
+
+            {isSavesMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsSavesMenuOpen(false)}
+                />
+                <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden text-left">
+                  <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-900">Dernière sauvegarde & Historique</h4>
+                      <p className="text-[11px] text-slate-500">
+                        Restaurez une version enregistrée ou publiée en un clic.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsSavesMenuOpen(false)}
+                      className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Quick 1-click revert action */}
+                  <div className="p-3 border-b border-slate-100 bg-amber-50/50">
+                    <button
+                      type="button"
+                      disabled={isRestoringSave || savedCheckpoints.length === 0}
+                      onClick={handleRevertToLastSave}
+                      className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+                    >
+                      <RotateCcw className={`w-3.5 h-3.5 ${isRestoringSave ? 'animate-spin' : ''}`} />
+                      <span>
+                        {isRestoringSave
+                          ? 'Restauration en cours...'
+                          : 'Revenir à la dernière sauvegarde'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Checkpoints list */}
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {savedCheckpoints.length === 0 ? (
+                      <div className="p-5 text-center text-xs text-slate-400">
+                        Aucune sauvegarde enregistrée pour cette page. Cliquez sur « Enregistrer » pour créer un point de restauration.
+                      </div>
+                    ) : (
+                      savedCheckpoints.map((cp: any, idx: number) => {
+                        const isCurrent = areSectionsEqual(sections, cp.sections || []);
+                        const formattedDate = cp.created_at
+                          ? new Date(cp.created_at).toLocaleString('fr-FR', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })
+                          : 'Version de référence';
+                        return (
+                          <div
+                            key={cp.id || idx}
+                            className={`px-4 py-3 flex items-center justify-between gap-3 transition-colors ${isCurrent ? 'bg-emerald-50/50' : 'hover:bg-slate-50'
+                              }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-slate-800 truncate">
+                                  {cp.label || 'Sauvegarde manuelle'}
+                                </span>
+                                {isCurrent && (
+                                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[9px] font-extrabold uppercase shrink-0">
+                                    Actuelle
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+                                <Clock className="w-3 h-3" />
+                                <span>{formattedDate}</span>
+                                <span>•</span>
+                                <span>{(cp.sections || []).length} blocs</span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isRestoringSave || isCurrent}
+                              onClick={() => handleRestoreCheckpoint(cp)}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 ${isCurrent
+                                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                  : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+                                }`}
+                            >
+                              Restaurer
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {lastPublishedInfo && (
+                    <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        En ligne : v{lastPublishedInfo.version}
+                      </span>
+                      <a
+                        href={`/sites/${site.subdomain_slug}?t=${Date.now()}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:underline font-bold"
+                      >
+                        Voir en ligne
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
 
           {/* Bouton Enregistrer Manuel */}
           <button
             type="button"
-            onClick={() => savePageSections()}
+            onClick={handleManualSave}
             disabled={saveStatus === 'saving'}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs border ${saveStatus === 'saved'
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -622,7 +937,7 @@ function VisualEditorContent() {
                 ? 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse'
                 : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
               }`}
-            title="Enregistrer manuellement les modifications"
+            title="Enregistrer manuellement les modifications et créer un point de sauvegarde"
           >
             {saveStatus === 'saving' ? (
               <>
@@ -644,26 +959,25 @@ function VisualEditorContent() {
 
           {/* Share preview link */}
           <a
-            href={`/sites/${site.subdomain_slug}`}
+            href={`/sites/${site.subdomain_slug}?t=${Date.now()}`}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-            title="Ouvrir le lien de partage du site"
+            title="Ouvrir le site publié dans un nouvel onglet"
           >
             <Share2 className="w-4 h-4" />
           </a>
 
-          {/* Prévisualiser dans un nouvel onglet */}
-          <a
-            href={`/sites/${site.subdomain_slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors flex items-center gap-1.5"
-            title="Prévisualiser le site dans un nouvel onglet"
+          {/* Prévisualiser les dernières modifications (mode brouillon) dans un nouvel onglet */}
+          <button
+            type="button"
+            onClick={handleOpenPreview}
+            className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="Prévisualiser vos dernières modifications dans un nouvel onglet"
           >
             <Eye className="w-4 h-4" />
             <span className="hidden md:inline">Prévisualiser</span>
-          </a>
+          </button>
 
           {/* Publish Trigger Button (Solid Blue like in reference image) */}
           <button

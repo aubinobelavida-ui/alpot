@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import { hydrateSiteFromCloud, pushPageToCloud } from '@/lib/cloud-sync';
 
 // POST / PUT: Update the Hero Banner photo directly from the Client Dashboard
 export async function POST(
@@ -24,10 +25,11 @@ export async function POST(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
     
     // Find hero sections belonging to this site
     const heroSections = db.prepare(`
-      SELECT id, settings_json FROM site_sections 
+      SELECT id, page_id, settings_json FROM site_sections 
       WHERE site_id = ? AND type = 'hero'
     `).all(siteId) as any[];
 
@@ -35,6 +37,7 @@ export async function POST(
       return NextResponse.json({ error: 'Section Hero introuvable pour ce site' }, { status: 404 });
     }
 
+    const touchedPages = new Set<string>();
     for (const hSec of heroSections) {
       const s = hSec.settings_json ? JSON.parse(hSec.settings_json) : {};
       s.slide1ImageUrl = bannerImageUrl;
@@ -43,6 +46,11 @@ export async function POST(
         JSON.stringify(s),
         hSec.id
       );
+      if (hSec.page_id) touchedPages.add(hSec.page_id);
+    }
+
+    for (const pid of touchedPages) {
+      await pushPageToCloud(db, siteId, pid);
     }
 
     return NextResponse.json({
