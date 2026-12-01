@@ -191,8 +191,8 @@ export default async function PublicPublishedSitePage({
         .filter((s: any) => !s.is_hidden)
         .map((s: any) => ({
           ...s,
-          settings: safeJsonParse(s.settings_json || s.settings),
-          styles: safeJsonParse(s.styles_json || s.styles)
+          settings: s.settings && typeof s.settings === 'object' ? s.settings : safeJsonParse(s.settings_json),
+          styles: s.styles && typeof s.styles === 'object' ? s.styles : safeJsonParse(s.styles_json)
         }));
     }
 

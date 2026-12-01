@@ -100,6 +100,7 @@ function VisualEditorContent() {
   const [lastPublishedInfo, setLastPublishedInfo] = useState<any>(null);
   const [isSavesMenuOpen, setIsSavesMenuOpen] = useState(false);
   const [isRestoringSave, setIsRestoringSave] = useState(false);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
   const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const latestSectionsRef = useRef<any[]>([]);
   latestSectionsRef.current = sections;
@@ -174,6 +175,7 @@ function VisualEditorContent() {
         setSections(secs);
         setSavedCheckpoints(saves);
         setLastPublishedInfo(data.lastPublished || null);
+        setCloudSyncError(data.cloudSync?.error || null);
         // Set lastSavedSections to the most recent explicit checkpoint (or loaded sections if none)
         const latestCheckpointSecs = saves[0]?.sections || secs;
         setLastSavedSections(JSON.parse(JSON.stringify(latestCheckpointSecs)));
@@ -242,6 +244,9 @@ function VisualEditorContent() {
       const data = await res.json();
       if (res.ok) {
         setSaveStatus('saved');
+        if (data.cloudSync !== undefined) {
+          setCloudSyncError(data.cloudSync?.error || null);
+        }
         if (Array.isArray(data.saves)) {
           setSavedCheckpoints(data.saves);
           if (data.saves[0]?.sections) {
@@ -651,6 +656,9 @@ function VisualEditorContent() {
       const data = await res.json();
       if (res.ok) {
         setPublishSuccessData(data);
+        if (data.cloudSync !== undefined) {
+          setCloudSyncError(data.cloudSync?.error || null);
+        }
         setLastPublishedInfo({
           version: data.version,
           published_at: data.publishedAt || new Date().toISOString()
@@ -990,6 +998,25 @@ function VisualEditorContent() {
         </div>
 
       </header>
+
+      {cloudSyncError && (
+        <div className="bg-amber-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-between gap-3 z-30 shadow-sm">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>
+              <strong>Synchronisation Cloud (Turso) inactive :</strong> {cloudSyncError}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCloudSyncError(null)}
+            className="p-1 hover:bg-white/15 rounded-md shrink-0"
+            title="Masquer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 2. MAIN WORKSPACE (Zone Gauche, Zone Centre, Zone Droite) */}
       <div className="flex-1 flex overflow-hidden relative">

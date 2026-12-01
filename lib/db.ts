@@ -1056,10 +1056,14 @@ function seedInitialData(db: DatabaseSync) {
         description: 'Prenez rendez-vous en ligne chez BENIE COIFFURE. Coupes ciseaux de précision, rasage traditionnel au coupe-chou, soins capillaires et coloration sur-mesure.'
       }),
       JSON.stringify({
+        companyName: 'BENIE COIFFURE',
+        brandName: 'BENIE COIFFURE',
+        subtitle: 'Beauté & Élégance',
         phone: '01 42 68 00 00',
         email: 'bojejea@gmail.com',
         address: '18 Rue Royale, 75008 Paris',
-        instagram: 'https://instagram.com/beniecoiffure'
+        instagram: 'https://instagram.com/beniecoiffure',
+        onboardingCompleted: true
       })
     );
   }
@@ -1067,8 +1071,17 @@ function seedInitialData(db: DatabaseSync) {
   // Clone Hair Salon Blueprint Pages for bojejea@gmail.com (ONLY if no sections exist yet)
   const existingSecCount = db.prepare("SELECT count(*) as count FROM site_sections WHERE site_id = ?").get(bojejeaSiteId) as any;
   if (!existingSecCount || existingSecCount.count === 0) {
+    const bojejeaBlueprint = buildHairSalonPages({
+      templateId: 'tpl-luxe-barber',
+      brandName: 'BENIE COIFFURE',
+      subtitle: 'Beauté & Élégance',
+      phone: '01 42 68 00 00',
+      email: 'bojejea@gmail.com',
+      address: '18 Rue Royale, 75008 Paris',
+      primaryColor: '#c5a880'
+    });
     let bPageOrder = 0;
-    for (const bpPage of salonBlueprint) {
+    for (const bpPage of bojejeaBlueprint) {
       const pageId = `page-${bojejeaSiteId}-${bpPage.slug || 'home'}`;
       db.prepare(`
         INSERT OR IGNORE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)

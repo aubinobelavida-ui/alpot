@@ -8,6 +8,7 @@ import {
   pushPageSaveToCloud,
   pushSiteMetaToCloud,
   deletePageFromCloud,
+  getCloudSyncStatus,
 } from '@/lib/cloud-sync';
 
 export const dynamic = 'force-dynamic';
@@ -130,6 +131,7 @@ export async function GET(
         sections: formattedSections,
         saves: formatSaves(saveRows),
         lastPublished,
+        cloudSync: getCloudSyncStatus(),
       },
       {
         headers: {
@@ -352,6 +354,7 @@ export async function PUT(
       count: normalizedSections.length,
       mode,
       saves: formatSaves(updatedSaves),
+      cloudSync: getCloudSyncStatus(),
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

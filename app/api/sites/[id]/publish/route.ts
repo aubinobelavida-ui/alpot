@@ -8,6 +8,7 @@ import {
   pushPageSaveToCloud,
   pushSiteMetaToCloud,
   pushReleaseToCloud,
+  getCloudSyncStatus,
 } from '@/lib/cloud-sync';
 
 export const dynamic = 'force-dynamic';
@@ -235,6 +236,7 @@ export async function POST(
       publicUrl,
       subdomain: site.subdomain_slug,
       publishedAt: publishedAtIso,
+      cloudSync: getCloudSyncStatus(),
       message: 'Félicitations ! Votre site est en ligne et accessible publiquement.',
     });
   } catch (error: any) {

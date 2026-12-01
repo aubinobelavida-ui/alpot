@@ -2,6 +2,60 @@ import type { DatabaseSync } from 'node:sqlite';
 import { getTursoClient } from './turso';
 
 let cloudSchemaReady = false;
+let lastCloudError: string | null = null;
+
+function formatCloudError(err: any): string {
+  const msg = String(err?.message || err || 'Erreur inconnue');
+  if (msg.includes('401') || msg.toLowerCase().includes('unauthorized')) {
+    return 'Authentification Turso refusée (HTTP 401) : vérifiez que TURSO_AUTH_TOKEN est un jeton de base de données (Database Token) valide et non expiré.';
+  }
+  return msg;
+}
+
+export function getCloudSyncStatus() {
+  const configured = Boolean(process.env.TURSO_DATABASE_URL?.trim());
+  const isVercel = Boolean(process.env.VERCEL);
+  return {
+    isVercel,
+    configured,
+    connected: configured && cloudSchemaReady && !lastCloudError,
+    error: !configured && isVercel
+      ? 'Base de données Turso non configurée sur Vercel (variables TURSO_DATABASE_URL et TURSO_AUTH_TOKEN manquantes).'
+      : lastCloudError,
+  };
+}
+
+export async function checkCloudHealth() {
+  const configured = Boolean(process.env.TURSO_DATABASE_URL?.trim());
+  const isVercel = Boolean(process.env.VERCEL);
+  if (!configured) {
+    return {
+      isVercel,
+      configured: false,
+      connected: false,
+      error: isVercel
+        ? 'Variables TURSO_DATABASE_URL / TURSO_AUTH_TOKEN absentes sur Vercel'
+        : null,
+    };
+  }
+  const client = await ensureCloudSchema();
+  if (!client) {
+    return {
+      isVercel,
+      configured: true,
+      connected: false,
+      error: lastCloudError || 'Connexion Turso échouée',
+    };
+  }
+  try {
+    await client.execute('SELECT 1');
+    lastCloudError = null;
+    return { isVercel, configured: true, connected: true, error: null };
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    return { isVercel, configured: true, connected: false, error: lastCloudError };
+  }
+}
 
 async function ensureCloudSchema() {
   const client = getTursoClient();
@@ -62,8 +116,10 @@ async function ensureCloudSchema() {
         `CREATE INDEX IF NOT EXISTS idx_cloud_releases_site ON cloud_publication_releases(site_id, version)`
       ], 'write');
       cloudSchemaReady = true;
+      lastCloudError = null;
     } catch (err) {
-      console.warn('[cloud-sync] ensureCloudSchema error:', err);
+      lastCloudError = formatCloudError(err);
+      console.warn('[cloud-sync] ensureCloudSchema error:', lastCloudError);
       return null;
     }
   }
@@ -203,8 +259,8 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
               s.name || s.type || 'Section',
               order++,
               s.is_hidden ? 1 : 0,
-              typeof s.settings_json === 'string' ? s.settings_json : JSON.stringify(s.settings || {}),
-              typeof s.styles_json === 'string' ? s.styles_json : JSON.stringify(s.styles || {})
+              s.settings && typeof s.settings === 'object' ? JSON.stringify(s.settings) : (typeof s.settings_json === 'string' ? s.settings_json : '{}'),
+              s.styles && typeof s.styles === 'object' ? JSON.stringify(s.styles) : (typeof s.styles_json === 'string' ? s.styles_json : '{}')
             );
           }
         }
@@ -399,7 +455,13 @@ export async function pushPageToCloud(db: DatabaseSync, siteId: string, pageId: 
     `).all(pageId, siteId) as any[];
 
     const formattedSections = sections.map(s => ({
-      ...s,
+      id: s.id,
+      page_id: s.page_id,
+      site_id: s.site_id,
+      type: s.type,
+      name: s.name,
+      sort_order: s.sort_order,
+      is_hidden: s.is_hidden,
       settings: safeParse(s.settings_json, {}),
       styles: safeParse(s.styles_json, {})
     }));
