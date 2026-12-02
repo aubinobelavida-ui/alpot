@@ -1061,9 +1061,30 @@ export default function SectionRenderer({
         const handleNavClick = (e: React.MouseEvent, url: string) => {
           setIsMobileMenuOpen(false);
           if (!url) return;
-          if (url === '/reservation' || url === '#reservation') {
+          const cleanUrl = url.trim().toLowerCase();
+          if (cleanUrl === '/reservation' || cleanUrl === '#reservation') {
             e.preventDefault();
             scrollToBooking();
+            return;
+          }
+          if (cleanUrl === '/' || cleanUrl === '#top' || cleanUrl === '#accueil') {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const routeToAnchor: Record<string, string> = {
+            '/soins': 'prestations',
+            '/prestations': 'prestations',
+            '/services': 'prestations',
+            '/equipe': 'equipe',
+            '/galerie': 'galerie',
+            '/avis': 'avis',
+            '/contact': 'contact'
+          };
+          if (routeToAnchor[cleanUrl]) {
+            e.preventDefault();
+            const target = document.getElementById(routeToAnchor[cleanUrl]);
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
             return;
           }
           if (url.startsWith('#')) {
@@ -2317,9 +2338,30 @@ export default function SectionRenderer({
 
         const handleFooterNavClick = (e: React.MouseEvent, url: string) => {
           if (!url) return;
-          if (url === '/reservation' || url === '#reservation') {
+          const cleanUrl = url.trim().toLowerCase();
+          if (cleanUrl === '/reservation' || cleanUrl === '#reservation') {
             e.preventDefault();
             scrollToBooking();
+            return;
+          }
+          if (cleanUrl === '/' || cleanUrl === '#top' || cleanUrl === '#accueil') {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const routeToAnchor: Record<string, string> = {
+            '/soins': 'prestations',
+            '/prestations': 'prestations',
+            '/services': 'prestations',
+            '/equipe': 'equipe',
+            '/galerie': 'galerie',
+            '/avis': 'avis',
+            '/contact': 'contact'
+          };
+          if (routeToAnchor[cleanUrl]) {
+            e.preventDefault();
+            const target = document.getElementById(routeToAnchor[cleanUrl]);
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
             return;
           }
           if (url.startsWith('#') && url.length > 1) {

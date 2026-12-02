@@ -1,5 +1,20 @@
 import { NextResponse } from 'next/server';
-import { getDb, getDemoProductsForTemplate, getDemoServicesForTemplate } from '@/lib/db';
+import { getDb, getDemoProductsForTemplate, getDemoServicesForTemplate, syncBojejeaSalonSite } from '@/lib/db';
+import { hydrateSiteFromCloud } from '@/lib/cloud-sync';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const fetchCache = 'force-no-store';
+
+function safeJsonParse(value: any, fallback: any = {}) {
+  if (!value) return fallback;
+  if (typeof value === 'object') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
 
 export async function GET(
   request: Request,
@@ -37,7 +52,7 @@ export async function GET(
       ORDER BY sort_order ASC
     `).all(template.id) as any[];
 
-    const formattedPages = blueprintPages.map((p: any) => ({
+    let formattedPages = blueprintPages.map((p: any) => ({
       id: p.id,
       slug: p.slug,
       title: p.title,
@@ -47,19 +62,191 @@ export async function GET(
     }));
 
     // Demo catalog items tailored to this template's universe
-    const demoProducts = getDemoProductsForTemplate(template.id);
-    const demoServices = getDemoServicesForTemplate(template.id);
+    let demoProducts = getDemoProductsForTemplate(template.id);
+    let demoServices = getDemoServicesForTemplate(template.id);
+    let demoTheme: any = {
+      primaryColor: template.type === 'ECOMMERCE' ? '#2563eb' : '#c5a880'
+    };
+    let demoCompanyInfo: any = {};
+    let demoTeamMembers: any[] = [];
+    let demoGalleryItems: any[] = [];
+    let demoReviews: any[] = [];
+    let demoOpeningHours: any[] = [];
+    let demoSiteId: string | null = null;
+    let isLandingOnly = false;
 
-    return NextResponse.json({
-      template: {
-        ...template,
-        features: template.features_json ? JSON.parse(template.features_json) : []
+    // For the HairStudio / Salon template, ALWAYS lock the live demo to the current canonical Landing Page
+    // (hydrated from Turso/SQLite so visitors see ONLY the exact current landing page version).
+    if (template.id === 'tpl-luxe-barber') {
+      const canonicalSiteId = 'site-bojejea-baron';
+      let canonicalSite = db.prepare('SELECT * FROM site_instances WHERE id = ?').get(canonicalSiteId) as any;
+      if (!canonicalSite) {
+        try {
+          syncBojejeaSalonSite(db);
+          canonicalSite = db.prepare('SELECT * FROM site_instances WHERE id = ?').get(canonicalSiteId) as any;
+        } catch (err) {
+          console.warn('Notice syncing canonical demo salon:', err);
+        }
+      }
+
+      if (canonicalSite) {
+        try {
+          await hydrateSiteFromCloud(db, canonicalSiteId);
+          const refreshed = db.prepare('SELECT * FROM site_instances WHERE id = ?').get(canonicalSiteId) as any;
+          if (refreshed) canonicalSite = refreshed;
+        } catch (err) {
+          console.warn('Notice hydrating canonical demo salon from cloud:', err);
+        }
+
+        demoSiteId = canonicalSiteId;
+        let siteTheme = safeJsonParse(canonicalSite.global_theme_json, {});
+        let siteCompanyInfo = safeJsonParse(canonicalSite.company_info_json, {});
+
+        // Load live collections from DB
+        let liveProducts: any[] = [];
+        let liveServices: any[] = [];
+        let liveTeam: any[] = [];
+        let liveGallery: any[] = [];
+        let liveReviews: any[] = [];
+        let liveHours: any[] = [];
+
+        try { liveProducts = db.prepare('SELECT * FROM site_products WHERE site_id = ?').all(canonicalSiteId) as any[]; } catch { }
+        try { liveServices = db.prepare('SELECT * FROM site_services WHERE site_id = ?').all(canonicalSiteId) as any[]; } catch { }
+        try { liveTeam = db.prepare('SELECT * FROM site_team_members WHERE site_id = ? ORDER BY sort_order ASC').all(canonicalSiteId) as any[]; } catch { }
+        try { liveGallery = db.prepare('SELECT * FROM site_gallery_items WHERE site_id = ? ORDER BY sort_order ASC').all(canonicalSiteId) as any[]; } catch { }
+        try { liveReviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(canonicalSiteId) as any[]; } catch { }
+        try { liveHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(canonicalSiteId) as any[]; } catch { }
+
+        // Prefer latest published immutable snapshot for the canonical Landing Page
+        let landingPage: any = null;
+        let publishedSnapshot: any = null;
+        try {
+          const rel = db.prepare(`
+            SELECT snapshot_json, version, published_at
+            FROM publication_releases
+            WHERE site_id = ?
+            ORDER BY version DESC, published_at DESC
+            LIMIT 1
+          `).get(canonicalSiteId) as any;
+          if (rel?.snapshot_json) {
+            publishedSnapshot = safeJsonParse(rel.snapshot_json, null);
+          }
+        } catch { }
+
+        if (publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
+          const homeFromSnap =
+            publishedSnapshot.pages.find((p: any) => p.is_home || p.slug === '') ||
+            publishedSnapshot.pages[0];
+
+          if (homeFromSnap && Array.isArray(homeFromSnap.sections) && homeFromSnap.sections.length > 0) {
+            landingPage = {
+              id: homeFromSnap.id || `demo-${canonicalSiteId}-home`,
+              slug: '',
+              title: 'Landing Page',
+              is_home: 1,
+              sort_order: 0,
+              sections: homeFromSnap.sections
+                .filter((s: any) => !s.is_hidden)
+                .map((s: any) => ({
+                  ...s,
+                  settings: s.settings && typeof s.settings === 'object' ? s.settings : safeJsonParse(s.settings_json),
+                  styles: s.styles && typeof s.styles === 'object' ? s.styles : safeJsonParse(s.styles_json)
+                }))
+            };
+          }
+
+          if (publishedSnapshot.siteInfo?.globalTheme) {
+            siteTheme = { ...publishedSnapshot.siteInfo.globalTheme, ...siteTheme };
+          }
+          if (publishedSnapshot.siteInfo?.companyInfo) {
+            siteCompanyInfo = { ...publishedSnapshot.siteInfo.companyInfo, ...siteCompanyInfo };
+          }
+          if (liveProducts.length === 0 && Array.isArray(publishedSnapshot.products)) liveProducts = publishedSnapshot.products;
+          if (liveServices.length === 0 && Array.isArray(publishedSnapshot.services)) liveServices = publishedSnapshot.services;
+          if (liveTeam.length === 0 && Array.isArray(publishedSnapshot.teamMembers)) liveTeam = publishedSnapshot.teamMembers;
+          if (liveGallery.length === 0 && Array.isArray(publishedSnapshot.galleryItems)) liveGallery = publishedSnapshot.galleryItems;
+          if (liveReviews.length === 0 && Array.isArray(publishedSnapshot.reviews)) liveReviews = publishedSnapshot.reviews;
+          if (liveHours.length === 0 && Array.isArray(publishedSnapshot.openingHours)) liveHours = publishedSnapshot.openingHours;
+        }
+
+        // Fallback to live site_pages / site_sections if no release snapshot exists yet
+        if (!landingPage) {
+          try {
+            const dbPages = db.prepare(`
+              SELECT * FROM site_pages
+              WHERE site_id = ?
+              ORDER BY is_home DESC, sort_order ASC
+            `).all(canonicalSiteId) as any[];
+            const homeDbPage = dbPages.find((p: any) => p.is_home || p.slug === '') || dbPages[0];
+            if (homeDbPage) {
+              const rawSections = db.prepare(`
+                SELECT * FROM site_sections
+                WHERE page_id = ? AND site_id = ? AND is_hidden = 0
+                ORDER BY sort_order ASC
+              `).all(homeDbPage.id, canonicalSiteId) as any[];
+
+              if (rawSections.length > 0) {
+                landingPage = {
+                  id: homeDbPage.id,
+                  slug: '',
+                  title: 'Landing Page',
+                  is_home: 1,
+                  sort_order: 0,
+                  sections: rawSections.map((s: any) => ({
+                    ...s,
+                    settings: safeJsonParse(s.settings_json),
+                    styles: safeJsonParse(s.styles_json)
+                  }))
+                };
+              }
+            }
+          } catch { }
+        }
+
+        if (landingPage) {
+          formattedPages = [landingPage];
+        } else if (formattedPages.length > 0) {
+          const bpHome = formattedPages.find((p: any) => p.is_home || p.slug === '') || formattedPages[0];
+          formattedPages = [{ ...bpHome, slug: '', title: 'Landing Page', is_home: 1 }];
+        }
+
+        demoTheme = { primaryColor: '#c5a880', ...siteTheme };
+        demoCompanyInfo = siteCompanyInfo;
+        if (liveProducts.length > 0) demoProducts = liveProducts;
+        if (liveServices.length > 0) demoServices = liveServices;
+        demoTeamMembers = liveTeam;
+        demoGalleryItems = liveGallery;
+        demoReviews = liveReviews;
+        demoOpeningHours = liveHours;
+        isLandingOnly = true;
+      }
+    }
+
+    return NextResponse.json(
+      {
+        template: {
+          ...template,
+          features: template.features_json ? JSON.parse(template.features_json) : []
+        },
+        screenshots,
+        availablePages: formattedPages,
+        isLandingOnly,
+        demoSiteId,
+        demoTheme,
+        demoCompanyInfo,
+        demoProducts,
+        demoServices,
+        demoTeamMembers,
+        demoGalleryItems,
+        demoReviews,
+        demoOpeningHours
       },
-      screenshots,
-      availablePages: formattedPages,
-      demoProducts,
-      demoServices
-    });
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0'
+        }
+      }
+    );
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

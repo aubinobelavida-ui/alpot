@@ -1478,9 +1478,9 @@ export function buildHairSalonPages(cfg: any) {
   const primaryColor = cfg.primaryColor || '#c5a880';
 
   const navLinks = [
-    { label: 'Accueil', url: '/' },
-    { label: 'Prestations', url: '/soins' },
-    { label: 'Notre équipe', url: '/equipe' },
+    { label: 'Accueil', url: '#top' },
+    { label: 'Prestations', url: '#prestations' },
+    { label: 'Notre équipe', url: '#equipe' },
     { label: 'Galerie', url: '#galerie' },
     { label: 'Avis', url: '#avis' },
     { label: 'Contact', url: '#contact' }
@@ -1578,7 +1578,7 @@ export function buildHairSalonPages(cfg: any) {
           settings: {
             tagline: '- À propos de nous',
             heading: 'Une passion, un savoir-faire',
-            description: 'HairStudio est un salon de coiffure moderne, où la beauté et le bien-être sont au cœur de notre métier. Notre équipe de professionnels met son expertise à votre service pour vous offrir une coiffure qui vous ressemble.',
+            description: `${brandName} est un salon de coiffure moderne, où la beauté et le bien-être sont au cœur de notre métier. Notre équipe de professionnels met son expertise à votre service pour vous offrir une coiffure qui vous ressemble.`,
             imageUrl: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80',
             buttonText: 'En savoir plus',
             highlights: [

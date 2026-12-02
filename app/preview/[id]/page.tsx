@@ -45,12 +45,15 @@ function PreviewContent() {
     async function loadTemplate() {
       try {
         setLoading(true);
-        const res = await fetch(`/api/templates/${templateId}`);
+        const res = await fetch(`/api/templates/${templateId}`, { cache: 'no-store' });
         const json = await res.json();
         if (!res.ok) {
           setError(json.error || 'Erreur lors du chargement');
         } else {
           setData(json);
+          if (json?.isLandingOnly || (Array.isArray(json?.availablePages) && json.availablePages.length <= 1)) {
+            setActivePageSlug('');
+          }
         }
       } catch (err: any) {
         setError(err.message);
@@ -85,13 +88,27 @@ function PreviewContent() {
     );
   }
 
-  const { template, availablePages = [], demoProducts = [], demoServices = [] } = data;
+  const {
+    template,
+    availablePages = [],
+    isLandingOnly = false,
+    demoSiteId = null,
+    demoTheme = null,
+    demoCompanyInfo = {},
+    demoProducts = [],
+    demoServices = [],
+    demoTeamMembers = [],
+    demoGalleryItems = [],
+    demoReviews = [],
+    demoOpeningHours = []
+  } = data;
 
-  // Find active page object
-  const activePage = availablePages.find((p: any) => p.slug === activePageSlug) || availablePages[0] || {
-    title: 'Accueil',
-    sections: []
-  };
+  const showPageNavigator = !isLandingOnly && availablePages.length > 1;
+
+  // Find active page object (always locked to landing page in single-page demo mode)
+  const activePage = showPageNavigator
+    ? (availablePages.find((p: any) => p.slug === activePageSlug) || availablePages[0] || { title: 'Accueil', sections: [] })
+    : (availablePages[0] || { title: 'Landing Page', sections: [] });
 
   const handleAddToCart = () => {
     addToLocalCart({
@@ -143,25 +160,32 @@ function PreviewContent() {
         {/* Center: Pages Navigator & Viewport Mode Switcher */}
         <div className="flex items-center gap-2 sm:gap-4">
           
-          {/* Annex Pages Selector Tabs */}
-          <div className="hidden lg:flex items-center p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-xs">
-            {availablePages.map((page: any) => {
-              const isActive = (page.slug === activePageSlug) || (page.is_home && activePageSlug === '');
-              return (
-                <button
-                  key={page.id || page.slug}
-                  onClick={() => setActivePageSlug(page.slug)}
-                  className={`px-3 py-1 rounded-lg font-medium transition-all ${
-                    isActive 
-                      ? 'bg-blue-600 text-white font-bold shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                  }`}
-                >
-                  {page.title}
-                </button>
-              );
-            })}
-          </div>
+          {/* Annex Pages Selector Tabs (hidden when locked to Landing Page) */}
+          {showPageNavigator ? (
+            <div className="hidden lg:flex items-center p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-xs">
+              {availablePages.map((page: any) => {
+                const isActive = (page.slug === activePageSlug) || (page.is_home && activePageSlug === '');
+                return (
+                  <button
+                    key={page.id || page.slug}
+                    onClick={() => setActivePageSlug(page.slug)}
+                    className={`px-3 py-1 rounded-lg font-medium transition-all ${
+                      isActive 
+                        ? 'bg-blue-600 text-white font-bold shadow-sm' 
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                    }`}
+                  >
+                    {page.title}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 bg-slate-950/80 rounded-xl border border-slate-800 text-xs text-slate-300 font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span>Landing Page — Version actuelle</span>
+            </div>
+          )}
 
           {/* Viewport responsive toggles */}
           <div className="flex items-center p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-slate-400">
@@ -222,21 +246,23 @@ function PreviewContent() {
 
       </header>
 
-      {/* Mobile Page Navigator Dropdown (below header on small screens) */}
-      <div className="lg:hidden bg-slate-900 border-b border-slate-800 px-4 py-2 flex items-center justify-between text-xs">
-        <span className="text-slate-400 font-semibold">Page affichée :</span>
-        <select
-          value={activePageSlug}
-          onChange={(e) => setActivePageSlug(e.target.value)}
-          className="bg-slate-800 text-white border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-medium outline-none"
-        >
-          {availablePages.map((page: any) => (
-            <option key={page.id || page.slug} value={page.slug}>
-              {page.title}
-            </option>
-          ))}
-        </select>
-      </div>
+      {/* Mobile Page Navigator Dropdown (only when multi-page demo) */}
+      {showPageNavigator && (
+        <div className="lg:hidden bg-slate-900 border-b border-slate-800 px-4 py-2 flex items-center justify-between text-xs">
+          <span className="text-slate-400 font-semibold">Page affichée :</span>
+          <select
+            value={activePageSlug}
+            onChange={(e) => setActivePageSlug(e.target.value)}
+            className="bg-slate-800 text-white border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-medium outline-none"
+          >
+            {availablePages.map((page: any) => (
+              <option key={page.id || page.slug} value={page.slug}>
+                {page.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Floating Toast Notification */}
       {toastMessage && (
@@ -247,14 +273,14 @@ function PreviewContent() {
       )}
 
       {/* 2. LIVE INTERACTIVE CANVAS BODY */}
-      <main className="flex-1 bg-slate-950 overflow-y-auto p-2 sm:p-6 flex justify-center items-start">
+      <main className="flex-1 bg-slate-950 overflow-y-auto p-2 sm:p-4 flex justify-center items-start">
         <div 
           className={`bg-white transition-all duration-300 shadow-2xl overflow-hidden min-h-screen ${
             viewportMode === 'mobile' 
               ? 'w-[375px] my-6 ring-8 ring-slate-800 rounded-[36px] shadow-slate-900/80' 
               : viewportMode === 'tablet' 
               ? 'w-[768px] my-6 ring-8 ring-slate-800 rounded-[28px] shadow-slate-900/80' 
-              : 'w-full max-w-7xl rounded-2xl'
+              : 'w-full max-w-[1440px] rounded-2xl'
           }`}
         >
           {/* Render All Sections for Active Page */}
@@ -264,14 +290,21 @@ function PreviewContent() {
                 <SectionRenderer
                   key={section.id || idx}
                   section={section}
-                  siteTheme={{
-                    primaryColor: template.type === 'ECOMMERCE' ? '#2563eb' : '#b45309'
+                  siteTheme={demoTheme || {
+                    primaryColor: template.type === 'ECOMMERCE' ? '#2563eb' : '#c5a880'
                   }}
                   siteData={{
+                    siteId: demoSiteId || undefined,
+                    companyInfo: demoCompanyInfo,
                     products: demoProducts,
-                    services: demoServices
+                    services: demoServices,
+                    teamMembers: demoTeamMembers,
+                    galleryItems: demoGalleryItems,
+                    reviews: demoReviews,
+                    openingHours: demoOpeningHours
                   }}
                   isEditor={false}
+                  previewViewport={viewportMode}
                 />
               ))}
             </div>
@@ -280,13 +313,17 @@ function PreviewContent() {
       </main>
 
       {/* Bottom Sticky Info Pill */}
-      <footer className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-slate-900/90 backdrop-blur-md text-slate-300 border border-slate-700/80 rounded-full px-5 py-2 text-xs flex items-center gap-3 shadow-2xl">
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-        <span>Mode Prévisualisation Interactive — Toutes les pages et sections sont incluses à l’achat</span>
-        <div className="h-3 w-px bg-slate-700" />
+      <footer className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-slate-900/90 backdrop-blur-md text-slate-300 border border-slate-700/80 rounded-full px-5 py-2 text-xs flex items-center gap-3 shadow-2xl whitespace-nowrap max-w-[95vw] overflow-x-auto">
+        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+        <span>
+          {showPageNavigator
+            ? 'Mode Prévisualisation Interactive — Toutes les pages et sections sont incluses à l’achat'
+            : 'Démo Interactive — Version actuelle de la Landing Page'}
+        </span>
+        <div className="h-3 w-px bg-slate-700 shrink-0" />
         <button
           onClick={handleBuyNow}
-          className="text-blue-400 hover:text-blue-300 font-bold underline"
+          className="text-blue-400 hover:text-blue-300 font-bold underline shrink-0"
         >
           Personnaliser ce template dès {template.price.toFixed(2)} €
         </button>

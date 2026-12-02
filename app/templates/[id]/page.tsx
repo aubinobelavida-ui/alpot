@@ -39,7 +39,7 @@ export default function TemplateDetailPage() {
     async function loadTemplate() {
       try {
         setLoading(true);
-        const res = await fetch(`/api/templates/${templateId}`);
+        const res = await fetch(`/api/templates/${templateId}`, { cache: 'no-store' });
         const json = await res.json();
         if (!res.ok) {
           setError(json.error || 'Erreur lors du chargement');
@@ -215,13 +215,19 @@ export default function TemplateDetailPage() {
               </div>
               <div>
                 <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <span>Univers complet & 4 pages interactives</span>
+                  <span>
+                    {availablePages && availablePages.length === 1
+                      ? 'Landing Page interactive — Version démo actuelle'
+                      : `Univers complet & ${availablePages?.length || 4} pages interactives`}
+                  </span>
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     Live Demo
                   </span>
                 </h4>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Testez la navigation complète en direct : Landing, Catalogue, Univers & Devis avec switch Bureau / Tablette / Mobile.
+                  {availablePages && availablePages.length === 1
+                    ? 'Testez la version actuelle de la Landing Page en direct avec switch Bureau / Tablette / Mobile.'
+                    : 'Testez la navigation complète en direct : Landing, Catalogue, Univers & Devis avec switch Bureau / Tablette / Mobile.'}
                 </p>
               </div>
             </div>

@@ -190,7 +190,7 @@ export async function POST(
           publishedSave.global_theme_json,
           publishedSave.created_at
         );
-      } catch {}
+      } catch { }
     }
 
     // Update site instance status
@@ -216,7 +216,7 @@ export async function POST(
       await pushPageSaveToCloud(publishedSave);
     }
 
-    // Invalidate Next.js cache for the public URLs
+    // Invalidate Next.js cache for the public URLs and linked template demo
     try {
       revalidatePath(`/sites/${site.subdomain_slug}`);
       if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
@@ -224,6 +224,10 @@ export async function POST(
       revalidatePath('/sites/[slug]', 'page');
       revalidatePath(`/editor/${id}`);
       revalidatePath(`/dashboard/sites/${id}`);
+      if (site.template_id) {
+        revalidatePath(`/preview/${site.template_id}`);
+        revalidatePath(`/templates/${site.template_id}`);
+      }
     } catch (e) {
       console.warn('revalidatePath notice:', e);
     }
