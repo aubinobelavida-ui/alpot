@@ -22,7 +22,8 @@ import {
   Gem,
   Heart,
   Smile,
-  X
+  X,
+  Menu
 } from 'lucide-react';
 
 interface SectionRendererProps {
@@ -50,6 +51,7 @@ interface SectionRendererProps {
     bookings?: any[];
   };
   isEditor?: boolean;
+  previewViewport?: 'desktop' | 'tablet' | 'mobile';
 }
 
 // Inline luxury golden silhouette logo from mockup
@@ -70,8 +72,9 @@ const TikTokIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   </svg>
 );
 
-// Helper to resolve the matching service photo from the project folder
-const getServiceImage = (title: string, fallbackUrl?: string) => {
+// Helper to resolve the matching service photo (respects custom uploaded/configured image_url first)
+const getServiceImage = (title: string, customUrl?: string) => {
+  if (customUrl && customUrl.trim() !== '') return customUrl;
   const t = (title || '').toLowerCase();
   if (t.includes('femme')) return '/images/services/coupe-femme.png';
   if (t.includes('homme')) return '/images/services/coupe-homme.png';
@@ -79,7 +82,7 @@ const getServiceImage = (title: string, fallbackUrl?: string) => {
   if (t.includes('mari')) return '/images/services/coiffure-de-mariee.png';
   if (t.includes('coloration') || t.includes('couleur')) return '/images/services/coloration.png';
   if (t.includes('balayage')) return '/images/services/balayage.png';
-  return fallbackUrl || '/images/services/coupe-femme.png';
+  return '/images/services/coupe-femme.png';
 };
 
 export default function SectionRenderer({
@@ -89,6 +92,7 @@ export default function SectionRenderer({
   siteTheme,
   siteData,
   isEditor = false,
+  previewViewport = 'desktop',
 }: SectionRendererProps) {
   const settings = section?.settings || {};
   const styles = section?.styles || {};
@@ -96,6 +100,32 @@ export default function SectionRenderer({
   const globalBtnBg = siteTheme?.buttonColor || siteTheme?.primaryColor || '#c5a880';
   const globalBtnText = siteTheme?.buttonTextColor || (siteTheme?.darkTheme ? '#ffffff' : '#1c1917');
   const currencySymbol = siteTheme?.currency === 'USD' ? '$' : siteTheme?.currency === 'GBP' ? '£' : siteTheme?.currency === 'XOF' ? 'CFA' : '€';
+
+  // Responsive viewport helper: guarantees authentic Mobile (375px) & Tablet (768px) layout inside the Editor canvas
+  // while using native Tailwind breakpoints on the live published website
+  const isSimMobile = isEditor && previewViewport === 'mobile';
+  const isSimTablet = isEditor && previewViewport === 'tablet';
+  const vp = (mobileCls: string, tabletCls: string, desktopResponsiveCls: string) => {
+    if (isSimMobile) return mobileCls;
+    if (isSimTablet) return tabletCls;
+    return desktopResponsiveCls;
+  };
+
+  // Strict field resolver: if user explicitly cleared a field to "", render NOTHING;
+  // only fall back to companyInfo when undefined or legacy demo placeholder
+  const resolveField = (
+    val: string | undefined | null,
+    fallback: string,
+    legacyPlaceholders: string[] = []
+  ): string => {
+    if (val === undefined || val === null) return fallback;
+    if (val.trim() === '') return '';
+    if (legacyPlaceholders.includes(val)) return fallback;
+    return val;
+  };
+
+  // Interactive mobile/tablet header drawer state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Interactive booking engine state for testing live in canvas
   const [selectedService, setSelectedService] = useState<any>(null);
@@ -526,7 +556,7 @@ export default function SectionRenderer({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+            <div className={vp('grid grid-cols-1 gap-2.5 max-h-[380px] overflow-y-auto pr-1', 'grid grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1', 'grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1')}>
               {servicesList.map((srv) => (
                 <div
                   key={srv.id}
@@ -581,7 +611,7 @@ export default function SectionRenderer({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className={vp('grid grid-cols-1 gap-2.5', 'grid grid-cols-2 gap-3', 'grid grid-cols-1 sm:grid-cols-3 gap-3')}>
               {/* Option: Peu importe / Premier disponible */}
               <div
                 onClick={() => {
@@ -653,7 +683,7 @@ export default function SectionRenderer({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            <div className={vp('grid grid-cols-1 gap-4 items-start', 'grid grid-cols-2 gap-5 items-start', 'grid grid-cols-1 md:grid-cols-2 gap-5 items-start')}>
               {/* Date selection & Day info */}
               <div className="space-y-3 bg-stone-50 p-4 rounded-2xl border border-stone-200">
                 <label className="block text-xs font-bold text-stone-700">
@@ -705,7 +735,7 @@ export default function SectionRenderer({
                     Le salon est fermé ce jour-là. Veuillez sélectionner une autre date ci-contre.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  <div className={vp('grid grid-cols-3 gap-1.5', 'grid grid-cols-4 gap-2', 'grid grid-cols-3 sm:grid-cols-4 gap-2')}>
                     {allSalonSlots.map((slot) => {
                       const avail = getSlotAvailability(slot);
                       const isUnavailable = !avail.available;
@@ -780,7 +810,7 @@ export default function SectionRenderer({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+            <div className={vp('grid grid-cols-1 gap-3 text-xs', 'grid grid-cols-2 gap-3.5 text-xs', 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs')}>
               <div>
                 <label className="block font-bold text-stone-700 mb-1">Nom & Prénom *</label>
                 <input
@@ -946,35 +976,28 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          01. EN-TÊTE & NAVIGATION (TOPBAR SOMBRE + NAVBAR BLANCHE LUMINEUSE)
+          01. EN-TÊTE & NAVIGATION (TOPBAR SOMBRE + NAVBAR + MENU MOBILE/TABLETTE)
           ========================================================================= */}
       {section.type === 'header' && (() => {
         const showTopBar = settings.showTopBar !== false;
-        
-        // Brand identity smart resolution with companyInfo precedence over legacy template demo defaults
-        const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
-        const brandNameVal = (settings.brandName && settings.brandName !== 'HairStudio' && settings.brandName !== 'L’Atelier BARON' && settings.brandName !== "L'Atelier BARON")
-          ? settings.brandName
-          : fallbackBrand;
 
-        const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Salon de coiffure';
-        const subtitleVal = (settings.subtitle && settings.subtitle !== 'Salon de coiffure')
-          ? settings.subtitle
-          : fallbackSubtitle;
+        // Strict resolution: if user clears a field to "", it stays hidden;
+        // only falls back to companyInfo when undefined or legacy demo placeholder
+        const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
+        const brandNameVal = resolveField(settings.brandName, fallbackBrand, ['HairStudio', 'L’Atelier BARON', "L'Atelier BARON"]);
+
+        const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Beauté & Élégance';
+        const subtitleVal = resolveField(settings.subtitle, fallbackSubtitle, ['Salon de coiffure']);
 
         const fallbackPhone = siteData?.companyInfo?.phone || '01 42 68 00 00';
-        const phoneVal = (settings.phone && settings.phone !== '+1 555 123 4567')
-          ? settings.phone
-          : fallbackPhone;
+        const phoneVal = resolveField(settings.phone, fallbackPhone, ['+1 555 123 4567']);
 
         const fallbackEmail = siteData?.companyInfo?.email || 'bojejea@gmail.com';
-        const emailVal = (settings.email && settings.email !== 'contact@hairstudio.com' && settings.email !== 'contact@latelier-baron.fr')
-          ? settings.email
-          : fallbackEmail;
+        const emailVal = resolveField(settings.email, fallbackEmail, ['contact@hairstudio.com', 'contact@latelier-baron.fr']);
 
         const ctaTextVal = settings.ctaButtonText !== undefined ? settings.ctaButtonText : 'Prendre rendez-vous';
         const ctaLinkVal = settings.ctaButtonLink !== undefined ? settings.ctaButtonLink : '#reservation';
-        const logoUrl = settings.logoUrl || siteData?.companyInfo?.logoUrl;
+        const logoUrl = settings.logoUrl !== undefined ? settings.logoUrl : (siteData?.companyInfo?.logoUrl || '');
 
         const hasPhone = Boolean(phoneVal && phoneVal.trim() !== '');
         const hasEmail = Boolean(emailVal && emailVal.trim() !== '');
@@ -987,36 +1010,75 @@ export default function SectionRenderer({
         const ytUrl = settings.youtubeUrl !== undefined ? settings.youtubeUrl : 'https://youtube.com';
         const ttUrl = settings.tiktokUrl !== undefined ? settings.tiktokUrl : 'https://tiktok.com';
 
+        const navItems = settings.navLinks || [
+          { label: 'Accueil', url: '/' },
+          { label: 'Prestations', url: '#prestations' },
+          { label: 'Notre équipe', url: '#equipe' },
+          { label: 'Galerie', url: '#galerie' },
+          { label: 'Avis', url: '#avis' },
+          { label: 'Contact', url: '#contact' }
+        ];
+
+        const handleNavClick = (e: React.MouseEvent, url: string) => {
+          setIsMobileMenuOpen(false);
+          if (url.startsWith('#')) {
+            e.preventDefault();
+            const targetId = url.replace('#', '');
+            const target = document.getElementById(targetId);
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+          }
+        };
+
+        const handleCtaClick = () => {
+          setIsMobileMenuOpen(false);
+          if (ctaLinkVal.startsWith('#')) {
+            const targetId = ctaLinkVal.replace('#', '');
+            const target = document.getElementById(targetId);
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+            else scrollToBooking();
+          } else {
+            scrollToBooking();
+          }
+        };
+
         return (
-          <header className="w-full font-sans">
+          <header className="w-full font-sans relative z-30">
             {/* Topbar sombre (affichée si showTopBar !== false) */}
             {showTopBar && (
-              <div className="bg-[#121214] text-stone-300 border-b border-stone-800/60 py-2 px-4 sm:px-8 text-xs tracking-wide">
-                <div className="max-w-7xl mx-auto flex items-center justify-between">
+              <div className={vp(
+                'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-1.5 px-3 text-[11px] tracking-wide',
+                'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-2 px-5 text-xs tracking-wide',
+                'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-1.5 sm:py-2 px-3 sm:px-8 text-[11px] sm:text-xs tracking-wide'
+              )}>
+                <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
                   {/* Coordonnées rapides */}
-                  <div className="flex items-center gap-4 sm:gap-6">
+                  <div className="flex items-center gap-3 sm:gap-6 min-w-0">
                     {hasPhone && (
                       <a
                         href={`tel:${phoneVal}`}
-                        className="flex items-center gap-1.5 hover:text-amber-300 transition-colors"
+                        className="flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate"
                       >
-                        <Phone className="w-3.5 h-3.5 text-amber-400" />
-                        <span className="font-medium text-[11px] sm:text-xs">{phoneVal}</span>
+                        <Phone className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
+                        <span className="font-medium truncate">{phoneVal}</span>
                       </a>
                     )}
                     {hasEmail && (
                       <a
                         href={`mailto:${emailVal}`}
-                        className="hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors"
+                        className={vp(
+                          'hidden',
+                          'flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate',
+                          'hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate'
+                        )}
                       >
-                        <Mail className="w-3.5 h-3.5 text-amber-400" />
-                        <span className="font-medium text-[11px] sm:text-xs">{emailVal}</span>
+                        <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span className="font-medium truncate">{emailVal}</span>
                       </a>
                     )}
                   </div>
 
                   {/* Réseaux sociaux */}
-                  <div className="flex items-center gap-3 sm:gap-4 text-stone-400">
+                  <div className="flex items-center gap-2.5 sm:gap-4 text-stone-400 shrink-0">
                     {fbUrl && fbUrl.trim() !== '' && (
                       <a href={fbUrl} target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
                         <Facebook className="w-3.5 h-3.5" />
@@ -1044,32 +1106,48 @@ export default function SectionRenderer({
 
             {/* Main Navbar */}
             <div className="bg-white border-b border-stone-100 shadow-xs">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+              <div className={vp(
+                'max-w-7xl mx-auto px-3.5 h-16 flex items-center justify-between gap-2',
+                'max-w-7xl mx-auto px-5 h-[72px] flex items-center justify-between gap-4',
+                'max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-[72px] lg:h-20 flex items-center justify-between gap-3'
+              )}>
 
                 {/* Brand Logo avec logo image personnalisé OU logo silhouette dorée */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   {logoUrl && logoUrl.trim() !== '' ? (
                     <img
                       src={logoUrl}
                       alt={brandNameVal || 'Logo'}
-                      className="h-10 sm:h-12 w-auto max-w-[140px] object-contain flex-shrink-0"
+                      className={vp(
+                        'h-9 w-auto max-w-[110px] object-contain flex-shrink-0',
+                        'h-10 w-auto max-w-[130px] object-contain flex-shrink-0',
+                        'h-9 sm:h-11 lg:h-12 w-auto max-w-[110px] sm:max-w-[140px] object-contain flex-shrink-0'
+                      )}
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = 'none';
                       }}
                     />
                   ) : (
-                    <HairStudioLogo className="w-10 h-10 flex-shrink-0" color={primaryColor} />
+                    <HairStudioLogo className={vp('w-8 h-8 flex-shrink-0', 'w-9 h-9 flex-shrink-0', 'w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0')} color={primaryColor} />
                   )}
 
                   {(hasBrandName || hasSubtitle) && (
-                    <div>
+                    <div className="min-w-0">
                       {hasBrandName && (
-                        <span className="text-xl sm:text-2xl font-serif font-bold text-stone-900 tracking-tight leading-none block">
+                        <span className={vp(
+                          'text-base font-serif font-bold text-stone-900 tracking-tight leading-none block truncate',
+                          'text-lg font-serif font-bold text-stone-900 tracking-tight leading-none block truncate',
+                          'text-base sm:text-xl lg:text-2xl font-serif font-bold text-stone-900 tracking-tight leading-none block truncate'
+                        )}>
                           {brandNameVal}
                         </span>
                       )}
                       {hasSubtitle && (
-                        <span className="text-[9px] sm:text-[10px] font-medium tracking-[0.22em] uppercase text-stone-400 block mt-1">
+                        <span className={vp(
+                          'text-[8px] font-medium tracking-[0.18em] uppercase text-stone-400 block mt-0.5 truncate',
+                          'text-[9px] font-medium tracking-[0.2em] uppercase text-stone-400 block mt-1 truncate',
+                          'text-[8px] sm:text-[9px] lg:text-[10px] font-medium tracking-[0.18em] sm:tracking-[0.22em] uppercase text-stone-400 block mt-0.5 sm:mt-1 truncate'
+                        )}>
                           {subtitleVal}
                         </span>
                       )}
@@ -1077,28 +1155,18 @@ export default function SectionRenderer({
                   )}
                 </div>
 
-                {/* Navigation centrale */}
-                <nav className="hidden lg:flex items-center space-x-8 text-xs sm:text-[13px] font-semibold text-stone-700 tracking-wide">
-                  {(settings.navLinks || [
-                    { label: 'Accueil', url: '/' },
-                    { label: 'Prestations', url: '#prestations' },
-                    { label: 'Notre équipe', url: '#equipe' },
-                    { label: 'Galerie', url: '#galerie' },
-                    { label: 'Avis', url: '#avis' },
-                    { label: 'Contact', url: '#contact' }
-                  ]).map((link: any, idx: number) => (
+                {/* Navigation centrale (Desktop uniquement) */}
+                <nav className={vp(
+                  'hidden',
+                  'hidden',
+                  'hidden lg:flex items-center space-x-7 xl:space-x-8 text-[13px] font-semibold text-stone-700 tracking-wide'
+                )}>
+                  {navItems.map((link: any, idx: number) => (
                     <a
                       key={idx}
                       href={link.url}
-                      onClick={(e) => {
-                        if (link.url.startsWith('#')) {
-                          e.preventDefault();
-                          const targetId = link.url.replace('#', '');
-                          const target = document.getElementById(targetId);
-                          if (target) target.scrollIntoView({ behavior: 'smooth' });
-                        }
-                      }}
-                      className={`transition-colors cursor-pointer ${idx === 0
+                      onClick={(e) => handleNavClick(e, link.url)}
+                      className={`transition-colors cursor-pointer whitespace-nowrap ${idx === 0
                         ? 'text-amber-700 font-bold border-b-2 border-amber-600 pb-0.5'
                         : 'hover:text-amber-600'
                         }`}
@@ -1108,28 +1176,100 @@ export default function SectionRenderer({
                   ))}
                 </nav>
 
-                {/* Bouton Réservation Pilule Dorée */}
-                {hasCta && (
+                {/* Actions droite : Bouton CTA + Menu Burger Mobile/Tablette */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {hasCta && (
+                    <button
+                      type="button"
+                      onClick={handleCtaClick}
+                      className={vp(
+                        'px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap',
+                        'px-4 py-2 rounded-full text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap',
+                        'px-3 sm:px-5 lg:px-6 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap'
+                      )}
+                      style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff' }}
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>{ctaTextVal}</span>
+                    </button>
+                  )}
+
+                  {/* Bouton Hamburger Mobile & Tablette */}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (ctaLinkVal.startsWith('#')) {
-                        const targetId = ctaLinkVal.replace('#', '');
-                        const target = document.getElementById(targetId);
-                        if (target) target.scrollIntoView({ behavior: 'smooth' });
-                        else scrollToBooking();
-                      } else {
-                        scrollToBooking();
-                      }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsMobileMenuOpen((prev) => !prev);
                     }}
-                    className="px-5 sm:px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer"
-                    style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff' }}
+                    aria-label="Ouvrir le menu de navigation"
+                    className={vp(
+                      'w-9 h-9 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 flex items-center justify-center transition-colors cursor-pointer',
+                      'w-10 h-10 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 flex items-center justify-center transition-colors cursor-pointer',
+                      'lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 flex items-center justify-center transition-colors cursor-pointer'
+                    )}
                   >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>{ctaTextVal}</span>
+                    {isMobileMenuOpen ? <X className="w-4 h-4 sm:w-5 sm:h-5" /> : <Menu className="w-4 h-4 sm:w-5 sm:h-5" />}
                   </button>
-                )}
+                </div>
               </div>
+
+              {/* Tiroir de navigation Mobile & Tablette */}
+              {isMobileMenuOpen && (
+                <div className={vp(
+                  'bg-white border-t border-stone-100 px-4 py-4 space-y-3 shadow-lg',
+                  'bg-white border-t border-stone-100 px-6 py-5 space-y-4 shadow-lg',
+                  'lg:hidden bg-white border-t border-stone-100 px-4 sm:px-6 py-4 space-y-3 shadow-lg'
+                )}>
+                  <nav className={vp(
+                    'flex flex-col space-y-1',
+                    'grid grid-cols-3 gap-2',
+                    'flex flex-col sm:grid sm:grid-cols-3 gap-1 sm:gap-2'
+                  )}>
+                    {navItems.map((link: any, idx: number) => (
+                      <a
+                        key={idx}
+                        href={link.url}
+                        onClick={(e) => handleNavClick(e, link.url)}
+                        className={`px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${idx === 0
+                          ? 'bg-amber-50 text-amber-800 font-bold'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-amber-700'
+                          }`}
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </nav>
+
+                  {(hasPhone || hasEmail) && (
+                    <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center gap-3 text-xs text-stone-500">
+                      {hasPhone && (
+                        <a href={`tel:${phoneVal}`} className="flex items-center gap-1.5 hover:text-stone-900">
+                          <Phone className="w-3.5 h-3.5 text-amber-600" />
+                          <span>{phoneVal}</span>
+                        </a>
+                      )}
+                      {hasEmail && (
+                        <a href={`mailto:${emailVal}`} className="flex items-center gap-1.5 hover:text-stone-900">
+                          <Mail className="w-3.5 h-3.5 text-amber-600" />
+                          <span>{emailVal}</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {hasCta && (
+                    <button
+                      type="button"
+                      onClick={handleCtaClick}
+                      className="w-full py-2.5 rounded-full text-xs font-bold shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                      style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff' }}
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>{ctaTextVal}</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </header>
         );
@@ -1190,8 +1330,8 @@ export default function SectionRenderer({
             className={`relative overflow-hidden ${hasBgImage ? 'bg-stone-950' : 'bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]'
               }`}
             style={{
-              paddingTop: styles.paddingTop || '60px',
-              paddingBottom: styles.paddingBottom || '60px'
+              paddingTop: isSimMobile ? '32px' : isSimTablet ? '48px' : (styles.paddingTop || '60px'),
+              paddingBottom: isSimMobile ? '32px' : isSimTablet ? '48px' : (styles.paddingBottom || '60px')
             }}
           >
             {/* Image d'arrière-plan BG du Slide si définie */}
@@ -1202,17 +1342,15 @@ export default function SectionRenderer({
                   alt="Hero Background"
                   className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
                 />
-                {/* Voile sombre d'assombrissement avec opacité personnalisable */}
                 <div
                   className="absolute inset-0 bg-stone-950 pointer-events-none transition-opacity"
                   style={{ opacity: bgOverlayOpacity / 100 }}
                 />
-                {/* Dégradé directionnel garantissant la lisibilité du texte à gauche */}
                 <div className="absolute inset-0 bg-gradient-to-r from-stone-950/85 via-stone-950/50 to-transparent pointer-events-none" />
               </>
             )}
 
-            {/* Flèches de navigation (affichées uniquement si le mode 2 slides est activé) */}
+            {/* Flèches latérales (Tablette & Desktop uniquement ; sur Mobile elles sont sous le slide pour ne jamais recouvrir le texte) */}
             {heroSlides.length > 1 && (
               <>
                 <button
@@ -1222,7 +1360,11 @@ export default function SectionRenderer({
                     setActiveHeroSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1));
                   }}
                   aria-label="Slide Précédent"
-                  className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white flex items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer"
+                  className={vp(
+                    'hidden',
+                    'absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white flex items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer',
+                    'hidden md:flex absolute left-3 lg:left-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer'
+                  )}
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -1233,29 +1375,55 @@ export default function SectionRenderer({
                     setActiveHeroSlide((prev) => (prev === heroSlides.length - 1 ? 0 : prev + 1));
                   }}
                   aria-label="Slide Suivant"
-                  className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white flex items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer"
+                  className={vp(
+                    'hidden',
+                    'absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white flex items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer',
+                    'hidden md:flex absolute right-3 lg:right-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-stone-900/60 hover:bg-stone-900/90 text-white items-center justify-center transition-all backdrop-blur-sm shadow-md cursor-pointer'
+                  )}
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
               </>
             )}
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
-              <div className={`grid grid-cols-1 ${hasCardImage ? 'lg:grid-cols-12 gap-8 lg:gap-12' : 'max-w-3xl'} items-center`}>
+            <div className={vp(
+              'max-w-7xl mx-auto px-4 relative z-10',
+              'max-w-7xl mx-auto px-10 relative z-10',
+              'max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 relative z-10'
+            )}>
+              <div className={hasCardImage
+                ? vp(
+                    'grid grid-cols-1 gap-6 items-center',
+                    'grid grid-cols-12 gap-6 items-center',
+                    'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-center'
+                  )
+                : 'max-w-3xl'
+              }>
 
                 {/* Colonne Gauche : Titre Playfair avec accentuation dorée */}
-                <div className={`${hasCardImage ? 'lg:col-span-6' : 'w-full'} space-y-6 text-left pl-6 sm:pl-8`}>
+                <div className={`${hasCardImage ? vp('w-full', 'col-span-7', 'md:col-span-7 lg:col-span-6') : 'w-full'} ${vp(
+                  'space-y-4 text-center flex flex-col items-center',
+                  'space-y-4 text-left pl-2',
+                  'space-y-4 sm:space-y-5 lg:space-y-6 text-center md:text-left flex flex-col items-center md:items-start md:pl-4 lg:pl-8'
+                )}`}>
                   {hasTitle && (
                     <div className="space-y-1">
                       {hasTitlePrefix && (
-                        <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight leading-[1.15] ${hasBgImage ? 'text-white' : 'text-stone-900'
-                          }`}>
+                        <h1 className={`${vp(
+                          'text-3xl',
+                          'text-4xl',
+                          'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
+                        )} font-serif font-black tracking-tight leading-[1.12] ${hasBgImage ? 'text-white' : 'text-stone-900'}`}>
                           {currentSlide.titlePrefix}
                         </h1>
                       )}
                       {hasTitleAccent && (
                         <h1
-                          className="text-4xl sm:text-5xl lg:text-6xl font-serif italic font-bold tracking-tight leading-[1.15]"
+                          className={`${vp(
+                            'text-3xl',
+                            'text-4xl',
+                            'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
+                          )} font-serif italic font-bold tracking-tight leading-[1.12]`}
                           style={{ color: primaryColor }}
                         >
                           {currentSlide.titleAccent}
@@ -1265,14 +1433,17 @@ export default function SectionRenderer({
                   )}
 
                   {hasSubtitle && (
-                    <p className={`text-base sm:text-lg max-w-lg font-normal leading-relaxed ${hasBgImage ? 'text-stone-200' : 'text-stone-600'
-                      }`}>
+                    <p className={`${vp(
+                      'text-sm max-w-xs',
+                      'text-sm max-w-md',
+                      'text-sm sm:text-base lg:text-lg max-w-md lg:max-w-lg'
+                    )} font-normal leading-relaxed ${hasBgImage ? 'text-stone-200' : 'text-stone-600'}`}>
                       {currentSlide.subtitle}
                     </p>
                   )}
 
                   {hasButton && (
-                    <div className="pt-2">
+                    <div className={vp('pt-1 w-full flex justify-center', 'pt-1', 'pt-2 w-full md:w-auto flex justify-center md:justify-start')}>
                       <button
                         type="button"
                         onClick={() => {
@@ -1283,7 +1454,11 @@ export default function SectionRenderer({
                             scrollToBooking();
                           }
                         }}
-                        className="px-8 py-3.5 rounded-full font-bold text-xs sm:text-sm shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2.5 cursor-pointer"
+                        className={vp(
+                          'w-full max-w-[260px] justify-center px-6 py-3 rounded-full font-bold text-xs shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                          'px-6 py-3 rounded-full font-bold text-xs shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                          'px-7 sm:px-8 py-3 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer'
+                        )}
                         style={{
                           backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || (currentSlide as any).buttonColor || globalBtnBg,
                           color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || (currentSlide as any).buttonTextColor || globalBtnText
@@ -1298,9 +1473,16 @@ export default function SectionRenderer({
 
                 {/* Colonne Droite : Visuel HD du Slide actif (affiché uniquement si hasCardImage est vrai) */}
                 {hasCardImage && (
-                  <div className="lg:col-span-6 flex justify-center items-center pr-6 sm:pr-8">
-                    <div className={`relative w-full max-w-md aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl ${hasBgImage ? 'border-4 border-white/20 bg-stone-900/40 backdrop-blur-xs' : 'border-4 border-white/80 bg-stone-100'
-                      }`}>
+                  <div className={vp(
+                    'w-full flex justify-center items-center',
+                    'col-span-5 flex justify-center items-center pr-2',
+                    'md:col-span-5 lg:col-span-6 flex justify-center items-center md:pr-4 lg:pr-8'
+                  )}>
+                    <div className={`relative w-full ${vp(
+                      'max-w-[290px] aspect-[4/4.2] rounded-2xl',
+                      'max-w-[280px] aspect-[4/5] rounded-3xl',
+                      'max-w-[300px] md:max-w-sm lg:max-w-md aspect-[4/4.2] md:aspect-[4/5] rounded-2xl sm:rounded-3xl'
+                    )} overflow-hidden shadow-2xl ${hasBgImage ? 'border-4 border-white/20 bg-stone-900/40 backdrop-blur-xs' : 'border-4 border-white/80 bg-stone-100'}`}>
                       <img
                         key={currentSlide.imageUrl}
                         src={currentSlide.imageUrl}
@@ -1314,26 +1496,58 @@ export default function SectionRenderer({
 
               </div>
 
-              {/* Indicateurs de pagination du slider Hero */}
+              {/* Indicateurs de pagination du slider Hero (+ flèches compactes sur mobile) */}
               {heroSlides.length > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-8">
-                  {heroSlides.map((_, sIdx) => {
-                    const isActive = (activeHeroSlide % heroSlides.length) === sIdx;
-                    return (
-                      <button
-                        key={sIdx}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveHeroSlide(sIdx);
-                        }}
-                        className={`h-2 rounded-full transition-all cursor-pointer ${isActive ? 'w-8 bg-amber-600' : 'w-2.5 bg-stone-300 hover:bg-stone-400'
-                          }`}
-                        style={{ backgroundColor: isActive ? primaryColor : undefined }}
-                        aria-label={`Slide ${sIdx + 1}`}
-                      />
-                    );
-                  })}
+                <div className={vp('flex items-center justify-center gap-3 pt-5', 'flex items-center justify-center gap-2 pt-6', 'flex items-center justify-center gap-3 md:gap-2 pt-6 lg:pt-8')}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveHeroSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1));
+                    }}
+                    aria-label="Slide Précédent"
+                    className={vp(
+                      'w-7 h-7 rounded-full bg-stone-900/70 text-white flex items-center justify-center',
+                      'hidden',
+                      'md:hidden w-7 h-7 rounded-full bg-stone-900/70 text-white flex items-center justify-center'
+                    )}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <div className="flex items-center gap-2">
+                    {heroSlides.map((_, sIdx) => {
+                      const isActive = (activeHeroSlide % heroSlides.length) === sIdx;
+                      return (
+                        <button
+                          key={sIdx}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHeroSlide(sIdx);
+                          }}
+                          className={`h-2 rounded-full transition-all cursor-pointer ${isActive ? 'w-8 bg-amber-600' : 'w-2.5 bg-stone-300 hover:bg-stone-400'
+                            }`}
+                          style={{ backgroundColor: isActive ? primaryColor : undefined }}
+                          aria-label={`Slide ${sIdx + 1}`}
+                        />
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveHeroSlide((prev) => (prev === heroSlides.length - 1 ? 0 : prev + 1));
+                    }}
+                    aria-label="Slide Suivant"
+                    className={vp(
+                      'w-7 h-7 rounded-full bg-stone-900/70 text-white flex items-center justify-center',
+                      'hidden',
+                      'md:hidden w-7 h-7 rounded-full bg-stone-900/70 text-white flex items-center justify-center'
+                    )}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
               )}
 
@@ -1343,19 +1557,19 @@ export default function SectionRenderer({
       })()}
 
       {/* =========================================================================
-          03. NOS PRESTATIONS — GRILLE 6 CARTES EN 1 SEULE LIGNE DESKTOP
+          03. NOS PRESTATIONS — GRILLE ADAPTATIVE MOBILE (2) / TABLETTE (3) / DESKTOP (6)
           ========================================================================= */}
       {section.type === 'services_featured' && (
         <section
           id="prestations"
-          className="py-16 sm:py-20 bg-white"
+          className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
           style={{ backgroundColor: styles.bgColor || '#ffffff' }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className={vp('max-w-7xl mx-auto px-3.5 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10')}>
 
             {/* Header centré avec tirets décoratifs dorés */}
             <div className="text-center max-w-2xl mx-auto space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
+              <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
                 <span className="text-stone-300 font-light">—</span>
                 <span>{settings.heading || 'Nos prestations'}</span>
                 <span className="text-stone-300 font-light">—</span>
@@ -1365,8 +1579,12 @@ export default function SectionRenderer({
               </p>
             </div>
 
-            {/* 6 Cartes alignées côte-à-côte */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-4">
+            {/* Grille adaptative Mobile / Tablette / Desktop */}
+            <div className={vp(
+              'grid grid-cols-2 gap-2.5',
+              'grid grid-cols-3 gap-4',
+              'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4'
+            )}>
               {servicesList.slice(0, 6).map((srv: any, idx: number) => (
                 <div
                   key={srv.id || idx}
@@ -1383,7 +1601,7 @@ export default function SectionRenderer({
                   </div>
 
                   {/* Body de la carte */}
-                  <div className="p-3 text-center flex-1 flex flex-col justify-between">
+                  <div className={vp('p-2.5 text-center flex-1 flex flex-col justify-between', 'p-3 text-center flex-1 flex flex-col justify-between', 'p-2.5 sm:p-3 text-center flex-1 flex flex-col justify-between')}>
                     <h3 className="text-xs sm:text-[13px] font-bold text-stone-900 group-hover:text-amber-700 transition-colors line-clamp-1">
                       {srv.title}
                     </h3>
@@ -1400,20 +1618,28 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (3 COLONNES)
+          04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (ADAPTATIF MOBILE/TABLETTE/DESKTOP)
           ========================================================================= */}
       {section.type === 'presentation' && (
         <section
-          className="py-16 sm:py-20"
+          className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
           style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
+            <div className={vp(
+              'grid grid-cols-1 gap-6 items-center',
+              'grid grid-cols-12 gap-6 items-center',
+              'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-10 items-center'
+            )}>
 
               {/* Colonne 1 : Photo intérieure salon de coiffure si définie */}
               {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
-                <div className="lg:col-span-5">
-                  <div className="rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80">
+                <div className={vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-5')}>
+                  <div className={vp(
+                    'rounded-2xl overflow-hidden shadow-lg aspect-[16/10] border border-stone-200/80',
+                    'rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80',
+                    'rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl aspect-[16/10] sm:aspect-[4/3] border border-stone-200/80'
+                  )}>
                     <img
                       src={settings.imageUrl}
                       alt="Salon de coiffure intérieur chic"
@@ -1424,14 +1650,17 @@ export default function SectionRenderer({
               )}
 
               {/* Colonne 2 : Texte et bouton En savoir plus */}
-              <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim()) ? 'lg:col-span-4' : 'lg:col-span-8'} space-y-4`}>
+              <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim())
+                ? vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-4')
+                : vp('w-full', 'col-span-12', 'md:col-span-12 lg:col-span-8')
+              } space-y-3.5 sm:space-y-4`}>
                 {Boolean(settings.tagline && settings.tagline.trim()) && (
                   <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
                     {settings.tagline}
                   </div>
                 )}
                 {Boolean(settings.heading && settings.heading.trim()) && (
-                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight leading-snug">
+                  <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight leading-snug`}>
                     {settings.heading}
                   </h2>
                 )}
@@ -1445,7 +1674,7 @@ export default function SectionRenderer({
                     <button
                       type="button"
                       onClick={() => scrollToBooking()}
-                      className="px-6 py-2.5 rounded-full text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2"
+                      className="px-6 py-2.5 rounded-full text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
                       style={{
                         backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
                         color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
@@ -1458,16 +1687,20 @@ export default function SectionRenderer({
                 )}
               </div>
 
-              {/* Colonne 3 : Les 3 badges ronds dorés verticaux */}
-              <div className="lg:col-span-3 space-y-5 pl-0 lg:pl-2">
+              {/* Colonne 3 : Les 3 badges ronds dorés (3 en ligne sur tablette, vertical sur mobile & desktop) */}
+              <div className={vp(
+                'grid grid-cols-1 gap-2.5 pt-2',
+                'col-span-12 grid grid-cols-3 gap-3 pt-2',
+                'md:col-span-12 lg:col-span-3 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-3 lg:gap-4 pl-0 lg:pl-2'
+              )}>
 
                 {/* Badge 1 : Qualité premium */}
-                <div className="flex items-center gap-3.5 p-2 rounded-2xl transition-colors hover:bg-stone-50">
+                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/70 border border-stone-200/60 lg:border-transparent lg:bg-transparent transition-colors hover:bg-stone-50">
                   <div
-                    className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
                     style={{ borderColor: primaryColor, color: primaryColor }}
                   >
-                    <Gem className="w-5 h-5" />
+                    <Gem className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                   <div>
                     <h4 className="text-xs sm:text-sm font-bold text-stone-900">Qualité premium</h4>
@@ -1476,12 +1709,12 @@ export default function SectionRenderer({
                 </div>
 
                 {/* Badge 2 : Équipe experte */}
-                <div className="flex items-center gap-3.5 p-2 rounded-2xl transition-colors hover:bg-stone-50">
+                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/70 border border-stone-200/60 lg:border-transparent lg:bg-transparent transition-colors hover:bg-stone-50">
                   <div
-                    className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
                     style={{ borderColor: primaryColor, color: primaryColor }}
                   >
-                    <Heart className="w-5 h-5" />
+                    <Heart className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                   <div>
                     <h4 className="text-xs sm:text-sm font-bold text-stone-900">Équipe experte</h4>
@@ -1490,12 +1723,12 @@ export default function SectionRenderer({
                 </div>
 
                 {/* Badge 3 : Satisfaction garantie */}
-                <div className="flex items-center gap-3.5 p-2 rounded-2xl transition-colors hover:bg-stone-50">
+                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/70 border border-stone-200/60 lg:border-transparent lg:bg-transparent transition-colors hover:bg-stone-50">
                   <div
-                    className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
                     style={{ borderColor: primaryColor, color: primaryColor }}
                   >
-                    <Smile className="w-5 h-5" />
+                    <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                   <div>
                     <h4 className="text-xs sm:text-sm font-bold text-stone-900">Satisfaction garantie</h4>
@@ -1511,21 +1744,25 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          05. NOTRE ÉQUIPE (8 COLS AVEC 4 AVATARS + 4 COLS ENCARDRÉ DÉDIÉ)
+          05. NOTRE ÉQUIPE (ADAPTATIF MOBILE 2x2 / TABLETTE 4 + BANDEAU / DESKTOP 8+4)
           ========================================================================= */}
       {section.type === 'team' && (
         <section
           id="equipe"
-          className="py-16 sm:py-20 bg-white"
+          className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
           style={{ backgroundColor: styles.bgColor || '#ffffff' }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
+            <div className={vp(
+              'grid grid-cols-1 gap-7 items-stretch',
+              'grid grid-cols-1 gap-8 items-stretch',
+              'grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch'
+            )}>
 
               {/* Côté Gauche : 4 Coiffeurs circulaires */}
-              <div className="lg:col-span-8 flex flex-col justify-between">
-                <div className="text-center space-y-1.5 mb-8">
-                  <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
+              <div className={vp('w-full flex flex-col justify-between', 'w-full flex flex-col justify-between', 'lg:col-span-8 flex flex-col justify-between')}>
+                <div className={vp('text-center space-y-1 mb-6', 'text-center space-y-1.5 mb-7', 'text-center space-y-1.5 mb-6 sm:mb-8')}>
+                  <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
                     <span className="text-stone-300 font-light">—</span>
                     <span>{settings.heading || 'Notre équipe'}</span>
                     <span className="text-stone-300 font-light">—</span>
@@ -1535,7 +1772,11 @@ export default function SectionRenderer({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className={vp(
+                  'grid grid-cols-2 gap-4',
+                  'grid grid-cols-4 gap-4',
+                  'grid grid-cols-2 sm:grid-cols-4 gap-4'
+                )}>
                   {teamList.slice(0, 4).map((m: any, idx: number) => (
                     <div
                       key={m.id || idx}
@@ -1544,14 +1785,14 @@ export default function SectionRenderer({
                       }}
                       className="text-center group cursor-pointer"
                     >
-                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden mx-auto border-2 border-stone-200 group-hover:border-amber-500 transition-all duration-300 shadow-sm group-hover:shadow-md">
+                      <div className={`${vp('w-20 h-20', 'w-24 h-24', 'w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28')} rounded-full overflow-hidden mx-auto border-2 border-stone-200 group-hover:border-amber-500 transition-all duration-300 shadow-sm group-hover:shadow-md`}>
                         <img
                           src={m.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
                           alt={m.name}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                         />
                       </div>
-                      <h4 className="text-xs sm:text-sm font-bold text-stone-900 mt-3 group-hover:text-amber-700 transition-colors">
+                      <h4 className="text-xs sm:text-sm font-bold text-stone-900 mt-2.5 group-hover:text-amber-700 transition-colors">
                         {m.name}
                       </h4>
                       <div className="text-[11px] text-stone-500 font-medium">
@@ -1563,22 +1804,26 @@ export default function SectionRenderer({
               </div>
 
               {/* Côté Droit : Bloc tan/doré "Une équipe de passionnés..." avec photo de coupe */}
-              <div className="lg:col-span-4 bg-[#f5ede2] rounded-3xl p-6 sm:p-7 border border-[#e8d7c3] flex flex-col justify-between shadow-sm">
+              <div className={vp(
+                'bg-[#f5ede2] rounded-2xl p-5 border border-[#e8d7c3] flex flex-col justify-between gap-4 shadow-sm',
+                'bg-[#f5ede2] rounded-3xl p-6 border border-[#e8d7c3] grid grid-cols-2 items-center gap-6 shadow-sm',
+                'lg:col-span-4 bg-[#f5ede2] rounded-2xl sm:rounded-3xl p-5 sm:p-6 lg:p-7 border border-[#e8d7c3] flex flex-col md:grid md:grid-cols-2 md:items-center lg:flex lg:flex-col justify-between gap-5 shadow-sm'
+              )}>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-serif font-bold text-stone-900 leading-snug">
+                  <h3 className={`${vp('text-base', 'text-lg', 'text-base sm:text-lg lg:text-xl')} font-serif font-bold text-stone-900 leading-snug`}>
                     {settings.promoTitle || 'Une équipe de passionnés dédiée à votre beauté'}
                   </h3>
                   <button
                     type="button"
                     onClick={() => scrollToBooking()}
-                    className="mt-4 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                    className="mt-4 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{settings.promoButtonText || 'Rencontrer l’équipe'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <div className="mt-6 rounded-2xl overflow-hidden shadow-md aspect-[16/10] w-full">
+                <div className="rounded-2xl overflow-hidden shadow-md aspect-[16/10] w-full">
                   <img
                     src={settings.promoImageUrl || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80'}
                     alt="Coiffeur en action aux ciseaux"
@@ -1593,19 +1838,19 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          06. NOTRE GALERIE — CARROUSEL 6 PHOTOS AVEC CHEVRONS ET POINTS
+          06. NOTRE GALERIE — MOSAÏQUE BENTO RESSERRÉE MOBILE / TABLETTE / DESKTOP
           ========================================================================= */}
       {section.type === 'gallery' && (
         <section
           id="galerie"
-          className="py-16 sm:py-20"
+          className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
           style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className={vp('max-w-7xl mx-auto px-3.5 space-y-6', 'max-w-7xl mx-auto px-6 space-y-7', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8')}>
 
             {/* Header centré avec tirets décoratifs */}
             <div className="text-center max-w-2xl mx-auto space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
+              <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
                 <span className="text-stone-300 font-light">—</span>
                 <span>{settings.heading || 'Notre galerie'}</span>
                 <span className="text-stone-300 font-light">—</span>
@@ -1615,10 +1860,14 @@ export default function SectionRenderer({
               </p>
             </div>
 
-            {/* Grille Mosaïque de Luxe Resserrée (Bento Grid épuré sans espaces excessifs) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+            {/* Grille Mosaïque de Luxe Resserrée (Bento Grid Mobile 2 cols / Tablette 3 cols / Desktop 3 cols) */}
+            <div className={vp(
+              'grid grid-cols-2 gap-2',
+              'grid grid-cols-3 gap-2.5',
+              'grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3'
+            )}>
               {galleryItems.slice(0, 6).map((item: any, idx: number) => {
-                // Item 0 est la carte Vedette (large format 2 cols x 2 rows)
+                // Item 0 est la carte Vedette
                 const isFeatured = idx === 0;
 
                 return (
@@ -1626,8 +1875,16 @@ export default function SectionRenderer({
                     key={idx}
                     onClick={() => setPreviewGalleryItem(item)}
                     className={`group relative overflow-hidden rounded-xl sm:rounded-2xl border border-stone-200/90 bg-stone-900 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${isFeatured
-                        ? 'sm:col-span-2 lg:col-span-2 row-span-2 h-[280px] sm:h-[320px] lg:h-[360px]'
-                        : 'col-span-1 row-span-1 h-[135px] sm:h-[155px] lg:h-[175px]'
+                        ? vp(
+                            'col-span-2 h-[210px]',
+                            'col-span-2 row-span-2 h-[280px]',
+                            'col-span-2 md:row-span-2 h-[210px] sm:h-[270px] md:h-[300px] lg:h-[360px]'
+                          )
+                        : vp(
+                            'col-span-1 h-[128px]',
+                            'col-span-1 row-span-1 h-[135px]',
+                            'col-span-1 row-span-1 h-[130px] sm:h-[145px] lg:h-[175px]'
+                          )
                       }`}
                   >
                     {/* Image HD avec zoom progressif */}
@@ -1640,14 +1897,14 @@ export default function SectionRenderer({
 
                     {/* Badge Vedette sur la photo principale */}
                     {isFeatured && (
-                      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-950/80 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[10px] sm:text-[11px] font-bold shadow-md">
+                      <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-950/80 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[10px] sm:text-[11px] font-bold shadow-md">
                         <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
                         <span>Création Signature</span>
                       </div>
                     )}
 
                     {/* Icône d'agrandissement au survol */}
-                    <div className="absolute top-3 right-3 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 flex items-center justify-center shadow-md backdrop-blur-xs">
+                    <div className="absolute top-2.5 right-2.5 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 flex items-center justify-center shadow-md backdrop-blur-xs">
                       <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-600" />
                     </div>
 
@@ -1662,7 +1919,7 @@ export default function SectionRenderer({
                             {item.category}
                           </span>
                         )}
-                        <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-xs sm:text-[13px]'
+                        <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-[11px] sm:text-[13px]'
                           }`}>
                           {item.title}
                         </h3>
@@ -1674,9 +1931,13 @@ export default function SectionRenderer({
             </div>
 
             {/* Pied de galerie avec invitation */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-white border border-stone-200/80 shadow-xs">
-              <div className="text-center sm:text-left">
-                <h4 className="text-sm font-bold text-stone-900 flex items-center justify-center sm:justify-start gap-1.5">
+            <div className={vp(
+              'flex flex-col items-center text-center gap-3.5 p-4 rounded-2xl bg-white border border-stone-200/80 shadow-xs',
+              'flex flex-row items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-stone-200/80 shadow-xs',
+              'pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-stone-200/80 shadow-xs'
+            )}>
+              <div className={vp('text-center', 'text-left', 'text-center sm:text-left')}>
+                <h4 className={`text-sm font-bold text-stone-900 flex items-center ${vp('justify-center', 'justify-start', 'justify-center sm:justify-start')} gap-1.5`}>
                   <Sparkles className="w-4 h-4 text-amber-600" />
                   <span>Inspiré par l’un de nos looks ?</span>
                 </h4>
@@ -1687,7 +1948,11 @@ export default function SectionRenderer({
               <button
                 type="button"
                 onClick={() => scrollToBooking()}
-                className="px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+                className={vp(
+                  'w-full justify-center px-5 py-2.5 rounded-full text-white text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                  'shrink-0 px-5 py-2.5 rounded-full text-white text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                  'w-full sm:w-auto justify-center shrink-0 px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer'
+                )}
                 style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || '#ffffff' }}
               >
                 <Calendar className="w-3.5 h-3.5" />
@@ -1752,32 +2017,36 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          07. TÉMOIGNAGES CLIENTS (3 CARTES AVEC ÉTOILES D'OR)
+          07. TÉMOIGNAGES CLIENTS (ADAPTATIF MOBILE 1 / TABLETTE 2 / DESKTOP 3)
           ========================================================================= */}
       {section.type === 'testimonials' && (
         <section
           id="avis"
-          className="py-16 sm:py-20 bg-white"
+          className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
           style={{ backgroundColor: styles.bgColor || '#ffffff' }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className={vp('max-w-7xl mx-auto px-4 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10')}>
 
             <div className="text-center max-w-2xl mx-auto">
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2">
+              <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
                 <span className="text-stone-300 font-light">—</span>
                 <span>{settings.heading || 'Témoignages'}</span>
                 <span className="text-stone-300 font-light">—</span>
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className={vp(
+              'grid grid-cols-1 gap-3.5',
+              'grid grid-cols-2 gap-4',
+              'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6'
+            )}>
               {reviewsItems.slice(0, 3).map((rev: any, idx: number) => (
                 <div
                   key={idx}
-                  className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm flex items-start gap-4 hover:shadow-md transition-shadow"
+                  className={`bg-white ${vp('p-4', 'p-4', 'p-4 sm:p-5')} rounded-2xl border border-stone-200/90 shadow-sm flex items-start gap-3.5 sm:gap-4 hover:shadow-md transition-shadow ${idx === 2 ? vp('', 'col-span-2', 'md:col-span-2 lg:col-span-1') : ''}`}
                 >
                   {/* Avatar rond */}
-                  <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border border-stone-200">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-stone-200">
                     <img
                       src={rev.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'}
                       alt={rev.author_name || rev.author}
@@ -1812,15 +2081,23 @@ export default function SectionRenderer({
           ========================================================================= */}
       {section.type === 'cta_banner' && (
         <section
-          className="relative overflow-hidden bg-[#121214] text-white py-12 sm:py-16"
+          className={vp(
+            'relative overflow-hidden bg-[#121214] text-white py-10',
+            'relative overflow-hidden bg-[#121214] text-white py-12',
+            'relative overflow-hidden bg-[#121214] text-white py-10 sm:py-14 lg:py-16'
+          )}
           style={{ backgroundColor: styles.bgColor || '#121214' }}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-10">
+          <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
+            <div className={vp(
+              'flex flex-col items-center justify-center gap-5',
+              'flex flex-row items-center justify-between gap-6',
+              'flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-10'
+            )}>
 
               {/* Photo mannequin de gauche si définie */}
               {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
-                <div className="w-32 h-32 sm:w-44 sm:h-44 rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 border border-white/10">
+                <div className={`${vp('w-24 h-24', 'w-32 h-32', 'w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44')} rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 border border-white/10`}>
                   <img
                     src={settings.imageUrl}
                     alt="Modèle coiffure prestige"
@@ -1831,9 +2108,9 @@ export default function SectionRenderer({
 
               {/* Texte central si défini */}
               {(Boolean(settings.title && settings.title.trim()) || Boolean(settings.subtitle && settings.subtitle.trim())) && (
-                <div className="text-center md:text-left space-y-2 flex-1">
+                <div className={`${vp('text-center', 'text-left', 'text-center md:text-left')} space-y-2 flex-1`}>
                   {Boolean(settings.title && settings.title.trim()) && (
-                    <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight">
+                    <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-3xl lg:text-4xl')} font-serif font-bold text-white tracking-tight`}>
                       {settings.title}
                     </h2>
                   )}
@@ -1847,11 +2124,15 @@ export default function SectionRenderer({
 
               {/* Bouton pilule dorée si défini */}
               {Boolean((settings.buttonText || settings.ctaPrimaryText) && (settings.buttonText || settings.ctaPrimaryText).trim()) && (
-                <div className="flex-shrink-0">
+                <div className={vp('w-full flex justify-center', 'flex-shrink-0', 'w-full md:w-auto flex justify-center flex-shrink-0')}>
                   <button
                     type="button"
                     onClick={() => scrollToBooking()}
-                    className="px-7 py-3 rounded-full font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2"
+                    className={vp(
+                      'w-full max-w-[260px] justify-center px-6 py-3 rounded-full font-bold text-xs shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                      'px-6 py-3 rounded-full font-bold text-xs shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                      'px-7 py-3 rounded-full font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2 cursor-pointer'
+                    )}
                     style={{
                       backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
                       color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
@@ -1874,35 +2155,31 @@ export default function SectionRenderer({
           ========================================================================= */}
       {(section.type === 'footer' || section.type === 'salon_footer') && (() => {
         const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
-        const brandNameVal = (settings.brandName && settings.brandName !== 'HairStudio' && settings.brandName !== 'L’Atelier BARON' && settings.brandName !== "L'Atelier BARON")
-          ? settings.brandName
-          : fallbackBrand;
+        const brandNameVal = resolveField(settings.brandName, fallbackBrand, ['HairStudio', 'L’Atelier BARON', "L'Atelier BARON"]);
 
-        const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Salon de coiffure';
-        const subtitleVal = (settings.subtitle && settings.subtitle !== 'Salon de coiffure')
-          ? settings.subtitle
-          : fallbackSubtitle;
+        const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Beauté & Élégance';
+        const subtitleVal = resolveField(settings.subtitle, fallbackSubtitle, ['Salon de coiffure']);
 
         const fallbackPhone = siteData?.companyInfo?.phone || '01 42 68 00 00';
-        const phoneVal = (settings.phone && settings.phone !== '+1 555 123 4567')
-          ? settings.phone
-          : fallbackPhone;
+        const phoneVal = resolveField(settings.phone, fallbackPhone, ['+1 555 123 4567']);
 
         const fallbackEmail = siteData?.companyInfo?.email || 'bojejea@gmail.com';
-        const emailVal = (settings.email && settings.email !== 'contact@hairstudio.com' && settings.email !== 'contact@latelier-baron.fr')
-          ? settings.email
-          : fallbackEmail;
+        const emailVal = resolveField(settings.email, fallbackEmail, ['contact@hairstudio.com', 'contact@latelier-baron.fr']);
 
         const fallbackAddress = siteData?.companyInfo?.address || '18 Rue Royale, 75008 Paris';
-        const addressVal = (settings.address && settings.address !== '45 Avenue de la Beauté, Paris 75008')
-          ? settings.address
-          : fallbackAddress;
+        const addressVal = resolveField(settings.address, fallbackAddress, ['45 Avenue de la Beauté, Paris 75008']);
 
-        const copyrightVal = settings.copyright && !settings.copyright.includes('HairStudio') && !settings.copyright.includes('BARON')
-          ? settings.copyright
-          : `© 2026 ${brandNameVal}. Tous droits réservés.`;
+        const defaultCopyright = `© 2026 ${brandNameVal || fallbackBrand}. Tous droits réservés.`;
+        const copyrightVal = settings.copyright !== undefined
+          ? (settings.copyright.trim() === '' ? '' : (settings.copyright.includes('HairStudio') || settings.copyright.includes('BARON') ? defaultCopyright : settings.copyright))
+          : defaultCopyright;
 
-        const logoUrl = settings.logoUrl || siteData?.companyInfo?.logoUrl;
+        const logoUrl = settings.logoUrl !== undefined ? settings.logoUrl : (siteData?.companyInfo?.logoUrl || '');
+        const hasBrandName = Boolean(brandNameVal && brandNameVal.trim() !== '');
+        const hasSubtitle = Boolean(subtitleVal && subtitleVal.trim() !== '');
+        const hasAddress = Boolean(addressVal && addressVal.trim() !== '');
+        const hasPhone = Boolean(phoneVal && phoneVal.trim() !== '');
+        const hasEmail = Boolean(emailVal && emailVal.trim() !== '');
 
         return (
           <footer
@@ -1910,17 +2187,25 @@ export default function SectionRenderer({
             className="bg-[#121214] text-stone-400 text-xs border-t border-stone-800"
             style={{ backgroundColor: styles.bgColor || '#121214' }}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 space-y-12">
+            <div className={vp(
+              'max-w-7xl mx-auto px-4 pt-10 pb-6 space-y-8',
+              'max-w-7xl mx-auto px-6 pt-12 pb-7 space-y-10',
+              'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-6 sm:pb-8 space-y-8 sm:space-y-12'
+            )}>
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 text-left items-start">
+              <div className={vp(
+                'grid grid-cols-1 gap-6 text-left items-start',
+                'grid grid-cols-2 gap-8 text-left items-start',
+                'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-7 sm:gap-8 text-left items-start'
+              )}>
 
                 {/* Col 1 : Logo & Silhouette */}
-                <div className="md:col-span-4 space-y-3">
+                <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-4 space-y-3')}>
                   <div className="flex items-center gap-3">
-                    {logoUrl ? (
+                    {logoUrl && logoUrl.trim() !== '' ? (
                       <img
                         src={logoUrl}
-                        alt={brandNameVal}
+                        alt={brandNameVal || 'Logo'}
                         className="h-9 w-auto max-w-[120px] object-contain rounded-md"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
@@ -1929,35 +2214,49 @@ export default function SectionRenderer({
                     ) : (
                       <HairStudioLogo className="w-9 h-9" color={primaryColor} />
                     )}
-                    <div>
-                      <span className="text-lg font-serif font-bold text-white tracking-tight block">
-                        {brandNameVal}
-                      </span>
-                      <span className="text-[9px] font-medium tracking-[0.2em] uppercase text-stone-400 block -mt-0.5">
-                        {subtitleVal}
-                      </span>
-                    </div>
+                    {(hasBrandName || hasSubtitle) && (
+                      <div>
+                        {hasBrandName && (
+                          <span className="text-lg font-serif font-bold text-white tracking-tight block">
+                            {brandNameVal}
+                          </span>
+                        )}
+                        {hasSubtitle && (
+                          <span className="text-[9px] font-medium tracking-[0.2em] uppercase text-stone-400 block -mt-0.5">
+                            {subtitleVal}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 {/* Col 2 : Coordonnées (Adresse, Tél, Email) */}
-                <div className="md:col-span-4 space-y-2.5 text-stone-300">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                    <span>{addressVal}</span>
+                {(hasAddress || hasPhone || hasEmail) && (
+                  <div className={vp('space-y-2.5 text-stone-300', 'space-y-2.5 text-stone-300', 'lg:col-span-4 space-y-2.5 text-stone-300')}>
+                    {hasAddress && (
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                        <span>{addressVal}</span>
+                      </div>
+                    )}
+                    {hasPhone && (
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                        <a href={`tel:${phoneVal}`} className="hover:text-amber-300 transition-colors">{phoneVal}</a>
+                      </div>
+                    )}
+                    {hasEmail && (
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                        <a href={`mailto:${emailVal}`} className="hover:text-amber-300 transition-colors">{emailVal}</a>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                    <a href={`tel:${phoneVal}`} className="hover:text-amber-300 transition-colors">{phoneVal}</a>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                    <a href={`mailto:${emailVal}`} className="hover:text-amber-300 transition-colors">{emailVal}</a>
-                  </div>
-                </div>
+                )}
 
                 {/* Col 3 : Suivez-nous & Réseaux sociaux */}
-                <div className="md:col-span-2 space-y-3">
+                <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-2 space-y-3')}>
                   <h4 className="text-xs font-bold text-white uppercase tracking-wider">Suivez-nous</h4>
                   <div className="flex items-center gap-3 text-stone-300">
                     <a href={settings.facebookUrl || "https://facebook.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
@@ -1976,7 +2275,11 @@ export default function SectionRenderer({
                 </div>
 
                 {/* Col 4 : Liens Légaux */}
-                <div className="md:col-span-2 space-y-2 text-[11px] text-stone-400 text-left md:text-right">
+                <div className={vp(
+                  'space-y-2 text-[11px] text-stone-400 text-left',
+                  'space-y-2 text-[11px] text-stone-400 text-left',
+                  'lg:col-span-2 space-y-2 text-[11px] text-stone-400 text-left lg:text-right'
+                )}>
                   <div><a href="#" className="hover:text-stone-200 transition-colors">Mentions légales</a></div>
                   <div><a href="#" className="hover:text-stone-200 transition-colors">Politique de confidentialité</a></div>
                 </div>
@@ -1984,9 +2287,11 @@ export default function SectionRenderer({
               </div>
 
               {/* Copyright centré */}
-              <div className="pt-6 border-t border-stone-800 text-center text-[11px] text-stone-500">
-                <p>{copyrightVal}</p>
-              </div>
+              {copyrightVal && (
+                <div className="pt-6 border-t border-stone-800 text-center text-[11px] text-stone-500">
+                  <p>{copyrightVal}</p>
+                </div>
+              )}
 
             </div>
           </footer>

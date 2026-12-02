@@ -1585,8 +1585,7 @@ function VisualEditorContent() {
                                   value={parseInt(selectedSection.styles?.paddingTop || '80')}
                                   onChange={(e) => {
                                     const v = `${e.target.value}px`;
-                                    updateSelectedStyle('paddingTop', v);
-                                    updateSelectedStyle('paddingBottom', v);
+                                    updateSelectedSectionProps({ styles: { paddingTop: v, paddingBottom: v } });
                                   }}
                                   className="w-full cursor-pointer accent-blue-600"
                                 />
@@ -3213,12 +3212,22 @@ function VisualEditorContent() {
         <main className="flex-1 bg-slate-100 overflow-y-auto p-3 sm:p-5 lg:p-6 flex justify-center items-start">
           <div
             className={`bg-white transition-all duration-300 shadow-xl overflow-hidden min-h-[92vh] border border-slate-200/80 ${viewportMode === 'mobile'
-              ? 'w-[375px] my-4 ring-12 ring-slate-900 rounded-[44px]'
+              ? 'w-[375px] max-w-full my-4 ring-8 ring-slate-900 rounded-[36px]'
               : viewportMode === 'tablet'
-                ? 'w-[768px] my-4 ring-12 ring-slate-800 rounded-[28px]'
+                ? 'w-[768px] max-w-full my-4 ring-8 ring-slate-800 rounded-[24px]'
                 : 'w-full max-w-[1440px] my-1 rounded-2xl sm:rounded-3xl'
               }`}
           >
+            {/* Barre indicative de l'appareil en mode Tablette / Mobile */}
+            {(viewportMode === 'mobile' || viewportMode === 'tablet') && (
+              <div className="bg-slate-900 text-slate-300 px-4 py-1.5 flex items-center justify-between text-[10px] font-semibold border-b border-slate-800">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>{viewportMode === 'mobile' ? 'Aperçu Mobile (375px)' : 'Aperçu Tablette (768px)'}</span>
+                </span>
+                <span className="font-mono text-slate-400">{site?.subdomain_slug}.helpot.fr</span>
+              </div>
+            )}
             {sections.map((section) => {
               const isSelected = section.id === selectedSectionId;
               return (
@@ -3302,6 +3311,7 @@ function VisualEditorContent() {
                       bookings: site?.bookings || []
                     }}
                     isEditor={true}
+                    previewViewport={viewportMode}
                   />
                 </div>
               );
