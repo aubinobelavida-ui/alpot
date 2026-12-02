@@ -1647,169 +1647,171 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (ADAPTATIF MOBILE/TABLETTE/DESKTOP)
+          04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (2 COLONNES + CARDS EN DESSOUS)
           ========================================================================= */}
-      {section.type === 'presentation' && (
-        <section
-          className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
-          style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
-        >
-          <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
-            <div className={vp(
-              'grid grid-cols-1 gap-6 items-center',
-              'grid grid-cols-12 gap-6 items-center',
-              'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-10 items-center'
-            )}>
+      {section.type === 'presentation' && (() => {
+        const salonBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName;
+        const resolvedDescription = settings.description && salonBrand
+          ? settings.description.replace(/\bHairStudio\b/g, salonBrand)
+          : settings.description;
 
-              {/* Colonne 1 : Photo intérieure salon de coiffure si définie */}
-              {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
-                <div className={vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-5')}>
-                  <div className={vp(
-                    'rounded-2xl overflow-hidden shadow-lg aspect-[16/10] border border-stone-200/80',
-                    'rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80',
-                    'rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl aspect-[16/10] sm:aspect-[4/3] border border-stone-200/80'
-                  )}>
-                    <img
-                      src={settings.imageUrl}
-                      alt="Salon de coiffure intérieur chic"
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-                    />
+        return (
+          <section
+            className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
+            style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
+          >
+            <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
+              <div className={vp(
+                'grid grid-cols-1 gap-6 items-center',
+                'grid grid-cols-12 gap-7 items-center',
+                'grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-center'
+              )}>
+
+                {/* Colonne Gauche : Photo intérieure salon de coiffure si définie */}
+                {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
+                  <div className={vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-6')}>
+                    <div className={vp(
+                      'rounded-2xl overflow-hidden shadow-lg aspect-[16/10] border border-stone-200/80',
+                      'rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80',
+                      'rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl aspect-[16/10] sm:aspect-[4/3] border border-stone-200/80'
+                    )}>
+                      <img
+                        src={settings.imageUrl}
+                        alt="Salon de coiffure intérieur chic"
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Colonne Droite : Texte + Bouton En savoir plus + Card d'icônes en intermittence en dessous */}
+                <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim())
+                  ? vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-6')
+                  : vp('w-full', 'col-span-12', 'md:col-span-12 lg:col-span-8 lg:col-start-3')
+                } space-y-4 sm:space-y-5`}>
+                  {Boolean(settings.tagline && settings.tagline.trim()) && (
+                    <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
+                      {settings.tagline}
+                    </div>
+                  )}
+                  {Boolean(settings.heading && settings.heading.trim()) && (
+                    <h2 className={`${vp('text-2xl', 'text-3xl', 'text-2xl sm:text-3xl lg:text-4xl')} font-serif font-bold text-stone-900 tracking-tight leading-snug max-w-lg`}>
+                      {settings.heading}
+                    </h2>
+                  )}
+                  {Boolean(resolvedDescription && resolvedDescription.trim()) && (
+                    <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal max-w-lg">
+                      {resolvedDescription}
+                    </p>
+                  )}
+                  {Boolean((settings.buttonText || settings.ctaPrimaryText) && (settings.buttonText || settings.ctaPrimaryText).trim()) && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => scrollToBooking()}
+                        className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                        style={{
+                          backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
+                        }}
+                      >
+                        <span>{settings.buttonText || settings.ctaPrimaryText}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Card d'icônes en intermittence directement sous le bouton */}
+                  <div
+                    onMouseEnter={() => setIsHighlightPaused(true)}
+                    onMouseLeave={() => setIsHighlightPaused(false)}
+                    className="pt-2 w-full max-w-sm"
+                  >
+                    <div className="rounded-2xl bg-white border border-stone-200/80 shadow-xs px-4 py-3.5 flex flex-col justify-between gap-3">
+                      <div className="relative min-h-[60px] flex items-center">
+                        {[
+                          {
+                            icon: Gem,
+                            title: 'Qualité premium',
+                            subtitle: 'Des prestations haut de gamme'
+                          },
+                          {
+                            icon: Heart,
+                            title: 'Équipe experte',
+                            subtitle: 'Des coiffeurs passionnés'
+                          },
+                          {
+                            icon: Smile,
+                            title: 'Satisfaction garantie',
+                            subtitle: 'Votre bonheur, notre priorité'
+                          }
+                        ].map((badge, bIdx) => {
+                          const IconComp = badge.icon;
+                          const isActive = activeHighlightIndex === bIdx;
+                          return (
+                            <div
+                              key={bIdx}
+                              aria-hidden={!isActive}
+                              className={`absolute inset-0 flex items-center gap-3.5 transition-all duration-700 ease-in-out ${
+                                isActive
+                                  ? 'opacity-100 translate-y-0 scale-100 z-10'
+                                  : 'opacity-0 translate-y-2.5 scale-95 pointer-events-none z-0'
+                              }`}
+                            >
+                              <div
+                                className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-transform duration-700"
+                                style={{
+                                  borderColor: primaryColor,
+                                  color: primaryColor,
+                                  backgroundColor: `${primaryColor}12`
+                                }}
+                              >
+                                <IconComp className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                                  {badge.title}
+                                </h4>
+                                <p className="text-xs text-stone-500 mt-0.5 leading-snug">
+                                  {badge.subtitle}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Indicateurs d'intermittence cliquables */}
+                      <div className="flex items-center justify-center gap-2 pt-1.5 border-t border-stone-100">
+                        {['Qualité premium', 'Équipe experte', 'Satisfaction garantie'].map((label, dotIdx) => {
+                          const isActive = activeHighlightIndex === dotIdx;
+                          return (
+                            <button
+                              key={dotIdx}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveHighlightIndex(dotIdx);
+                              }}
+                              aria-label={label}
+                              title={label}
+                              className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
+                                isActive ? 'w-7' : 'w-2 bg-stone-300 hover:bg-stone-400'
+                              }`}
+                              style={isActive ? { backgroundColor: primaryColor } : undefined}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              )}
 
-              {/* Colonne 2 : Texte et bouton En savoir plus */}
-              <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim())
-                ? vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-4')
-                : vp('w-full', 'col-span-12', 'md:col-span-12 lg:col-span-8')
-              } space-y-3.5 sm:space-y-4`}>
-                {Boolean(settings.tagline && settings.tagline.trim()) && (
-                  <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
-                    {settings.tagline}
-                  </div>
-                )}
-                {Boolean(settings.heading && settings.heading.trim()) && (
-                  <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight leading-snug`}>
-                    {settings.heading}
-                  </h2>
-                )}
-                {Boolean(settings.description && settings.description.trim()) && (
-                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
-                    {settings.description}
-                  </p>
-                )}
-                {Boolean((settings.buttonText || settings.ctaPrimaryText) && (settings.buttonText || settings.ctaPrimaryText).trim()) && (
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => scrollToBooking()}
-                      className="px-6 py-2.5 rounded-full text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
-                      style={{
-                        backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
-                        color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
-                      }}
-                    >
-                      <span>{settings.buttonText || settings.ctaPrimaryText}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
               </div>
-
-              {/* Colonne 3 : Affichage en intermittence séquentielle des 3 engagements clés */}
-              <div
-                onMouseEnter={() => setIsHighlightPaused(true)}
-                onMouseLeave={() => setIsHighlightPaused(false)}
-                className={vp(
-                  'w-full pt-2',
-                  'col-span-12 pt-2',
-                  'md:col-span-12 lg:col-span-3 pl-0 lg:pl-2 pt-2 lg:pt-0'
-                )}
-              >
-                <div className="rounded-2xl bg-white/90 border border-stone-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
-                  {/* Zone d'affichage en alternance fluide (sans saut de hauteur) */}
-                  <div className="relative min-h-[76px] flex items-center">
-                    {[
-                      {
-                        icon: Gem,
-                        title: 'Qualité premium',
-                        subtitle: 'Des prestations haut de gamme'
-                      },
-                      {
-                        icon: Heart,
-                        title: 'Équipe experte',
-                        subtitle: 'Des coiffeurs passionnés'
-                      },
-                      {
-                        icon: Smile,
-                        title: 'Satisfaction garantie',
-                        subtitle: 'Votre bonheur, notre priorité'
-                      }
-                    ].map((badge, bIdx) => {
-                      const IconComp = badge.icon;
-                      const isActive = activeHighlightIndex === bIdx;
-                      return (
-                        <div
-                          key={bIdx}
-                          aria-hidden={!isActive}
-                          className={`absolute inset-0 flex items-center gap-3.5 transition-all duration-700 ease-in-out ${
-                            isActive
-                              ? 'opacity-100 translate-y-0 scale-100 z-10'
-                              : 'opacity-0 translate-y-3 scale-95 pointer-events-none z-0'
-                          }`}
-                        >
-                          <div
-                            className="w-12 h-12 rounded-full border-2 flex items-center justify-center flex-shrink-0 shadow-xs transition-transform duration-700"
-                            style={{
-                              borderColor: primaryColor,
-                              color: primaryColor,
-                              backgroundColor: `${primaryColor}14`
-                            }}
-                          >
-                            <IconComp className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                              {badge.title}
-                            </h4>
-                            <p className="text-xs text-stone-500 mt-0.5 leading-snug">
-                              {badge.subtitle}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Indicateurs d'intermittence cliquables */}
-                  <div className="flex items-center justify-center gap-2 pt-1 border-t border-stone-100">
-                    {['Qualité premium', 'Équipe experte', 'Satisfaction garantie'].map((label, dotIdx) => {
-                      const isActive = activeHighlightIndex === dotIdx;
-                      return (
-                        <button
-                          key={dotIdx}
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveHighlightIndex(dotIdx);
-                          }}
-                          aria-label={label}
-                          title={label}
-                          className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
-                            isActive ? 'w-7' : 'w-2 bg-stone-300 hover:bg-stone-400'
-                          }`}
-                          style={isActive ? { backgroundColor: primaryColor } : undefined}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {/* =========================================================================
           05. NOTRE ÉQUIPE (ADAPTATIF MOBILE 2x2 / TABLETTE 4 + BANDEAU / DESKTOP 8+4)
