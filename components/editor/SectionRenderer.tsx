@@ -127,6 +127,18 @@ export default function SectionRenderer({
   // Interactive mobile/tablet header drawer state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Intermittent rotating highlights state for the Presentation section (Qualité / Équipe / Satisfaction)
+  const [activeHighlightIndex, setActiveHighlightIndex] = useState<number>(0);
+  const [isHighlightPaused, setIsHighlightPaused] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (section?.type !== 'presentation' || isHighlightPaused) return;
+    const timer = setInterval(() => {
+      setActiveHighlightIndex((prev) => (prev + 1) % 3);
+    }, 2600);
+    return () => clearInterval(timer);
+  }, [section?.type, isHighlightPaused]);
+
   // Interactive booking engine state for testing live in canvas
   const [selectedService, setSelectedService] = useState<any>(null);
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
@@ -1687,55 +1699,94 @@ export default function SectionRenderer({
                 )}
               </div>
 
-              {/* Colonne 3 : Les 3 badges ronds dorés (3 en ligne sur tablette, vertical sur mobile & desktop) */}
-              <div className={vp(
-                'grid grid-cols-1 gap-2.5 pt-2',
-                'col-span-12 grid grid-cols-3 gap-3 pt-2',
-                'md:col-span-12 lg:col-span-3 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-3 lg:gap-4 pl-0 lg:pl-2'
-              )}>
-
-                {/* Badge 1 : Qualité premium */}
-                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/70 border border-stone-200/60 lg:border-transparent lg:bg-transparent transition-colors hover:bg-stone-50">
-                  <div
-                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                    style={{ borderColor: primaryColor, color: primaryColor }}
-                  >
-                    <Gem className="w-4 h-4 sm:w-5 sm:h-5" />
+              {/* Colonne 3 : Affichage en intermittence séquentielle des 3 engagements clés */}
+              <div
+                onMouseEnter={() => setIsHighlightPaused(true)}
+                onMouseLeave={() => setIsHighlightPaused(false)}
+                className={vp(
+                  'w-full pt-2',
+                  'col-span-12 pt-2',
+                  'md:col-span-12 lg:col-span-3 pl-0 lg:pl-2 pt-2 lg:pt-0'
+                )}
+              >
+                <div className="rounded-2xl bg-white/90 border border-stone-200/80 shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
+                  {/* Zone d'affichage en alternance fluide (sans saut de hauteur) */}
+                  <div className="relative min-h-[76px] flex items-center">
+                    {[
+                      {
+                        icon: Gem,
+                        title: 'Qualité premium',
+                        subtitle: 'Des prestations haut de gamme'
+                      },
+                      {
+                        icon: Heart,
+                        title: 'Équipe experte',
+                        subtitle: 'Des coiffeurs passionnés'
+                      },
+                      {
+                        icon: Smile,
+                        title: 'Satisfaction garantie',
+                        subtitle: 'Votre bonheur, notre priorité'
+                      }
+                    ].map((badge, bIdx) => {
+                      const IconComp = badge.icon;
+                      const isActive = activeHighlightIndex === bIdx;
+                      return (
+                        <div
+                          key={bIdx}
+                          aria-hidden={!isActive}
+                          className={`absolute inset-0 flex items-center gap-3.5 transition-all duration-700 ease-in-out ${
+                            isActive
+                              ? 'opacity-100 translate-y-0 scale-100 z-10'
+                              : 'opacity-0 translate-y-3 scale-95 pointer-events-none z-0'
+                          }`}
+                        >
+                          <div
+                            className="w-12 h-12 rounded-full border-2 flex items-center justify-center flex-shrink-0 shadow-xs transition-transform duration-700"
+                            style={{
+                              borderColor: primaryColor,
+                              color: primaryColor,
+                              backgroundColor: `${primaryColor}14`
+                            }}
+                          >
+                            <IconComp className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                              {badge.title}
+                            </h4>
+                            <p className="text-xs text-stone-500 mt-0.5 leading-snug">
+                              {badge.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-stone-900">Qualité premium</h4>
-                    <p className="text-[11px] text-stone-500">Des prestations haut de gamme</p>
+
+                  {/* Indicateurs d'intermittence cliquables */}
+                  <div className="flex items-center justify-center gap-2 pt-1 border-t border-stone-100">
+                    {['Qualité premium', 'Équipe experte', 'Satisfaction garantie'].map((label, dotIdx) => {
+                      const isActive = activeHighlightIndex === dotIdx;
+                      return (
+                        <button
+                          key={dotIdx}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveHighlightIndex(dotIdx);
+                          }}
+                          aria-label={label}
+                          title={label}
+                          className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
+                            isActive ? 'w-7' : 'w-2 bg-stone-300 hover:bg-stone-400'
+                          }`}
+                          style={isActive ? { backgroundColor: primaryColor } : undefined}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
-
-                {/* Badge 2 : Équipe experte */}
-                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/70 border border-stone-200/60 lg:border-transparent lg:bg-transparent transition-colors hover:bg-stone-50">
-                  <div
-                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                    style={{ borderColor: primaryColor, color: primaryColor }}
-                  >
-                    <Heart className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-stone-900">Équipe experte</h4>
-                    <p className="text-[11px] text-stone-500">Des coiffeurs passionnés</p>
-                  </div>
-                </div>
-
-                {/* Badge 3 : Satisfaction garantie */}
-                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/70 border border-stone-200/60 lg:border-transparent lg:bg-transparent transition-colors hover:bg-stone-50">
-                  <div
-                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                    style={{ borderColor: primaryColor, color: primaryColor }}
-                  >
-                    <Smile className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-stone-900">Satisfaction garantie</h4>
-                    <p className="text-[11px] text-stone-500">Votre bonheur, notre priorité</p>
-                  </div>
-                </div>
-
               </div>
 
             </div>
