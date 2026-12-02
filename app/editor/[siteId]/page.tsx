@@ -2115,11 +2115,25 @@ function VisualEditorContent() {
                                       </button>
                                     </div>
 
-                                    {/* Logo Image avec taille recommandée clairement affichée */}
-                                    <div className="space-y-1.5">
+                                    {/* Logo Image avec aperçu de l'icône par défaut, taille sélectionnable et spécifications */}
+                                    <div className="space-y-2">
+                                      {!(selectedSection.settings?.logoUrl || site?.companyInfo?.logoUrl) && (
+                                        <div className="p-2.5 bg-white border border-amber-200/80 rounded-xl flex items-center gap-2.5">
+                                          <div className="w-9 h-9 rounded-full bg-stone-900 flex items-center justify-center shrink-0">
+                                            <img src="/favicon-salon.svg" alt="Icône par défaut" className="w-7 h-7 object-contain" />
+                                          </div>
+                                          <div className="min-w-0 flex-1">
+                                            <span className="text-[11px] font-bold text-stone-800 block leading-tight">Icône par défaut active</span>
+                                            <span className="text-[10px] text-stone-500 block leading-tight mt-0.5">
+                                              Importez votre image ci-dessous pour la remplacer.
+                                            </span>
+                                          </div>
+                                        </div>
+                                      )}
+
                                       <ImageFrameControl
-                                        label="Logo officiel du salon"
-                                        value={selectedSection.settings?.logoUrl !== undefined ? selectedSection.settings.logoUrl : (site?.companyInfo?.logoUrl || '')}
+                                        label="Logo officiel du salon (image)"
+                                        value={(selectedSection.settings?.logoUrl && selectedSection.settings.logoUrl.trim() !== '') ? selectedSection.settings.logoUrl : (site?.companyInfo?.logoUrl || '')}
                                         onChange={(url) => {
                                           updateSelectedSetting('logoUrl', url, true);
                                           updateGlobalIdentity({ logoUrl: url }, true);
@@ -2127,6 +2141,55 @@ function VisualEditorContent() {
                                         aspectRatio="square"
                                         placeholderText="Importer votre logo (PNG, SVG, JPG)"
                                       />
+
+                                      {/* Sélecteur de taille du logo dans l'en-tête */}
+                                      <div>
+                                        <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                                          Taille du logo dans l’en-tête
+                                        </label>
+                                        <div className="grid grid-cols-3 gap-1.5">
+                                          {[
+                                            { id: 'sm', label: 'Compact (44px)' },
+                                            { id: 'md', label: 'Standard (56px)' },
+                                            { id: 'lg', label: 'Grand (64px)' }
+                                          ].map((sz) => {
+                                            const currentSz = selectedSection.settings?.logoSize || site?.companyInfo?.headerLogoSize || 'md';
+                                            return (
+                                              <button
+                                                key={sz.id}
+                                                type="button"
+                                                onClick={() => {
+                                                  updateSelectedSetting('logoSize', sz.id);
+                                                  updateGlobalIdentity({ headerLogoSize: sz.id });
+                                                }}
+                                                className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                                  currentSz === sz.id
+                                                    ? 'bg-slate-900 text-white border-slate-900'
+                                                    : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                                }`}
+                                              >
+                                                {sz.label}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+
+                                      {!(selectedSection.settings?.logoUrl || site?.companyInfo?.logoUrl) && (
+                                        <label className="flex items-center justify-between gap-2 text-[11px] font-medium text-stone-600 cursor-pointer pt-0.5">
+                                          <span>Masquer l’icône par défaut</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedSection.settings?.hideDefaultIcon === true || site?.companyInfo?.hideDefaultIcon === true}
+                                            onChange={(e) => {
+                                              updateSelectedSetting('hideDefaultIcon', e.target.checked);
+                                              updateGlobalIdentity({ hideDefaultIcon: e.target.checked });
+                                            }}
+                                            className="w-4 h-4 rounded accent-amber-600 cursor-pointer"
+                                          />
+                                        </label>
+                                      )}
+
                                       <p className="text-[10px] text-stone-500 bg-white border border-stone-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
                                         <strong className="text-stone-700">Taille recommandée :</strong> 400 × 120 px (horizontal) ou 256 × 256 px (carré) — PNG / SVG transparent, max 2 Mo.
                                       </p>
@@ -2769,11 +2832,59 @@ function VisualEditorContent() {
                                     </button>
                                   </div>
 
-                                  {/* Bloc 2 : Affichage des colonnes du Pied de page */}
+                                  {/* Bloc 2 : Taille du Logo & Sections affichées */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
                                     <div className="border-b border-stone-200 pb-2">
-                                      <span className="text-xs font-bold text-stone-900">Sections affichées</span>
+                                      <span className="text-xs font-bold text-stone-900">Logo & Sections affichées</span>
                                     </div>
+
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                                        Taille du logo dans le pied de page
+                                      </label>
+                                      <div className="grid grid-cols-3 gap-1.5">
+                                        {[
+                                          { id: 'sm', label: 'Compact (40px)' },
+                                          { id: 'md', label: 'Standard (56px)' },
+                                          { id: 'lg', label: 'Grand (64px)' }
+                                        ].map((sz) => {
+                                          const currentSz = selectedSection.settings?.logoSize || site?.companyInfo?.footerLogoSize || 'md';
+                                          return (
+                                            <button
+                                              key={sz.id}
+                                              type="button"
+                                              onClick={() => {
+                                                updateSelectedSetting('logoSize', sz.id);
+                                                updateGlobalIdentity({ footerLogoSize: sz.id });
+                                              }}
+                                              className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                                currentSz === sz.id
+                                                  ? 'bg-slate-900 text-white border-slate-900'
+                                                  : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                              }`}
+                                            >
+                                              {sz.label}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+
+                                    {!(selectedSection.settings?.logoUrl || site?.companyInfo?.logoUrl) && (
+                                      <label className="flex items-center justify-between gap-2 cursor-pointer text-[11px] font-semibold text-stone-700 pt-1">
+                                        <span>Masquer l’icône par défaut</span>
+                                        <input
+                                          type="checkbox"
+                                          checked={selectedSection.settings?.hideDefaultIcon === true || site?.companyInfo?.hideDefaultIcon === true}
+                                          onChange={(e) => {
+                                            updateSelectedSetting('hideDefaultIcon', e.target.checked);
+                                            updateGlobalIdentity({ hideDefaultIcon: e.target.checked });
+                                          }}
+                                          className="w-4 h-4 rounded text-amber-600 accent-amber-600 cursor-pointer"
+                                        />
+                                      </label>
+                                    )}
+
                                     {[
                                       { key: 'showFooterNav', label: 'Afficher le menu de navigation' },
                                       { key: 'showContact', label: 'Afficher les coordonnées' },
@@ -3570,9 +3681,22 @@ function VisualEditorContent() {
                         />
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
+                        {!site?.companyInfo?.logoUrl && (
+                          <div className="p-2.5 bg-white border border-amber-200/80 rounded-xl flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-full bg-stone-900 flex items-center justify-center shrink-0">
+                              <img src="/favicon-salon.svg" alt="Icône par défaut" className="w-7 h-7 object-contain" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[11px] font-bold text-stone-800 block leading-tight">Icône par défaut active</span>
+                              <span className="text-[10px] text-stone-500 block leading-tight mt-0.5">
+                                Ajoutez une image ci-dessous pour la remplacer partout.
+                              </span>
+                            </div>
+                          </div>
+                        )}
                         <ImageFrameControl
-                          label="Logo officiel"
+                          label="Logo officiel (En-tête & Pied de page)"
                           value={site?.companyInfo?.logoUrl || ''}
                           onChange={(url) => updateGlobalIdentity({ logoUrl: url }, true)}
                           aspectRatio="square"
@@ -3580,6 +3704,41 @@ function VisualEditorContent() {
                         />
                         <p className="text-[10px] text-stone-500 bg-white border border-stone-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
                           <strong className="text-stone-700">Format conseillé :</strong> 400 × 120 px (horizontal) ou 256 × 256 px (carré), PNG/SVG fond transparent, max 2 Mo.
+                        </p>
+                      </div>
+
+                      {/* Favicon du site (icône d'onglet navigateur) */}
+                      <div className="space-y-2 pt-2 border-t border-stone-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-stone-800">Favicon (icône d’onglet)</span>
+                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                            Navigateur
+                          </span>
+                        </div>
+
+                        {/* Mini aperçu d'onglet navigateur */}
+                        <div className="bg-slate-200/80 rounded-t-xl px-2 pt-1.5 border border-stone-200">
+                          <div className="bg-white rounded-t-lg px-2.5 py-1.5 flex items-center gap-2 max-w-[190px] shadow-2xs">
+                            <img
+                              src={site?.companyInfo?.faviconUrl || site?.companyInfo?.logoUrl || '/favicon-salon.svg'}
+                              alt="Favicon"
+                              className="w-4 h-4 rounded-sm object-contain shrink-0"
+                            />
+                            <span className="text-[10px] font-semibold text-stone-700 truncate">
+                              {site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'Mon Salon'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <ImageFrameControl
+                          label="Image du Favicon"
+                          value={site?.companyInfo?.faviconUrl || ''}
+                          onChange={(url) => updateGlobalIdentity({ faviconUrl: url }, true)}
+                          aspectRatio="square"
+                          placeholderText="Importer un favicon carré (PNG, SVG, ICO)"
+                        />
+                        <p className="text-[10px] text-stone-500 bg-white border border-stone-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
+                          <strong className="text-stone-700">Format conseillé :</strong> 64 × 64 px ou 180 × 180 px (carré). Si laissé vide, votre logo officiel est utilisé automatiquement.
                         </p>
                       </div>
                     </div>

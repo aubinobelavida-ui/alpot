@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { getDb, syncBojejeaSalonSite, buildHairSalonPages } from '@/lib/db';
 import { hydrateSiteFromCloud } from '@/lib/cloud-sync';
 import SectionRenderer from '@/components/editor/SectionRenderer';
@@ -8,6 +9,62 @@ import { Sparkles, Globe, Phone, Mail, MapPin, AlertCircle, Home, LayoutDashboar
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  try {
+    const resolvedParams = await params;
+    const slug = decodeURIComponent(resolvedParams?.slug || '').trim();
+    const db = getDb();
+    let site = db.prepare(`
+      SELECT * FROM site_instances
+      WHERE LOWER(subdomain_slug) = LOWER(?)
+         OR LOWER(custom_domain) = LOWER(?)
+         OR id = ?
+         OR (LOWER(?) LIKE '%benie%' AND (id = 'site-bojejea-baron' OR LOWER(subdomain_slug) = 'benie-coiffure'))
+    `).get(slug, slug, slug, slug) as any;
+
+    if (site?.id) {
+      await hydrateSiteFromCloud(db, site.id);
+      const refreshed = db.prepare('SELECT * FROM site_instances WHERE id = ?').get(site.id) as any;
+      if (refreshed) site = refreshed;
+    }
+
+    if (!site) {
+      return {
+        title: 'Site en préparation — HELPot',
+        icons: { icon: '/favicon-salon.svg', apple: '/favicon-salon.svg' },
+      };
+    }
+
+    const companyInfo = site.company_info_json ? JSON.parse(site.company_info_json) : {};
+    const seoMeta = site.seo_meta_json ? JSON.parse(site.seo_meta_json) : {};
+    const brand = companyInfo.brandName || companyInfo.companyName || site.name?.split('—')[0]?.trim() || 'Salon de Coiffure';
+    const title = seoMeta.title || `${brand}${companyInfo.subtitle ? ` — ${companyInfo.subtitle}` : ''}`;
+    const description = seoMeta.description || `Prenez rendez-vous en ligne chez ${brand}.`;
+    const favicon = (companyInfo.faviconUrl && companyInfo.faviconUrl.trim())
+      ? companyInfo.faviconUrl
+      : ((companyInfo.logoUrl && companyInfo.logoUrl.trim()) ? companyInfo.logoUrl : '/favicon-salon.svg');
+
+    return {
+      title,
+      description,
+      icons: {
+        icon: favicon,
+        shortcut: favicon,
+        apple: favicon,
+      },
+    };
+  } catch {
+    return {
+      title: 'Salon de Coiffure',
+      icons: { icon: '/favicon-salon.svg', apple: '/favicon-salon.svg' },
+    };
+  }
+}
 
 function toPlain<T>(obj: T): T {
   if (!obj) return obj;

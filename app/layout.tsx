@@ -6,6 +6,10 @@ import Footer from '@/components/Footer';
 export const metadata: Metadata = {
   title: 'HELPot — Marketplace de Templates Web et Création de Sites Personnalisables',
   description: 'Votre site professionnel, déjà conçu. Personnalisez-le à votre image et lancez votre activité en toute simplicité.',
+  icons: {
+    icon: '/icon.svg',
+    apple: '/icon.svg',
+  },
 };
 
 export default function RootLayout({

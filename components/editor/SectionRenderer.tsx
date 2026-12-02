@@ -1010,7 +1010,23 @@ export default function SectionRenderer({
 
         const ctaTextVal = settings.ctaButtonText !== undefined ? settings.ctaButtonText : 'Prendre rendez-vous';
         const ctaLinkVal = settings.ctaButtonLink !== undefined ? settings.ctaButtonLink : '#reservation';
-        const logoUrl = settings.logoUrl !== undefined ? settings.logoUrl : (siteData?.companyInfo?.logoUrl || '');
+        const logoUrl = (settings.logoUrl && settings.logoUrl.trim() !== '')
+          ? settings.logoUrl
+          : (siteData?.companyInfo?.logoUrl || '');
+        const hideDefaultIcon = settings.hideDefaultIcon === true || siteData?.companyInfo?.hideDefaultIcon === true;
+        const headerLogoSize = (settings.logoSize || siteData?.companyInfo?.headerLogoSize || 'md') as 'sm' | 'md' | 'lg';
+        const headerLogoClass =
+          headerLogoSize === 'sm'
+            ? vp('h-9 w-auto max-w-[140px] object-contain flex-shrink-0', 'h-10 w-auto max-w-[160px] object-contain flex-shrink-0', 'h-9 sm:h-10 lg:h-11 w-auto max-w-[140px] sm:max-w-[180px] object-contain flex-shrink-0')
+            : headerLogoSize === 'lg'
+              ? vp('h-12 w-auto max-w-[185px] object-contain flex-shrink-0', 'h-14 w-auto max-w-[230px] object-contain flex-shrink-0', 'h-12 sm:h-14 lg:h-16 w-auto max-w-[185px] sm:max-w-[240px] lg:max-w-[280px] object-contain flex-shrink-0')
+              : vp('h-11 w-auto max-w-[165px] object-contain flex-shrink-0', 'h-12 w-auto max-w-[205px] object-contain flex-shrink-0', 'h-11 sm:h-12 lg:h-14 w-auto max-w-[165px] sm:max-w-[210px] lg:max-w-[240px] object-contain flex-shrink-0');
+        const headerIconClass =
+          headerLogoSize === 'sm'
+            ? 'w-9 h-9 flex-shrink-0'
+            : headerLogoSize === 'lg'
+              ? 'w-12 h-12 sm:w-14 sm:h-14 flex-shrink-0'
+              : 'w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0';
 
         const hasPhone = Boolean(phoneVal && phoneVal.trim() !== '');
         const hasEmail = Boolean(emailVal && emailVal.trim() !== '');
@@ -1136,29 +1152,25 @@ export default function SectionRenderer({
             {/* Main Navbar */}
             <div className="bg-white border-b border-stone-100 shadow-xs">
               <div className={vp(
-                'max-w-7xl mx-auto px-3.5 h-16 flex items-center justify-between gap-2',
-                'max-w-7xl mx-auto px-5 h-[72px] flex items-center justify-between gap-4',
-                'max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 sm:h-[72px] lg:h-20 flex items-center justify-between gap-3'
+                'max-w-7xl mx-auto px-3.5 min-h-[68px] py-2 flex items-center justify-between gap-2',
+                'max-w-7xl mx-auto px-5 min-h-[78px] py-2 flex items-center justify-between gap-4',
+                'max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 min-h-[68px] sm:min-h-[80px] lg:min-h-[88px] py-2 flex items-center justify-between gap-3'
               )}>
 
-                {/* Brand Logo avec logo image personnalisé OU logo silhouette dorée */}
+                {/* Brand Logo : image personnalisée bien visible (hauteur calibrée) OU icône par défaut si non masquée */}
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   {logoUrl && logoUrl.trim() !== '' ? (
                     <img
                       src={logoUrl}
                       alt={brandNameVal || 'Logo'}
-                      className={vp(
-                        'h-9 w-auto max-w-[110px] object-contain flex-shrink-0',
-                        'h-10 w-auto max-w-[130px] object-contain flex-shrink-0',
-                        'h-9 sm:h-11 lg:h-12 w-auto max-w-[110px] sm:max-w-[140px] object-contain flex-shrink-0'
-                      )}
+                      className={headerLogoClass}
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = 'none';
                       }}
                     />
-                  ) : (
-                    <HairStudioLogo className={vp('w-8 h-8 flex-shrink-0', 'w-9 h-9 flex-shrink-0', 'w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0')} color={primaryColor} />
-                  )}
+                  ) : !hideDefaultIcon ? (
+                    <HairStudioLogo className={headerIconClass} color={primaryColor} />
+                  ) : null}
 
                   {(hasBrandName || hasSubtitle) && (
                     <div className="min-w-0">
@@ -2247,7 +2259,23 @@ export default function SectionRenderer({
           ? (settings.copyright.trim() === '' ? '' : (settings.copyright.includes('HairStudio') || settings.copyright.includes('BARON') ? defaultCopyright : settings.copyright))
           : defaultCopyright;
 
-        const logoUrl = settings.logoUrl !== undefined ? settings.logoUrl : (siteData?.companyInfo?.logoUrl || '');
+        const logoUrl = (settings.logoUrl && settings.logoUrl.trim() !== '')
+          ? settings.logoUrl
+          : (siteData?.companyInfo?.logoUrl || '');
+        const hideDefaultIcon = settings.hideDefaultIcon === true || siteData?.companyInfo?.hideDefaultIcon === true;
+        const footerLogoSize = (settings.logoSize || siteData?.companyInfo?.footerLogoSize || 'md') as 'sm' | 'md' | 'lg';
+        const footerLogoClass =
+          footerLogoSize === 'sm'
+            ? 'h-10 w-auto max-w-[160px] object-contain rounded-md flex-shrink-0'
+            : footerLogoSize === 'lg'
+              ? 'h-14 sm:h-16 w-auto max-w-[220px] sm:max-w-[270px] object-contain rounded-md flex-shrink-0'
+              : 'h-12 sm:h-14 w-auto max-w-[190px] sm:max-w-[230px] object-contain rounded-md flex-shrink-0';
+        const footerIconClass =
+          footerLogoSize === 'sm'
+            ? 'w-10 h-10 flex-shrink-0'
+            : footerLogoSize === 'lg'
+              ? 'w-14 h-14 flex-shrink-0'
+              : 'w-12 h-12 flex-shrink-0';
         const hasBrandName = Boolean(brandNameVal && brandNameVal.trim() !== '');
         const hasSubtitle = Boolean(subtitleVal && subtitleVal.trim() !== '');
         const hasAddress = Boolean(addressVal && addressVal.trim() !== '');
@@ -2326,14 +2354,14 @@ export default function SectionRenderer({
                       <img
                         src={logoUrl}
                         alt={brandNameVal || 'Logo'}
-                        className="h-9 w-auto max-w-[120px] object-contain rounded-md"
+                        className={footerLogoClass}
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';
                         }}
                       />
-                    ) : (
-                      <HairStudioLogo className="w-9 h-9" color={primaryColor} />
-                    )}
+                    ) : !hideDefaultIcon ? (
+                      <HairStudioLogo className={footerIconClass} color={primaryColor} />
+                    ) : null}
                     {(hasBrandName || hasSubtitle) && (
                       <div>
                         {hasBrandName && (
