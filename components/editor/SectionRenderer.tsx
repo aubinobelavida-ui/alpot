@@ -993,19 +993,20 @@ export default function SectionRenderer({
       {section.type === 'header' && (() => {
         const showTopBar = settings.showTopBar !== false;
 
-        // Strict resolution: if user clears a field to "", it stays hidden;
-        // only falls back to companyInfo when undefined or legacy demo placeholder
+        // Global identity is the single source of truth for topbar phone, email & social links
         const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
         const brandNameVal = resolveField(settings.brandName, fallbackBrand, ['HairStudio', 'L’Atelier BARON', "L'Atelier BARON"]);
 
         const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Beauté & Élégance';
         const subtitleVal = resolveField(settings.subtitle, fallbackSubtitle, ['Salon de coiffure']);
 
-        const fallbackPhone = siteData?.companyInfo?.phone || '01 42 68 00 00';
-        const phoneVal = resolveField(settings.phone, fallbackPhone, ['+1 555 123 4567']);
+        const phoneVal = siteData?.companyInfo?.phone !== undefined
+          ? siteData.companyInfo.phone
+          : resolveField(settings.phone, '01 42 68 00 00', ['+1 555 123 4567']);
 
-        const fallbackEmail = siteData?.companyInfo?.email || 'bojejea@gmail.com';
-        const emailVal = resolveField(settings.email, fallbackEmail, ['contact@hairstudio.com', 'contact@latelier-baron.fr']);
+        const emailVal = siteData?.companyInfo?.email !== undefined
+          ? siteData.companyInfo.email
+          : resolveField(settings.email, 'bojejea@gmail.com', ['contact@hairstudio.com', 'contact@latelier-baron.fr']);
 
         const ctaTextVal = settings.ctaButtonText !== undefined ? settings.ctaButtonText : 'Prendre rendez-vous';
         const ctaLinkVal = settings.ctaButtonLink !== undefined ? settings.ctaButtonLink : '#reservation';
@@ -1017,22 +1018,38 @@ export default function SectionRenderer({
         const hasSubtitle = Boolean(subtitleVal && subtitleVal.trim() !== '');
         const hasCta = Boolean(ctaTextVal && ctaTextVal.trim() !== '');
 
-        const fbUrl = settings.facebookUrl !== undefined ? settings.facebookUrl : 'https://facebook.com';
-        const igUrl = settings.instagramUrl !== undefined ? settings.instagramUrl : 'https://instagram.com';
-        const ytUrl = settings.youtubeUrl !== undefined ? settings.youtubeUrl : 'https://youtube.com';
-        const ttUrl = settings.tiktokUrl !== undefined ? settings.tiktokUrl : 'https://tiktok.com';
+        const fbUrl = siteData?.companyInfo?.facebookUrl !== undefined
+          ? siteData.companyInfo.facebookUrl
+          : (settings.facebookUrl !== undefined ? settings.facebookUrl : 'https://facebook.com');
+        const igUrl = siteData?.companyInfo?.instagramUrl !== undefined
+          ? siteData.companyInfo.instagramUrl
+          : (settings.instagramUrl !== undefined ? settings.instagramUrl : 'https://instagram.com');
+        const ytUrl = siteData?.companyInfo?.youtubeUrl !== undefined
+          ? siteData.companyInfo.youtubeUrl
+          : (settings.youtubeUrl !== undefined ? settings.youtubeUrl : 'https://youtube.com');
+        const ttUrl = siteData?.companyInfo?.tiktokUrl !== undefined
+          ? siteData.companyInfo.tiktokUrl
+          : (settings.tiktokUrl !== undefined ? settings.tiktokUrl : 'https://tiktok.com');
 
-        const navItems = settings.navLinks || [
-          { label: 'Accueil', url: '/' },
-          { label: 'Prestations', url: '#prestations' },
-          { label: 'Notre équipe', url: '#equipe' },
-          { label: 'Galerie', url: '#galerie' },
-          { label: 'Avis', url: '#avis' },
-          { label: 'Contact', url: '#contact' }
-        ];
+        const navItems = Array.isArray(settings.navLinks)
+          ? settings.navLinks
+          : [
+              { label: 'Accueil', url: '/' },
+              { label: 'Prestations', url: '#prestations' },
+              { label: 'Notre équipe', url: '#equipe' },
+              { label: 'Galerie', url: '#galerie' },
+              { label: 'Avis', url: '#avis' },
+              { label: 'Contact', url: '#contact' }
+            ];
 
         const handleNavClick = (e: React.MouseEvent, url: string) => {
           setIsMobileMenuOpen(false);
+          if (!url) return;
+          if (url === '/reservation' || url === '#reservation') {
+            e.preventDefault();
+            scrollToBooking();
+            return;
+          }
           if (url.startsWith('#')) {
             e.preventDefault();
             const targetId = url.replace('#', '');
@@ -2202,7 +2219,7 @@ export default function SectionRenderer({
       )}
 
       {/* =========================================================================
-          09. FOOTER LUXE SOMBRE DU SALON DE COIFFURE
+          09. FOOTER LUXE SOMBRE DU SALON DE COIFFURE (AVEC MENU DE NAVIGATION)
           ========================================================================= */}
       {(section.type === 'footer' || section.type === 'salon_footer') && (() => {
         const fallbackBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName || 'BENIE COIFFURE';
@@ -2211,16 +2228,19 @@ export default function SectionRenderer({
         const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Beauté & Élégance';
         const subtitleVal = resolveField(settings.subtitle, fallbackSubtitle, ['Salon de coiffure']);
 
-        const fallbackPhone = siteData?.companyInfo?.phone || '01 42 68 00 00';
-        const phoneVal = resolveField(settings.phone, fallbackPhone, ['+1 555 123 4567']);
+        const phoneVal = siteData?.companyInfo?.phone !== undefined
+          ? siteData.companyInfo.phone
+          : resolveField(settings.phone, '01 42 68 00 00', ['+1 555 123 4567']);
 
-        const fallbackEmail = siteData?.companyInfo?.email || 'bojejea@gmail.com';
-        const emailVal = resolveField(settings.email, fallbackEmail, ['contact@hairstudio.com', 'contact@latelier-baron.fr']);
+        const emailVal = siteData?.companyInfo?.email !== undefined
+          ? siteData.companyInfo.email
+          : resolveField(settings.email, 'bojejea@gmail.com', ['contact@hairstudio.com', 'contact@latelier-baron.fr']);
 
-        const fallbackAddress = siteData?.companyInfo?.address || '18 Rue Royale, 75008 Paris';
-        const addressVal = resolveField(settings.address, fallbackAddress, ['45 Avenue de la Beauté, Paris 75008']);
+        const addressVal = siteData?.companyInfo?.address !== undefined
+          ? siteData.companyInfo.address
+          : resolveField(settings.address, '18 Rue Royale, 75008 Paris', ['45 Avenue de la Beauté, Paris 75008']);
 
-        const defaultCopyright = `© 2026 ${brandNameVal || fallbackBrand}. Tous droits réservés.`;
+        const defaultCopyright = `© ${new Date().getFullYear()} ${brandNameVal || fallbackBrand}. Tous droits réservés.`;
         const copyrightVal = settings.copyright !== undefined
           ? (settings.copyright.trim() === '' ? '' : (settings.copyright.includes('HairStudio') || settings.copyright.includes('BARON') ? defaultCopyright : settings.copyright))
           : defaultCopyright;
@@ -2231,6 +2251,53 @@ export default function SectionRenderer({
         const hasAddress = Boolean(addressVal && addressVal.trim() !== '');
         const hasPhone = Boolean(phoneVal && phoneVal.trim() !== '');
         const hasEmail = Boolean(emailVal && emailVal.trim() !== '');
+
+        const showContact = settings.showContact !== false;
+        const showFooterNav = settings.showFooterNav !== false;
+        const showSocials = settings.showSocials !== false;
+
+        const fbUrl = siteData?.companyInfo?.facebookUrl !== undefined
+          ? siteData.companyInfo.facebookUrl
+          : (settings.facebookUrl !== undefined ? settings.facebookUrl : 'https://facebook.com');
+        const igUrl = siteData?.companyInfo?.instagramUrl !== undefined
+          ? siteData.companyInfo.instagramUrl
+          : (settings.instagramUrl !== undefined ? settings.instagramUrl : 'https://instagram.com');
+        const ytUrl = siteData?.companyInfo?.youtubeUrl !== undefined
+          ? siteData.companyInfo.youtubeUrl
+          : (settings.youtubeUrl !== undefined ? settings.youtubeUrl : 'https://youtube.com');
+        const ttUrl = siteData?.companyInfo?.tiktokUrl !== undefined
+          ? siteData.companyInfo.tiktokUrl
+          : (settings.tiktokUrl !== undefined ? settings.tiktokUrl : 'https://tiktok.com');
+
+        const footerLinks = Array.isArray(settings.footerLinks)
+          ? settings.footerLinks
+          : [
+              { label: 'Accueil', url: '/' },
+              { label: 'Prestations', url: '#prestations' },
+              { label: 'Notre équipe', url: '#equipe' },
+              { label: 'Galerie', url: '#galerie' },
+              { label: 'Avis', url: '#avis' },
+              { label: 'Réserver', url: '/reservation' }
+            ];
+
+        const legalLabel = settings.legalLabel !== undefined ? settings.legalLabel : 'Mentions légales';
+        const legalUrl = settings.legalUrl || '#';
+        const privacyLabel = settings.privacyLabel !== undefined ? settings.privacyLabel : 'Politique de confidentialité';
+        const privacyUrl = settings.privacyUrl || '#';
+
+        const handleFooterNavClick = (e: React.MouseEvent, url: string) => {
+          if (!url) return;
+          if (url === '/reservation' || url === '#reservation') {
+            e.preventDefault();
+            scrollToBooking();
+            return;
+          }
+          if (url.startsWith('#') && url.length > 1) {
+            e.preventDefault();
+            const target = document.getElementById(url.replace('#', ''));
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+          }
+        };
 
         return (
           <footer
@@ -2245,13 +2312,13 @@ export default function SectionRenderer({
             )}>
 
               <div className={vp(
-                'grid grid-cols-1 gap-6 text-left items-start',
+                'grid grid-cols-1 gap-7 text-left items-start',
                 'grid grid-cols-2 gap-8 text-left items-start',
                 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-7 sm:gap-8 text-left items-start'
               )}>
 
-                {/* Col 1 : Logo & Silhouette */}
-                <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-4 space-y-3')}>
+                {/* Col 1 : Logo & Identité */}
+                <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-3 space-y-3')}>
                   <div className="flex items-center gap-3">
                     {logoUrl && logoUrl.trim() !== '' ? (
                       <img
@@ -2280,14 +2347,42 @@ export default function SectionRenderer({
                       </div>
                     )}
                   </div>
+                  {settings.footerDescription && settings.footerDescription.trim() !== '' && (
+                    <p className="text-[11px] text-stone-400 leading-relaxed max-w-xs">
+                      {settings.footerDescription}
+                    </p>
+                  )}
                 </div>
 
-                {/* Col 2 : Coordonnées (Adresse, Tél, Email) */}
-                {(hasAddress || hasPhone || hasEmail) && (
-                  <div className={vp('space-y-2.5 text-stone-300', 'space-y-2.5 text-stone-300', 'lg:col-span-4 space-y-2.5 text-stone-300')}>
+                {/* Col 2 : Menu de Navigation du Pied de page */}
+                {showFooterNav && footerLinks.length > 0 && (
+                  <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-3 space-y-3')}>
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                      {settings.footerNavTitle || 'Navigation'}
+                    </h4>
+                    <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] text-stone-300">
+                      {footerLinks.map((link: any, idx: number) => (
+                        <li key={idx}>
+                          <a
+                            href={link.url || '#'}
+                            onClick={(e) => handleFooterNavClick(e, link.url)}
+                            className="hover:text-amber-300 transition-colors cursor-pointer"
+                          >
+                            {link.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Col 3 : Coordonnées (Adresse, Tél, Email — synchronisées globalement) */}
+                {showContact && (hasAddress || hasPhone || hasEmail) && (
+                  <div className={vp('space-y-2.5 text-stone-300', 'space-y-2.5 text-stone-300', 'lg:col-span-3 space-y-2.5 text-stone-300')}>
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-1">Coordonnées</h4>
                     {hasAddress && (
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-4 h-4 text-stone-400 flex-shrink-0 mt-0.5" />
                         <span>{addressVal}</span>
                       </div>
                     )}
@@ -2306,33 +2401,46 @@ export default function SectionRenderer({
                   </div>
                 )}
 
-                {/* Col 3 : Suivez-nous & Réseaux sociaux */}
-                <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-2 space-y-3')}>
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">Suivez-nous</h4>
-                  <div className="flex items-center gap-3 text-stone-300">
-                    <a href={settings.facebookUrl || "https://facebook.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                      <Facebook className="w-4 h-4" />
-                    </a>
-                    <a href={settings.instagramUrl || "https://instagram.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                      <Instagram className="w-4 h-4" />
-                    </a>
-                    <a href={settings.youtubeUrl || "https://youtube.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                      <Youtube className="w-4 h-4" />
-                    </a>
-                    <a href={settings.tiktokUrl || "https://tiktok.com"} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
-                      <TikTokIcon className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </div>
+                {/* Col 4 : Réseaux sociaux & Liens Légaux */}
+                <div className={vp('space-y-4', 'space-y-4', 'lg:col-span-3 space-y-4')}>
+                  {showSocials && (fbUrl || igUrl || ytUrl || ttUrl) && (
+                    <div className="space-y-2.5">
+                      <h4 className="text-xs font-bold text-white uppercase tracking-wider">Suivez-nous</h4>
+                      <div className="flex items-center gap-2.5 text-stone-300">
+                        {fbUrl && fbUrl.trim() !== '' && (
+                          <a href={fbUrl} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                            <Facebook className="w-4 h-4" />
+                          </a>
+                        )}
+                        {igUrl && igUrl.trim() !== '' && (
+                          <a href={igUrl} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                            <Instagram className="w-4 h-4" />
+                          </a>
+                        )}
+                        {ytUrl && ytUrl.trim() !== '' && (
+                          <a href={ytUrl} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                            <Youtube className="w-4 h-4" />
+                          </a>
+                        )}
+                        {ttUrl && ttUrl.trim() !== '' && (
+                          <a href={ttUrl} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center transition-colors">
+                            <TikTokIcon className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
-                {/* Col 4 : Liens Légaux */}
-                <div className={vp(
-                  'space-y-2 text-[11px] text-stone-400 text-left',
-                  'space-y-2 text-[11px] text-stone-400 text-left',
-                  'lg:col-span-2 space-y-2 text-[11px] text-stone-400 text-left lg:text-right'
-                )}>
-                  <div><a href="#" className="hover:text-stone-200 transition-colors">Mentions légales</a></div>
-                  <div><a href="#" className="hover:text-stone-200 transition-colors">Politique de confidentialité</a></div>
+                  {(legalLabel || privacyLabel) && (
+                    <div className="space-y-1.5 text-[11px] text-stone-400">
+                      {legalLabel && (
+                        <div><a href={legalUrl} className="hover:text-stone-200 transition-colors">{legalLabel}</a></div>
+                      )}
+                      {privacyLabel && (
+                        <div><a href={privacyUrl} className="hover:text-stone-200 transition-colors">{privacyLabel}</a></div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
               </div>

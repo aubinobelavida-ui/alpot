@@ -237,10 +237,10 @@ export default function ClientDashboardPage() {
 
   const applyAndSaveButtonColor = async (bg: string | null, text: string | null = '#ffffff') => {
     setCustomButtonColor(bg);
-    setCustomButtonTextColor(text);
+    setCustomButtonTextColor(bg ? (text || '#ffffff') : null);
     if (bg) {
       localStorage.setItem(`helpot_btn_color_${siteId}`, bg);
-      if (text) localStorage.setItem(`helpot_btn_text_${siteId}`, text);
+      localStorage.setItem(`helpot_btn_text_${siteId}`, text || '#ffffff');
     } else {
       localStorage.removeItem(`helpot_btn_color_${siteId}`);
       localStorage.removeItem(`helpot_btn_text_${siteId}`);
@@ -249,15 +249,16 @@ export default function ClientDashboardPage() {
     try {
       const updatedTheme = {
         ...(site?.globalTheme || {}),
-        buttonColor: bg || undefined,
-        buttonTextColor: text || undefined
+        dashboardTheme: currentThemeKey,
+        buttonColor: bg || null,
+        buttonTextColor: bg ? (text || '#ffffff') : null
       };
+      setSite((prev: any) => prev ? { ...prev, globalTheme: updatedTheme } : prev);
       await fetch(`/api/sites/${siteId}/business-data`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ globalTheme: updatedTheme })
       });
-      setSite((prev: any) => prev ? { ...prev, globalTheme: updatedTheme } : prev);
     } catch (e) {
       console.warn('Failed to persist button color to server:', e);
     }
@@ -471,9 +472,24 @@ export default function ClientDashboardPage() {
 
         const s = data.site;
         setSite(s);
-        if (s.globalTheme?.buttonColor && !savedBtn) {
-          setCustomButtonColor(s.globalTheme.buttonColor);
-          if (s.globalTheme.buttonTextColor) setCustomButtonTextColor(s.globalTheme.buttonTextColor);
+        // Server / DB theme & button color are authoritative across sessions & devices
+        if (s.globalTheme?.dashboardTheme && DASHBOARD_THEMES[s.globalTheme.dashboardTheme as DashboardThemeKey]) {
+          const dbThemeKey = s.globalTheme.dashboardTheme as DashboardThemeKey;
+          setCurrentThemeKey(dbThemeKey);
+          localStorage.setItem(`helpot_theme_${siteId}`, dbThemeKey);
+        }
+        if (s.globalTheme?.buttonColor !== undefined) {
+          if (s.globalTheme.buttonColor) {
+            setCustomButtonColor(s.globalTheme.buttonColor);
+            setCustomButtonTextColor(s.globalTheme.buttonTextColor || '#ffffff');
+            localStorage.setItem(`helpot_btn_color_${siteId}`, s.globalTheme.buttonColor);
+            localStorage.setItem(`helpot_btn_text_${siteId}`, s.globalTheme.buttonTextColor || '#ffffff');
+          } else {
+            setCustomButtonColor(null);
+            setCustomButtonTextColor(null);
+            localStorage.removeItem(`helpot_btn_color_${siteId}`);
+            localStorage.removeItem(`helpot_btn_text_${siteId}`);
+          }
         }
         if (s.custom_domain) {
           setCustomDomainInput(s.custom_domain);
@@ -539,7 +555,7 @@ export default function ClientDashboardPage() {
     fetchSiteData();
   }, [siteId, router]);
 
-  // Switch Theme
+  // Switch Theme (persists both dashboardTheme and any customButtonColor atomically to DB + Turso)
   const handleThemeChange = async (themeKey: DashboardThemeKey) => {
     setCurrentThemeKey(themeKey);
     localStorage.setItem(`helpot_theme_${siteId}`, themeKey);
@@ -547,14 +563,23 @@ export default function ClientDashboardPage() {
     triggerToast(`Ambiance « ${DASHBOARD_THEMES[themeKey].name} » appliquée`);
 
     try {
+      const updatedTheme = {
+        ...(site?.globalTheme || {}),
+        dashboardTheme: themeKey,
+        ...(customButtonColor ? {
+          buttonColor: customButtonColor,
+          buttonTextColor: customButtonTextColor || '#ffffff'
+        } : {})
+      };
+      setSite((prev: any) => prev ? { ...prev, globalTheme: updatedTheme } : prev);
       await fetch(`/api/sites/${siteId}/business-data`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          globalTheme: { ...(site?.globalTheme || {}), dashboardTheme: themeKey }
-        })
+        body: JSON.stringify({ globalTheme: updatedTheme })
       });
-    } catch { }
+    } catch (e) {
+      console.warn('Failed to persist dashboard theme:', e);
+    }
   };
 
   // Domain Management Handlers
