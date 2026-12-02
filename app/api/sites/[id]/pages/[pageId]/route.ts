@@ -189,6 +189,7 @@ export async function PUT(
 
     let createdCheckpoint: any = null;
     let baselineCheckpoint: any = null;
+    let syncedSiblingPageIds: string[] = [];
 
     db.exec('BEGIN TRANSACTION;');
 
@@ -251,6 +252,36 @@ export async function PUT(
           JSON.stringify(s.styles)
         );
       }
+
+      // Global Header & Footer propagation across all sibling pages of this site
+      const headerSec = normalizedSections.find((s: any) => s.type === 'header');
+      const footerSec = normalizedSections.find((s: any) => s.type === 'salon_footer' || s.type === 'footer');
+      const siblingSet = new Set<string>();
+
+      if (headerSec) {
+        const siblingHeaders = db.prepare(
+          "SELECT DISTINCT page_id FROM site_sections WHERE site_id = ? AND page_id != ? AND type = 'header'"
+        ).all(id, pageId) as any[];
+        if (siblingHeaders.length > 0) {
+          db.prepare(
+            "UPDATE site_sections SET settings_json = ?, styles_json = ? WHERE site_id = ? AND page_id != ? AND type = 'header'"
+          ).run(JSON.stringify(headerSec.settings), JSON.stringify(headerSec.styles), id, pageId);
+          siblingHeaders.forEach((r: any) => siblingSet.add(r.page_id));
+        }
+      }
+
+      if (footerSec) {
+        const siblingFooters = db.prepare(
+          "SELECT DISTINCT page_id FROM site_sections WHERE site_id = ? AND page_id != ? AND type IN ('salon_footer', 'footer')"
+        ).all(id, pageId) as any[];
+        if (siblingFooters.length > 0) {
+          db.prepare(
+            "UPDATE site_sections SET settings_json = ?, styles_json = ? WHERE site_id = ? AND page_id != ? AND type IN ('salon_footer', 'footer')"
+          ).run(JSON.stringify(footerSec.settings), JSON.stringify(footerSec.styles), id, pageId);
+          siblingFooters.forEach((r: any) => siblingSet.add(r.page_id));
+        }
+      }
+      syncedSiblingPageIds = Array.from(siblingSet);
 
       // Optionally update globalTheme if supplied (e.g. during manual save or restore)
       if (globalTheme && typeof globalTheme === 'object') {
@@ -321,6 +352,9 @@ export async function PUT(
 
     // Sync to Turso cloud (ensures persistence across Vercel serverless containers)
     await pushPageToCloud(db, id, pageId);
+    for (const siblingPageId of syncedSiblingPageIds) {
+      try { await pushPageToCloud(db, id, siblingPageId); } catch {}
+    }
     if (globalTheme) {
       await pushSiteMetaToCloud(db, id);
     }
@@ -376,17 +410,34 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { title, slug, is_published, is_home } = body;
+    const { title, slug, is_published, is_home, seo_title, seo_description } = body;
 
     const db = getDb();
     await hydrateSiteFromCloud(db, siteId);
 
+    // Normalize slug if supplied
+    const normalizedSlug = slug !== undefined
+      ? String(slug)
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-|-$/g, '')
+      : undefined;
+
     // Check slug uniqueness if changed
-    if (slug) {
-      const existing = db.prepare('SELECT id FROM site_pages WHERE site_id = ? AND slug = ? AND id != ?').get(siteId, slug, pageId);
+    if (normalizedSlug !== undefined && normalizedSlug !== '') {
+      const existing = db.prepare('SELECT id FROM site_pages WHERE site_id = ? AND slug = ? AND id != ?').get(siteId, normalizedSlug, pageId);
       if (existing) {
         return NextResponse.json({ error: 'Cette URL (slug) est déjà utilisée par une autre page de votre site' }, { status: 409 });
       }
+    }
+
+    const affectedPageIds = new Set<string>([pageId]);
+    if (is_home) {
+      const otherHomes = db.prepare('SELECT id FROM site_pages WHERE site_id = ? AND id != ? AND is_home = 1').all(siteId, pageId) as any[];
+      db.prepare('UPDATE site_pages SET is_home = 0 WHERE site_id = ? AND id != ?').run(siteId, pageId);
+      otherHomes.forEach((h: any) => affectedPageIds.add(h.id));
     }
 
     db.prepare(`
@@ -394,18 +445,26 @@ export async function PATCH(
         title = COALESCE(?, title),
         slug = COALESCE(?, slug),
         is_published = COALESCE(?, is_published),
-        is_home = COALESCE(?, is_home)
+        is_home = COALESCE(?, is_home),
+        seo_title = CASE WHEN ? THEN ? ELSE seo_title END,
+        seo_description = CASE WHEN ? THEN ? ELSE seo_description END
       WHERE id = ? AND site_id = ?
     `).run(
-      title !== undefined ? title : null,
-      slug !== undefined ? slug : null,
+      title !== undefined ? title.trim() : null,
+      normalizedSlug !== undefined ? normalizedSlug : null,
       is_published !== undefined ? (is_published ? 1 : 0) : null,
       is_home !== undefined ? (is_home ? 1 : 0) : null,
+      seo_title !== undefined ? 1 : 0,
+      seo_title ?? null,
+      seo_description !== undefined ? 1 : 0,
+      seo_description ?? null,
       pageId,
       siteId
     );
 
-    await pushPageToCloud(db, siteId, pageId);
+    for (const pid of affectedPageIds) {
+      await pushPageToCloud(db, siteId, pid);
+    }
 
     const updated = db.prepare('SELECT * FROM site_pages WHERE id = ?').get(pageId);
     return NextResponse.json({ success: true, page: updated });

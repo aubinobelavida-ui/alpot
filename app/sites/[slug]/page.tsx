@@ -12,12 +12,16 @@ export const fetchCache = 'force-no-store';
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ p?: string }>;
 }): Promise<Metadata> {
   try {
     const resolvedParams = await params;
+    const resolvedSearch = searchParams ? await searchParams : {};
     const slug = decodeURIComponent(resolvedParams?.slug || '').trim();
+    const pageSlug = resolvedSearch?.p;
     const db = getDb();
     let site = db.prepare(`
       SELECT * FROM site_instances
@@ -43,8 +47,22 @@ export async function generateMetadata({
     const companyInfo = site.company_info_json ? JSON.parse(site.company_info_json) : {};
     const seoMeta = site.seo_meta_json ? JSON.parse(site.seo_meta_json) : {};
     const brand = companyInfo.brandName || companyInfo.companyName || site.name?.split('—')[0]?.trim() || 'Salon de Coiffure';
-    const title = seoMeta.title || `${brand}${companyInfo.subtitle ? ` — ${companyInfo.subtitle}` : ''}`;
-    const description = seoMeta.description || `Prenez rendez-vous en ligne chez ${brand}.`;
+
+    let pageMeta: any = null;
+    try {
+      if (pageSlug) {
+        pageMeta = db.prepare('SELECT title, seo_title, seo_description FROM site_pages WHERE site_id = ? AND slug = ? LIMIT 1').get(site.id, pageSlug);
+      } else {
+        pageMeta = db.prepare('SELECT title, seo_title, seo_description FROM site_pages WHERE site_id = ? ORDER BY is_home DESC, sort_order ASC LIMIT 1').get(site.id);
+      }
+    } catch {}
+
+    const title = (pageMeta?.seo_title && pageMeta.seo_title.trim())
+      ? pageMeta.seo_title
+      : (pageSlug && pageMeta?.title ? `${pageMeta.title} — ${brand}` : (seoMeta.title || `${brand}${companyInfo.subtitle ? ` — ${companyInfo.subtitle}` : ''}`));
+    const description = (pageMeta?.seo_description && pageMeta.seo_description.trim())
+      ? pageMeta.seo_description
+      : (seoMeta.description || `Prenez rendez-vous en ligne chez ${brand}.`);
     const favicon = (companyInfo.faviconUrl && companyInfo.faviconUrl.trim())
       ? companyInfo.faviconUrl
       : ((companyInfo.logoUrl && companyInfo.logoUrl.trim()) ? companyInfo.logoUrl : '/favicon-salon.svg');
@@ -358,6 +376,12 @@ export default async function PublicPublishedSitePage({
     siteId: site.id,
     subdomain: site.subdomain_slug,
     companyInfo,
+    pages: pages.map((p: any) => ({
+      id: p.id,
+      slug: p.slug,
+      title: p.title,
+      is_home: p.is_home
+    })),
     products,
     services,
     teamMembers,

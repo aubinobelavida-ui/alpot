@@ -23,7 +23,14 @@ import {
   Heart,
   Smile,
   X,
-  Menu
+  Menu,
+  Award,
+  ShieldCheck,
+  Compass,
+  Send,
+  CheckCircle2,
+  ShoppingBag,
+  Layers
 } from 'lucide-react';
 
 interface SectionRendererProps {
@@ -37,11 +44,13 @@ interface SectionRendererProps {
   };
   isSelected?: boolean;
   onSelect?: () => void;
+  onNavigatePage?: (slug: string) => void;
   siteTheme?: any;
   siteData?: {
     siteId?: string;
     subdomain?: string;
     companyInfo?: any;
+    pages?: Array<{ id: string; slug: string; title: string; is_home?: number }>;
     products?: any[];
     services?: any[];
     teamMembers?: any[];
@@ -89,6 +98,7 @@ export default function SectionRenderer({
   section,
   isSelected,
   onSelect,
+  onNavigatePage,
   siteTheme,
   siteData,
   isEditor = false,
@@ -97,19 +107,78 @@ export default function SectionRenderer({
   const settings = section?.settings || {};
   const styles = section?.styles || {};
   const primaryColor = siteTheme?.primaryColor || '#c5a880';
+  const secondaryColor = siteTheme?.secondaryColor || '#121214';
   const globalBtnBg = siteTheme?.buttonColor || siteTheme?.primaryColor || '#c5a880';
   const globalBtnText = siteTheme?.buttonTextColor || (siteTheme?.darkTheme ? '#ffffff' : '#1c1917');
   const currencySymbol = siteTheme?.currency === 'USD' ? '$' : siteTheme?.currency === 'GBP' ? '£' : siteTheme?.currency === 'XOF' ? 'CFA' : '€';
 
-  // Responsive viewport helper: guarantees authentic Mobile (375px) & Tablet (768px) layout inside the Editor canvas
-  // while using native Tailwind breakpoints on the live published website
-  const isSimMobile = isEditor && previewViewport === 'mobile';
-  const isSimTablet = isEditor && previewViewport === 'tablet';
+  // Effective Theme & Block Design variables (Audit §3.2)
+  const themeFont = siteTheme?.fontFamily || 'Playfair Display';
+  const blockFont = styles?.fontFamily && styles.fontFamily !== 'Inherit' ? styles.fontFamily : themeFont;
+  const headingFontStyle: React.CSSProperties = {
+    fontFamily: `"${blockFont}", "Playfair Display", Georgia, serif`
+  };
+  const bodyFontStyle: React.CSSProperties = styles?.fontFamily && styles.fontFamily !== 'Inherit'
+    ? { fontFamily: `"${styles.fontFamily}", sans-serif` }
+    : {};
+  const themeRadius = siteTheme?.borderRadius || '12px';
+  const btnRadius = themeRadius === '9999px' ? '9999px' : themeRadius;
+  const cardRadius = themeRadius === '9999px' ? '24px' : themeRadius;
+  const alignment: 'left' | 'center' | 'right' | 'justify' = settings.alignment || 'center';
+  const alignTextClass = alignment === 'left' ? 'text-left' : alignment === 'right' ? 'text-right' : alignment === 'justify' ? 'text-justify' : 'text-center';
+  const alignFlexClass = alignment === 'left' ? 'justify-start items-start' : alignment === 'right' ? 'justify-end items-end' : 'justify-center items-center';
+  const sectionPaddingStyle: React.CSSProperties = {
+    ...(styles.paddingTop ? { paddingTop: styles.paddingTop } : {}),
+    ...(styles.paddingBottom ? { paddingBottom: styles.paddingBottom } : {}),
+    ...(styles.textColor ? { color: styles.textColor } : {}),
+    ...bodyFontStyle
+  };
+
+  // Responsive viewport helper: honors previewViewport in both Editor AND Template Live Demo
+  const isSimMobile = previewViewport === 'mobile';
+  const isSimTablet = previewViewport === 'tablet';
   const vp = (mobileCls: string, tabletCls: string, desktopResponsiveCls: string) => {
     if (isSimMobile) return mobileCls;
     if (isSimTablet) return tabletCls;
     return desktopResponsiveCls;
   };
+
+  // Icon resolver for dynamic Highlights & Features cards
+  const renderIconByName = (iconName?: string, className = 'w-5 h-5') => {
+    switch ((iconName || '').toLowerCase()) {
+      case 'diamond':
+      case 'gem':
+        return <Gem className={className} />;
+      case 'heart':
+        return <Heart className={className} />;
+      case 'smile':
+        return <Smile className={className} />;
+      case 'award':
+        return <Award className={className} />;
+      case 'shieldcheck':
+      case 'shield':
+        return <ShieldCheck className={className} />;
+      case 'compass':
+        return <Compass className={className} />;
+      case 'star':
+        return <Star className={className} />;
+      case 'scissors':
+        return <Scissors className={className} />;
+      case 'clock':
+        return <Clock className={className} />;
+      default:
+        return <Sparkles className={className} />;
+    }
+  };
+
+  // Dynamic Presentation highlights list (supports customizable highlights + fallback)
+  const presentationHighlights = Array.isArray(settings.highlights) && settings.highlights.length > 0
+    ? settings.highlights
+    : [
+        { icon: 'Diamond', title: 'Qualité premium', desc: 'Des prestations haut de gamme' },
+        { icon: 'Heart', title: 'Équipe experte', desc: 'Des coiffeurs passionnés' },
+        { icon: 'Smile', title: 'Satisfaction garantie', desc: 'Votre bonheur, notre priorité' }
+      ];
 
   // Strict field resolver: if user explicitly cleared a field to "", render NOTHING;
   // only fall back to companyInfo when undefined or legacy demo placeholder
@@ -127,17 +196,23 @@ export default function SectionRenderer({
   // Interactive mobile/tablet header drawer state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Intermittent rotating highlights state for the Presentation section (Qualité / Équipe / Satisfaction)
+  // Intermittent rotating highlights state for the Presentation section
   const [activeHighlightIndex, setActiveHighlightIndex] = useState<number>(0);
   const [isHighlightPaused, setIsHighlightPaused] = useState<boolean>(false);
 
   useEffect(() => {
-    if (section?.type !== 'presentation' || isHighlightPaused) return;
+    if (section?.type !== 'presentation' || isHighlightPaused || presentationHighlights.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveHighlightIndex((prev) => (prev + 1) % 3);
+      setActiveHighlightIndex((prev) => (prev + 1) % presentationHighlights.length);
     }, 2600);
     return () => clearInterval(timer);
-  }, [section?.type, isHighlightPaused]);
+  }, [section?.type, isHighlightPaused, presentationHighlights.length]);
+
+  // Interactive contact form state
+  const [contactForm, setContactForm] = useState({ name: '', email: '', phone: '', message: '' });
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
 
   // Interactive booking engine state for testing live in canvas
   const [selectedService, setSelectedService] = useState<any>(null);
@@ -293,11 +368,11 @@ export default function SectionRenderer({
     }
   ];
 
-  // Mockup gallery items with fallback (prioritize custom editor settings.items, then dashboard siteData.galleryItems, then presets)
-  const galleryItems = (settings.items && settings.items.length > 0)
-    ? settings.items
-    : ((siteData?.galleryItems && siteData.galleryItems.length > 0)
-      ? siteData.galleryItems
+  // Gallery items: single source of truth = Owner Space first (siteData.galleryItems), then section items fallback, then defaults
+  const galleryItems = (siteData?.galleryItems && siteData.galleryItems.length > 0)
+    ? siteData.galleryItems
+    : ((settings.items && settings.items.length > 0)
+      ? settings.items
       : [
         { title: 'Coupe Pixie Blonde', category: 'Coupe Femme', imageUrl: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80' },
         { title: 'Portrait Wavy Brunette', category: 'Coiffage Stylé', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
@@ -307,8 +382,11 @@ export default function SectionRenderer({
         { title: 'Carré Plongeant Texturé', category: 'Coupe Tendance', imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80' }
       ]);
 
-  // Mockup verified reviews with fallback
-  const reviewsItems = (siteData?.reviews && siteData.reviews.length > 0) ? siteData.reviews : (settings.items || [
+  // Verified reviews: Owner Space DB (published only) with fallback
+  const publishedReviews = (siteData?.reviews && siteData.reviews.length > 0)
+    ? siteData.reviews.filter((r: any) => r.is_published !== 0)
+    : [];
+  const reviewsItems = publishedReviews.length > 0 ? publishedReviews : (settings.items || [
     {
       author: 'Marie D.',
       author_name: 'Marie D.',
@@ -964,6 +1042,115 @@ export default function SectionRenderer({
     );
   };
 
+  // Unified Multi-Page, Anchor & External Navigation Helper (Audit §3.3)
+  const handleLinkAction = (e: React.MouseEvent | null, url?: string) => {
+    if (!url || !url.trim()) return;
+    const rawUrl = url.trim();
+    const cleanUrl = rawUrl.toLowerCase();
+
+    if (cleanUrl === '#reservation' || cleanUrl === '/reservation') {
+      if (e) e.preventDefault();
+      const hasInlineBooking = typeof document !== 'undefined' && Boolean(document.getElementById('reservation-flow'));
+      const hasReservationPage = Boolean(
+        siteData?.pages &&
+        siteData.pages.length > 1 &&
+        siteData.pages.some((p) => p.slug?.toLowerCase() === 'reservation')
+      );
+      if (!isEditor && hasReservationPage && !hasInlineBooking && siteData?.subdomain) {
+        window.location.href = `/sites/${siteData.subdomain}?p=reservation`;
+        return;
+      }
+      scrollToBooking();
+      return;
+    }
+
+    if (cleanUrl === '#top' || cleanUrl === '#accueil') {
+      if (e) e.preventDefault();
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (rawUrl.startsWith('#')) {
+      if (e) e.preventDefault();
+      const targetId = rawUrl.slice(1);
+      const target = typeof document !== 'undefined' ? document.getElementById(targetId) : null;
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      } else if (!isEditor && siteData?.subdomain && (siteData?.pages?.length || 0) > 1) {
+        window.location.href = `/sites/${siteData.subdomain}#${targetId}`;
+      }
+      return;
+    }
+
+    if (cleanUrl === '/') {
+      if (isEditor && onNavigatePage) {
+        if (e) e.preventDefault();
+        onNavigatePage('');
+        return;
+      }
+      if (!isEditor && siteData?.subdomain && (siteData?.pages?.length || 0) > 1) {
+        if (e) e.preventDefault();
+        window.location.href = `/sites/${siteData.subdomain}`;
+        return;
+      }
+      if (e) e.preventDefault();
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
+      const targetSlug = rawUrl.replace(/^\/+/, '').split(/[?#]/)[0];
+      const hasMatchingSitePage = Boolean(
+        siteData?.pages &&
+        siteData.pages.length > 1 &&
+        siteData.pages.some((p) => (p.slug || '').toLowerCase() === targetSlug.toLowerCase())
+      );
+
+      if (hasMatchingSitePage) {
+        if (isEditor && onNavigatePage) {
+          if (e) e.preventDefault();
+          onNavigatePage(targetSlug);
+          return;
+        }
+        if (!isEditor && siteData?.subdomain) {
+          if (e) e.preventDefault();
+          window.location.href = `/sites/${siteData.subdomain}?p=${encodeURIComponent(targetSlug)}`;
+          return;
+        }
+      }
+
+      // Single-page fallback anchor map (preserves landing-only demo smooth scroll)
+      const routeToAnchor: Record<string, string> = {
+        '/soins': 'prestations',
+        '/prestations': 'prestations',
+        '/services': 'prestations',
+        '/equipe': 'equipe',
+        '/galerie': 'galerie',
+        '/avis': 'avis',
+        '/contact': 'contact'
+      };
+      if (routeToAnchor[cleanUrl]) {
+        if (e) e.preventDefault();
+        const target = typeof document !== 'undefined' ? document.getElementById(routeToAnchor[cleanUrl]) : null;
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      if (e) e.preventDefault();
+      return;
+    }
+
+    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      if (isEditor && e) {
+        e.preventDefault();
+        return;
+      }
+      if (!e && typeof window !== 'undefined') {
+        window.open(rawUrl, '_blank', 'noopener,noreferrer');
+      }
+    }
+  };
+
   if (!section || (section.is_hidden && !isEditor)) return null;
 
   // Wrapper for selection outline in editor
@@ -1060,62 +1247,26 @@ export default function SectionRenderer({
 
         const handleNavClick = (e: React.MouseEvent, url: string) => {
           setIsMobileMenuOpen(false);
-          if (!url) return;
-          const cleanUrl = url.trim().toLowerCase();
-          if (cleanUrl === '/reservation' || cleanUrl === '#reservation') {
-            e.preventDefault();
-            scrollToBooking();
-            return;
-          }
-          if (cleanUrl === '/' || cleanUrl === '#top' || cleanUrl === '#accueil') {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-          const routeToAnchor: Record<string, string> = {
-            '/soins': 'prestations',
-            '/prestations': 'prestations',
-            '/services': 'prestations',
-            '/equipe': 'equipe',
-            '/galerie': 'galerie',
-            '/avis': 'avis',
-            '/contact': 'contact'
-          };
-          if (routeToAnchor[cleanUrl]) {
-            e.preventDefault();
-            const target = document.getElementById(routeToAnchor[cleanUrl]);
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
-            return;
-          }
-          if (url.startsWith('#')) {
-            e.preventDefault();
-            const targetId = url.replace('#', '');
-            const target = document.getElementById(targetId);
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
-          }
+          handleLinkAction(e, url);
         };
 
         const handleCtaClick = () => {
           setIsMobileMenuOpen(false);
-          if (ctaLinkVal.startsWith('#')) {
-            const targetId = ctaLinkVal.replace('#', '');
-            const target = document.getElementById(targetId);
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
-            else scrollToBooking();
-          } else {
-            scrollToBooking();
-          }
+          handleLinkAction(null, ctaLinkVal);
         };
 
         return (
-          <header className="w-full font-sans relative z-30">
+          <header className="w-full font-sans relative z-30" style={bodyFontStyle}>
             {/* Topbar sombre (affichée si showTopBar !== false) */}
             {showTopBar && (
-              <div className={vp(
-                'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-1.5 px-3 text-[11px] tracking-wide',
-                'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-2 px-5 text-xs tracking-wide',
-                'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-1.5 sm:py-2 px-3 sm:px-8 text-[11px] sm:text-xs tracking-wide'
-              )}>
+              <div
+                className={vp(
+                  'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-1.5 px-3 text-[11px] tracking-wide',
+                  'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-2 px-5 text-xs tracking-wide',
+                  'bg-[#121214] text-stone-300 border-b border-stone-800/60 py-1.5 sm:py-2 px-3 sm:px-8 text-[11px] sm:text-xs tracking-wide'
+                )}
+                style={{ backgroundColor: secondaryColor }}
+              >
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
                   {/* Coordonnées rapides */}
                   <div className="flex items-center gap-3 sm:gap-6 min-w-0">
@@ -1196,11 +1347,14 @@ export default function SectionRenderer({
                   {(hasBrandName || hasSubtitle) && (
                     <div className="min-w-0">
                       {hasBrandName && (
-                        <span className={vp(
-                          'text-base font-serif font-bold text-stone-900 tracking-tight leading-none block truncate',
-                          'text-lg font-serif font-bold text-stone-900 tracking-tight leading-none block truncate',
-                          'text-base sm:text-xl lg:text-2xl font-serif font-bold text-stone-900 tracking-tight leading-none block truncate'
-                        )}>
+                        <span
+                          className={vp(
+                            'text-base font-bold text-stone-900 tracking-tight leading-none block truncate',
+                            'text-lg font-bold text-stone-900 tracking-tight leading-none block truncate',
+                            'text-base sm:text-xl lg:text-2xl font-bold text-stone-900 tracking-tight leading-none block truncate'
+                          )}
+                          style={headingFontStyle}
+                        >
                           {brandNameVal}
                         </span>
                       )}
@@ -1249,7 +1403,11 @@ export default function SectionRenderer({
                         'px-4 py-2 rounded-full text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap',
                         'px-3 sm:px-5 lg:px-6 py-1.5 sm:py-2.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap'
                       )}
-                      style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff' }}
+                      style={{
+                        backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                        color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff',
+                        borderRadius: btnRadius
+                      }}
                     >
                       <Calendar className="w-3.5 h-3.5 shrink-0" />
                       <span>{ctaTextVal}</span>
@@ -1324,7 +1482,11 @@ export default function SectionRenderer({
                       type="button"
                       onClick={handleCtaClick}
                       className="w-full py-2.5 rounded-full text-xs font-bold shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-                      style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff' }}
+                      style={{
+                        backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                        color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff',
+                        borderRadius: btnRadius
+                      }}
                     >
                       <Calendar className="w-3.5 h-3.5" />
                       <span>{ctaTextVal}</span>
@@ -1392,8 +1554,10 @@ export default function SectionRenderer({
             className={`relative overflow-hidden ${hasBgImage ? 'bg-stone-950' : 'bg-gradient-to-r from-[#fbf8f5] via-[#f7f2eb] to-[#f4ebe1]'
               }`}
             style={{
+              backgroundColor: styles.bgColor || undefined,
               paddingTop: isSimMobile ? '32px' : isSimTablet ? '48px' : (styles.paddingTop || '60px'),
-              paddingBottom: isSimMobile ? '32px' : isSimTablet ? '48px' : (styles.paddingBottom || '60px')
+              paddingBottom: isSimMobile ? '32px' : isSimTablet ? '48px' : (styles.paddingBottom || '60px'),
+              ...bodyFontStyle
             }}
           >
             {/* Image d'arrière-plan BG du Slide si définie */}
@@ -1462,20 +1626,23 @@ export default function SectionRenderer({
                 : 'max-w-3xl'
               }>
 
-                {/* Colonne Gauche : Titre Playfair avec accentuation dorée */}
+                {/* Colonne Gauche : Titre avec accentuation dorée */}
                 <div className={`${hasCardImage ? vp('w-full', 'col-span-7', 'md:col-span-7 lg:col-span-6') : 'w-full'} ${vp(
                   'space-y-4 text-center flex flex-col items-center',
-                  'space-y-4 text-left pl-2',
-                  'space-y-4 sm:space-y-5 lg:space-y-6 text-center md:text-left flex flex-col items-center md:items-start md:pl-4 lg:pl-8'
+                  `space-y-4 ${settings.alignment ? alignTextClass : 'text-left'} pl-2`,
+                  `space-y-4 sm:space-y-5 lg:space-y-6 ${settings.alignment ? alignTextClass : 'text-center md:text-left'} flex flex-col ${settings.alignment ? alignFlexClass : 'items-center md:items-start'} md:pl-4 lg:pl-8`
                 )}`}>
                   {hasTitle && (
                     <div className="space-y-1">
                       {hasTitlePrefix && (
-                        <h1 className={`${vp(
-                          'text-3xl',
-                          'text-4xl',
-                          'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
-                        )} font-serif font-black tracking-tight leading-[1.12] ${hasBgImage ? 'text-white' : 'text-stone-900'}`}>
+                        <h1
+                          className={`${vp(
+                            'text-3xl',
+                            'text-4xl',
+                            'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
+                          )} font-black tracking-tight leading-[1.12] ${hasBgImage ? 'text-white' : 'text-stone-900'}`}
+                          style={{ ...headingFontStyle, ...(styles.textColor ? { color: styles.textColor } : {}) }}
+                        >
                           {currentSlide.titlePrefix}
                         </h1>
                       )}
@@ -1485,8 +1652,8 @@ export default function SectionRenderer({
                             'text-3xl',
                             'text-4xl',
                             'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
-                          )} font-serif italic font-bold tracking-tight leading-[1.12]`}
-                          style={{ color: primaryColor }}
+                          )} italic font-bold tracking-tight leading-[1.12]`}
+                          style={{ ...headingFontStyle, color: primaryColor }}
                         >
                           {currentSlide.titleAccent}
                         </h1>
@@ -1495,11 +1662,14 @@ export default function SectionRenderer({
                   )}
 
                   {hasSubtitle && (
-                    <p className={`${vp(
-                      'text-sm max-w-xs',
-                      'text-sm max-w-md',
-                      'text-sm sm:text-base lg:text-lg max-w-md lg:max-w-lg'
-                    )} font-normal leading-relaxed ${hasBgImage ? 'text-stone-200' : 'text-stone-600'}`}>
+                    <p
+                      className={`${vp(
+                        'text-sm max-w-xs',
+                        'text-sm max-w-md',
+                        'text-sm sm:text-base lg:text-lg max-w-md lg:max-w-lg'
+                      )} font-normal leading-relaxed ${hasBgImage ? 'text-stone-200' : 'text-stone-600'}`}
+                      style={styles.textColor ? { color: styles.textColor } : undefined}
+                    >
                       {currentSlide.subtitle}
                     </p>
                   )}
@@ -1508,22 +1678,16 @@ export default function SectionRenderer({
                     <div className={vp('pt-1 w-full flex justify-center', 'pt-1', 'pt-2 w-full md:w-auto flex justify-center md:justify-start')}>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (currentSlide.ctaPrimaryLink?.startsWith('#')) {
-                            const target = document.getElementById(currentSlide.ctaPrimaryLink.replace('#', ''));
-                            if (target) target.scrollIntoView({ behavior: 'smooth' });
-                          } else {
-                            scrollToBooking();
-                          }
-                        }}
+                        onClick={() => handleLinkAction(null, currentSlide.ctaPrimaryLink || '/reservation')}
                         className={vp(
-                          'w-full max-w-[260px] justify-center px-6 py-3 rounded-full font-bold text-xs shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
-                          'px-6 py-3 rounded-full font-bold text-xs shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
-                          'px-7 sm:px-8 py-3 sm:py-3.5 rounded-full font-bold text-xs sm:text-sm shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer'
+                          'w-full max-w-[260px] justify-center px-6 py-3 font-bold text-xs shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                          'px-6 py-3 font-bold text-xs shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                          'px-7 sm:px-8 py-3 sm:py-3.5 font-bold text-xs sm:text-sm shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer'
                         )}
                         style={{
                           backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || (currentSlide as any).buttonColor || globalBtnBg,
-                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || (currentSlide as any).buttonTextColor || globalBtnText
+                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || (currentSlide as any).buttonTextColor || globalBtnText,
+                          borderRadius: btnRadius
                         }}
                       >
                         <span>{currentSlide.ctaPrimaryText}</span>
@@ -1621,77 +1785,127 @@ export default function SectionRenderer({
       {/* =========================================================================
           03. NOS PRESTATIONS — GRILLE ADAPTATIVE MOBILE (2) / TABLETTE (3) / DESKTOP (6)
           ========================================================================= */}
-      {section.type === 'services_featured' && (
-        <section
-          id="prestations"
-          className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
-          style={{ backgroundColor: styles.bgColor || '#ffffff' }}
-        >
-          <div className={vp('max-w-7xl mx-auto px-3.5 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10')}>
+      {section.type === 'services_featured' && (() => {
+        const maxServices = Number(settings.maxItems) === 0 ? servicesList.length : (Number(settings.maxItems) || 6);
+        const showPrices = settings.showPrices !== false;
+        const showDurations = settings.showDurations === true;
+        const displayedServices = servicesList.slice(0, maxServices);
+        const ctaText = settings.buttonText !== undefined ? settings.buttonText : '';
+        const ctaLink = settings.buttonLink || '#reservation';
 
-            {/* Header centré avec tirets décoratifs dorés */}
-            <div className="text-center max-w-2xl mx-auto space-y-1.5">
-              <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
-                <span className="text-stone-300 font-light">—</span>
-                <span>{settings.heading || 'Nos prestations'}</span>
-                <span className="text-stone-300 font-light">—</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-stone-500">
-                {settings.description || 'Des services sur mesure pour tous vos besoins'}
-              </p>
-            </div>
+        return (
+          <section
+            id="prestations"
+            className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
+            style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className={vp('max-w-7xl mx-auto px-3.5 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10')}>
 
-            {/* Grille adaptative Mobile / Tablette / Desktop */}
-            <div className={vp(
-              'grid grid-cols-2 gap-2.5',
-              'grid grid-cols-3 gap-4',
-              'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4'
-            )}>
-              {servicesList.slice(0, 6).map((srv: any, idx: number) => (
-                <div
-                  key={srv.id || idx}
-                  onClick={() => scrollToBooking(srv)}
-                  className="group rounded-2xl overflow-hidden border border-stone-200/90 hover:border-amber-500/70 hover:shadow-xl transition-all duration-300 bg-white flex flex-col cursor-pointer"
-                >
-                  {/* Photo de la prestation */}
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-stone-100 relative">
-                    <img
-                      src={getServiceImage(srv.title, srv.image_url)}
-                      alt={srv.title}
-                      className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                    />
+              {/* Header centré / aligné */}
+              <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-1.5`}>
+                {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                  <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: primaryColor }}>
+                    {settings.tagline}
                   </div>
+                )}
+                <h2
+                  className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-bold text-stone-900 tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-2`}
+                  style={headingFontStyle}
+                >
+                  <span className="text-stone-300 font-light">—</span>
+                  <span>{settings.heading || 'Nos prestations'}</span>
+                  <span className="text-stone-300 font-light">—</span>
+                </h2>
+                {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
+                  <p className="text-xs sm:text-sm text-stone-500">
+                    {settings.description || 'Des services sur mesure pour tous vos besoins'}
+                  </p>
+                )}
+              </div>
 
-                  {/* Body de la carte */}
-                  <div className={vp('p-2.5 text-center flex-1 flex flex-col justify-between', 'p-3 text-center flex-1 flex flex-col justify-between', 'p-2.5 sm:p-3 text-center flex-1 flex flex-col justify-between')}>
-                    <h3 className="text-xs sm:text-[13px] font-bold text-stone-900 group-hover:text-amber-700 transition-colors line-clamp-1">
-                      {srv.title}
-                    </h3>
-                    <div className="text-[11px] text-stone-500 font-medium mt-1">
-                      à partir de <span className="font-bold text-stone-900">{srv.price_starting_at || srv.price} {currencySymbol}</span>
+              {/* Grille adaptative Mobile / Tablette / Desktop */}
+              <div className={vp(
+                'grid grid-cols-2 gap-2.5',
+                'grid grid-cols-3 gap-4',
+                'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4'
+              )}>
+                {displayedServices.map((srv: any, idx: number) => (
+                  <div
+                    key={srv.id || idx}
+                    onClick={() => scrollToBooking(srv)}
+                    className="group overflow-hidden border border-stone-200/90 hover:border-amber-500/70 hover:shadow-xl transition-all duration-300 bg-white flex flex-col cursor-pointer"
+                    style={{ borderRadius: cardRadius }}
+                  >
+                    {/* Photo de la prestation */}
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-stone-100 relative">
+                      <img
+                        src={getServiceImage(srv.title, srv.image_url)}
+                        alt={srv.title}
+                        className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                      />
+                    </div>
+
+                    {/* Body de la carte */}
+                    <div className={vp('p-2.5 text-center flex-1 flex flex-col justify-between', 'p-3 text-center flex-1 flex flex-col justify-between', 'p-2.5 sm:p-3 text-center flex-1 flex flex-col justify-between')}>
+                      <h3 className="text-xs sm:text-[13px] font-bold text-stone-900 group-hover:text-amber-700 transition-colors line-clamp-1">
+                        {srv.title}
+                      </h3>
+                      {(showPrices || showDurations) && (
+                        <div className="text-[11px] text-stone-500 font-medium mt-1 flex items-center justify-center gap-1.5 flex-wrap">
+                          {showPrices && (
+                            <span>
+                              à partir de <span className="font-bold text-stone-900">{srv.price_starting_at || srv.price} {currencySymbol}</span>
+                            </span>
+                          )}
+                          {showDurations && srv.duration && (
+                            <span className="text-[10px] text-stone-400">• {srv.duration}</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
 
-          </div>
-        </section>
-      )}
+              {Boolean(ctaText && ctaText.trim() !== '') && (
+                <div className={`flex ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} pt-2`}>
+                  <button
+                    type="button"
+                    onClick={() => handleLinkAction(null, ctaLink)}
+                    className="px-6 py-2.5 text-xs sm:text-sm font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                    style={{
+                      backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                      color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText,
+                      borderRadius: btnRadius
+                    }}
+                  >
+                    <span>{ctaText}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+            </div>
+          </section>
+        );
+      })()}
 
       {/* =========================================================================
-          04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (2 COLONNES + CARDS EN DESSOUS)
+          04. À PROPOS DE NOUS / PRÉSENTATION DU SALON (2 COLONNES + HIGHLIGHTS DYNAMIQUES)
           ========================================================================= */}
       {section.type === 'presentation' && (() => {
         const salonBrand = siteData?.companyInfo?.brandName || siteData?.companyInfo?.companyName;
         const resolvedDescription = settings.description && salonBrand
           ? settings.description.replace(/\bHairStudio\b/g, salonBrand)
           : settings.description;
+        const highlightsMode = settings.highlightsMode || 'rotating';
+        const showHighlights = settings.showHighlights !== false && presentationHighlights.length > 0;
+        const safeActiveIdx = activeHighlightIndex % Math.max(1, presentationHighlights.length);
 
         return (
           <section
             className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
-            style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
+            style={{ backgroundColor: styles.bgColor || '#faf8f5', ...sectionPaddingStyle }}
           >
             <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
               <div className={vp(
@@ -1703,32 +1917,38 @@ export default function SectionRenderer({
                 {/* Colonne Gauche : Photo intérieure salon de coiffure si définie */}
                 {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
                   <div className={vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-6')}>
-                    <div className={vp(
-                      'rounded-2xl overflow-hidden shadow-lg aspect-[16/10] border border-stone-200/80',
-                      'rounded-3xl overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80',
-                      'rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl aspect-[16/10] sm:aspect-[4/3] border border-stone-200/80'
-                    )}>
+                    <div
+                      className={vp(
+                        'overflow-hidden shadow-lg aspect-[16/10] border border-stone-200/80',
+                        'overflow-hidden shadow-xl aspect-[4/3] border border-stone-200/80',
+                        'overflow-hidden shadow-xl aspect-[16/10] sm:aspect-[4/3] border border-stone-200/80'
+                      )}
+                      style={{ borderRadius: cardRadius }}
+                    >
                       <img
                         src={settings.imageUrl}
-                        alt="Salon de coiffure intérieur chic"
+                        alt={settings.heading || 'Salon de coiffure intérieur chic'}
                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
                       />
                     </div>
                   </div>
                 )}
 
-                {/* Colonne Droite : Texte + Bouton En savoir plus + Card d'icônes en intermittence en dessous */}
+                {/* Colonne Droite : Texte + Bouton + Highlights éditables */}
                 <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim())
                   ? vp('w-full', 'col-span-6', 'md:col-span-6 lg:col-span-6')
                   : vp('w-full', 'col-span-12', 'md:col-span-12 lg:col-span-8 lg:col-start-3')
-                } space-y-4 sm:space-y-5`}>
+                } space-y-4 sm:space-y-5 ${settings.alignment ? alignTextClass : ''}`}>
                   {Boolean(settings.tagline && settings.tagline.trim()) && (
                     <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
                       {settings.tagline}
                     </div>
                   )}
                   {Boolean(settings.heading && settings.heading.trim()) && (
-                    <h2 className={`${vp('text-2xl', 'text-3xl', 'text-2xl sm:text-3xl lg:text-4xl')} font-serif font-bold text-stone-900 tracking-tight leading-snug max-w-lg`}>
+                    <h2
+                      className={`${vp('text-2xl', 'text-3xl', 'text-2xl sm:text-3xl lg:text-4xl')} font-bold text-stone-900 tracking-tight leading-snug max-w-lg ${alignment === 'center' ? 'mx-auto md:mx-0' : ''}`}
+                      style={headingFontStyle}
+                    >
                       {settings.heading}
                     </h2>
                   )}
@@ -1741,11 +1961,12 @@ export default function SectionRenderer({
                     <div className="pt-1">
                       <button
                         type="button"
-                        onClick={() => scrollToBooking()}
-                        className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                        onClick={() => handleLinkAction(null, settings.buttonLink || settings.ctaPrimaryLink || '#reservation')}
+                        className="px-6 py-2.5 text-xs sm:text-sm font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
                         style={{
                           backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
-                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
+                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText,
+                          borderRadius: btnRadius
                         }}
                       >
                         <span>{settings.buttonText || settings.ctaPrimaryText}</span>
@@ -1754,90 +1975,107 @@ export default function SectionRenderer({
                     </div>
                   )}
 
-                  {/* Card d'icônes en intermittence directement sous le bouton */}
-                  <div
-                    onMouseEnter={() => setIsHighlightPaused(true)}
-                    onMouseLeave={() => setIsHighlightPaused(false)}
-                    className="pt-2 w-full max-w-sm"
-                  >
-                    <div className="rounded-2xl bg-white border border-stone-200/80 shadow-xs px-4 py-3.5 flex flex-col justify-between gap-3">
-                      <div className="relative min-h-[60px] flex items-center">
-                        {[
-                          {
-                            icon: Gem,
-                            title: 'Qualité premium',
-                            subtitle: 'Des prestations haut de gamme'
-                          },
-                          {
-                            icon: Heart,
-                            title: 'Équipe experte',
-                            subtitle: 'Des coiffeurs passionnés'
-                          },
-                          {
-                            icon: Smile,
-                            title: 'Satisfaction garantie',
-                            subtitle: 'Votre bonheur, notre priorité'
-                          }
-                        ].map((badge, bIdx) => {
-                          const IconComp = badge.icon;
-                          const isActive = activeHighlightIndex === bIdx;
-                          return (
+                  {/* Cartes Points forts : mode intermittence animée ou liste fixe */}
+                  {showHighlights && (
+                    highlightsMode === 'grid' ? (
+                      <div className="pt-2 space-y-2.5 w-full max-w-md">
+                        {presentationHighlights.map((badge: any, bIdx: number) => (
+                          <div
+                            key={bIdx}
+                            className="bg-white border border-stone-200/80 shadow-xs px-4 py-3 flex items-center gap-3.5"
+                            style={{ borderRadius: cardRadius }}
+                          >
                             <div
-                              key={bIdx}
-                              aria-hidden={!isActive}
-                              className={`absolute inset-0 flex items-center gap-3.5 transition-all duration-700 ease-in-out ${
-                                isActive
-                                  ? 'opacity-100 translate-y-0 scale-100 z-10'
-                                  : 'opacity-0 translate-y-2.5 scale-95 pointer-events-none z-0'
-                              }`}
-                            >
-                              <div
-                                className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-transform duration-700"
-                                style={{
-                                  borderColor: primaryColor,
-                                  color: primaryColor,
-                                  backgroundColor: `${primaryColor}12`
-                                }}
-                              >
-                                <IconComp className="w-5 h-5" />
-                              </div>
-                              <div className="min-w-0">
-                                <h4 className="text-sm font-bold text-stone-900 leading-tight">
-                                  {badge.title}
-                                </h4>
-                                <p className="text-xs text-stone-500 mt-0.5 leading-snug">
-                                  {badge.subtitle}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Indicateurs d'intermittence cliquables */}
-                      <div className="flex items-center justify-center gap-2 pt-1.5 border-t border-stone-100">
-                        {['Qualité premium', 'Équipe experte', 'Satisfaction garantie'].map((label, dotIdx) => {
-                          const isActive = activeHighlightIndex === dotIdx;
-                          return (
-                            <button
-                              key={dotIdx}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveHighlightIndex(dotIdx);
+                              className="w-10 h-10 rounded-full border-2 flex items-center justify-center flex-shrink-0"
+                              style={{
+                                borderColor: primaryColor,
+                                color: primaryColor,
+                                backgroundColor: `${primaryColor}12`
                               }}
-                              aria-label={label}
-                              title={label}
-                              className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
-                                isActive ? 'w-7' : 'w-2 bg-stone-300 hover:bg-stone-400'
-                              }`}
-                              style={isActive ? { backgroundColor: primaryColor } : undefined}
-                            />
-                          );
-                        })}
+                            >
+                              {renderIconByName(badge.icon, 'w-5 h-5')}
+                            </div>
+                            <div className="min-w-0 text-left">
+                              <h4 className="text-sm font-bold text-stone-900 leading-tight">{badge.title}</h4>
+                              <p className="text-xs text-stone-500 mt-0.5 leading-snug">{badge.desc || badge.subtitle}</p>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                  </div>
+                    ) : (
+                      <div
+                        onMouseEnter={() => setIsHighlightPaused(true)}
+                        onMouseLeave={() => setIsHighlightPaused(false)}
+                        className="pt-2 w-full max-w-sm"
+                      >
+                        <div
+                          className="bg-white border border-stone-200/80 shadow-xs px-4 py-3.5 flex flex-col justify-between gap-3"
+                          style={{ borderRadius: cardRadius }}
+                        >
+                          <div className="relative min-h-[60px] flex items-center">
+                            {presentationHighlights.map((badge: any, bIdx: number) => {
+                              const isActive = safeActiveIdx === bIdx;
+                              return (
+                                <div
+                                  key={bIdx}
+                                  aria-hidden={!isActive}
+                                  className={`absolute inset-0 flex items-center gap-3.5 transition-all duration-700 ease-in-out text-left ${
+                                    isActive
+                                      ? 'opacity-100 translate-y-0 scale-100 z-10'
+                                      : 'opacity-0 translate-y-2.5 scale-95 pointer-events-none z-0'
+                                  }`}
+                                >
+                                  <div
+                                    className="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-transform duration-700"
+                                    style={{
+                                      borderColor: primaryColor,
+                                      color: primaryColor,
+                                      backgroundColor: `${primaryColor}12`
+                                    }}
+                                  >
+                                    {renderIconByName(badge.icon, 'w-5 h-5')}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <h4 className="text-sm font-bold text-stone-900 leading-tight">
+                                      {badge.title}
+                                    </h4>
+                                    <p className="text-xs text-stone-500 mt-0.5 leading-snug">
+                                      {badge.desc || badge.subtitle}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Indicateurs d'intermittence cliquables */}
+                          {presentationHighlights.length > 1 && (
+                            <div className="flex items-center justify-center gap-2 pt-1.5 border-t border-stone-100">
+                              {presentationHighlights.map((badge: any, dotIdx: number) => {
+                                const isActive = safeActiveIdx === dotIdx;
+                                return (
+                                  <button
+                                    key={dotIdx}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveHighlightIndex(dotIdx);
+                                    }}
+                                    aria-label={badge.title}
+                                    title={badge.title}
+                                    className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
+                                      isActive ? 'w-7' : 'w-2 bg-stone-300 hover:bg-stone-400'
+                                    }`}
+                                    style={isActive ? { backgroundColor: primaryColor } : undefined}
+                                  />
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  )}
                 </div>
 
               </div>
@@ -1849,335 +2087,427 @@ export default function SectionRenderer({
       {/* =========================================================================
           05. NOTRE ÉQUIPE (ADAPTATIF MOBILE 2x2 / TABLETTE 4 + BANDEAU / DESKTOP 8+4)
           ========================================================================= */}
-      {section.type === 'team' && (
-        <section
-          id="equipe"
-          className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
-          style={{ backgroundColor: styles.bgColor || '#ffffff' }}
-        >
-          <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
-            <div className={vp(
-              'grid grid-cols-1 gap-7 items-stretch',
-              'grid grid-cols-1 gap-8 items-stretch',
-              'grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch'
-            )}>
+      {section.type === 'team' && (() => {
+        const maxTeam = Number(settings.maxItems) === 0 ? teamList.length : (Number(settings.maxItems) || 4);
+        const displayedTeam = teamList.slice(0, maxTeam);
+        const showPromoBanner = settings.showPromoBanner !== false;
+        const showBio = settings.showBio === true;
+        const showSpecialties = settings.showSpecialties === true;
 
-              {/* Côté Gauche : 4 Coiffeurs circulaires */}
-              <div className={vp('w-full flex flex-col justify-between', 'w-full flex flex-col justify-between', 'lg:col-span-8 flex flex-col justify-between')}>
-                <div className={vp('text-center space-y-1 mb-6', 'text-center space-y-1.5 mb-7', 'text-center space-y-1.5 mb-6 sm:mb-8')}>
-                  <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
-                    <span className="text-stone-300 font-light">—</span>
-                    <span>{settings.heading || 'Notre équipe'}</span>
-                    <span className="text-stone-300 font-light">—</span>
-                  </h2>
-                  <p className="text-xs sm:text-sm text-stone-500">
-                    {settings.description || 'Des professionnels à votre écoute'}
-                  </p>
+        return (
+          <section
+            id="equipe"
+            className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
+            style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
+              <div className={vp(
+                'grid grid-cols-1 gap-7 items-stretch',
+                'grid grid-cols-1 gap-8 items-stretch',
+                'grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch'
+              )}>
+
+                {/* Côté Gauche : Coiffeurs circulaires */}
+                <div className={vp('w-full flex flex-col justify-between', 'w-full flex flex-col justify-between', `${showPromoBanner ? 'lg:col-span-8' : 'lg:col-span-12'} flex flex-col justify-between`)}>
+                  <div className={vp(`mb-6 ${alignTextClass} space-y-1`, `mb-7 ${alignTextClass} space-y-1.5`, `mb-6 sm:mb-8 ${alignTextClass} space-y-1.5`)}>
+                    <h2
+                      className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-bold text-stone-900 tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-2`}
+                      style={headingFontStyle}
+                    >
+                      <span className="text-stone-300 font-light">—</span>
+                      <span>{settings.heading || 'Notre équipe'}</span>
+                      <span className="text-stone-300 font-light">—</span>
+                    </h2>
+                    {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
+                      <p className="text-xs sm:text-sm text-stone-500">
+                        {settings.description || 'Des professionnels à votre écoute'}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={vp(
+                    'grid grid-cols-2 gap-4',
+                    'grid grid-cols-4 gap-4',
+                    'grid grid-cols-2 sm:grid-cols-4 gap-4'
+                  )}>
+                    {displayedTeam.map((m: any, idx: number) => {
+                      const specs: string[] = Array.isArray(m.specialties)
+                        ? m.specialties
+                        : (typeof m.specialties_json === 'string'
+                          ? (() => { try { return JSON.parse(m.specialties_json); } catch { return []; } })()
+                          : []);
+                      return (
+                        <div
+                          key={m.id || idx}
+                          onClick={() => scrollToBooking(undefined, m)}
+                          className="text-center group cursor-pointer"
+                        >
+                          <div className={`${vp('w-20 h-20', 'w-24 h-24', 'w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28')} rounded-full overflow-hidden mx-auto border-2 border-stone-200 group-hover:border-amber-500 transition-all duration-300 shadow-sm group-hover:shadow-md`}>
+                            <img
+                              src={m.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
+                              alt={m.name}
+                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                            />
+                          </div>
+                          <h4 className="text-xs sm:text-sm font-bold text-stone-900 mt-2.5 group-hover:text-amber-700 transition-colors">
+                            {m.name}
+                          </h4>
+                          <div className="text-[11px] text-stone-500 font-medium">
+                            {m.role}
+                          </div>
+                          {showBio && m.bio && (
+                            <p className="text-[11px] text-stone-500 mt-1 line-clamp-2 leading-snug">{m.bio}</p>
+                          )}
+                          {showSpecialties && specs.length > 0 && (
+                            <div className="flex flex-wrap justify-center gap-1 mt-1.5">
+                              {specs.slice(0, 2).map((sp, sIdx) => (
+                                <span key={sIdx} className="text-[9px] px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium">
+                                  {sp}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className={vp(
-                  'grid grid-cols-2 gap-4',
-                  'grid grid-cols-4 gap-4',
-                  'grid grid-cols-2 sm:grid-cols-4 gap-4'
-                )}>
-                  {teamList.slice(0, 4).map((m: any, idx: number) => (
-                    <div
-                      key={m.id || idx}
-                      onClick={() => {
-                        scrollToBooking(undefined, m);
-                      }}
-                      className="text-center group cursor-pointer"
-                    >
-                      <div className={`${vp('w-20 h-20', 'w-24 h-24', 'w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28')} rounded-full overflow-hidden mx-auto border-2 border-stone-200 group-hover:border-amber-500 transition-all duration-300 shadow-sm group-hover:shadow-md`}>
+                {/* Côté Droit : Bloc tan/doré "Une équipe de passionnés..." avec photo de coupe */}
+                {showPromoBanner && (
+                  <div
+                    className={vp(
+                      'bg-[#f5ede2] p-5 border border-[#e8d7c3] flex flex-col justify-between gap-4 shadow-sm',
+                      'bg-[#f5ede2] p-6 border border-[#e8d7c3] grid grid-cols-2 items-center gap-6 shadow-sm',
+                      'lg:col-span-4 bg-[#f5ede2] p-5 sm:p-6 lg:p-7 border border-[#e8d7c3] flex flex-col md:grid md:grid-cols-2 md:items-center lg:flex lg:flex-col justify-between gap-5 shadow-sm'
+                    )}
+                    style={{ borderRadius: cardRadius }}
+                  >
+                    <div>
+                      <h3
+                        className={`${vp('text-base', 'text-lg', 'text-base sm:text-lg lg:text-xl')} font-bold text-stone-900 leading-snug`}
+                        style={headingFontStyle}
+                      >
+                        {settings.promoTitle || 'Une équipe de passionnés dédiée à votre beauté'}
+                      </h3>
+                      {Boolean(settings.promoButtonText === undefined || settings.promoButtonText.trim() !== '') && (
+                        <button
+                          type="button"
+                          onClick={() => handleLinkAction(null, settings.promoButtonLink || '/reservation')}
+                          className="mt-4 px-5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+                          style={{
+                            borderRadius: btnRadius,
+                            ...(section.styles?.buttonColor ? { backgroundColor: section.styles.buttonColor, color: section.styles?.buttonTextColor || globalBtnText } : {})
+                          }}
+                        >
+                          <span>{settings.promoButtonText || 'Rencontrer l’équipe'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {Boolean(settings.promoImageUrl === undefined || settings.promoImageUrl.trim() !== '') && (
+                      <div className="overflow-hidden shadow-md aspect-[16/10] w-full" style={{ borderRadius: cardRadius }}>
                         <img
-                          src={m.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
-                          alt={m.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          src={settings.promoImageUrl || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80'}
+                          alt={settings.promoTitle || 'Coiffeur en action aux ciseaux'}
+                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                         />
                       </div>
-                      <h4 className="text-xs sm:text-sm font-bold text-stone-900 mt-2.5 group-hover:text-amber-700 transition-colors">
-                        {m.name}
-                      </h4>
-                      <div className="text-[11px] text-stone-500 font-medium">
-                        {m.role}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    )}
+                  </div>
+                )}
+
               </div>
-
-              {/* Côté Droit : Bloc tan/doré "Une équipe de passionnés..." avec photo de coupe */}
-              <div className={vp(
-                'bg-[#f5ede2] rounded-2xl p-5 border border-[#e8d7c3] flex flex-col justify-between gap-4 shadow-sm',
-                'bg-[#f5ede2] rounded-3xl p-6 border border-[#e8d7c3] grid grid-cols-2 items-center gap-6 shadow-sm',
-                'lg:col-span-4 bg-[#f5ede2] rounded-2xl sm:rounded-3xl p-5 sm:p-6 lg:p-7 border border-[#e8d7c3] flex flex-col md:grid md:grid-cols-2 md:items-center lg:flex lg:flex-col justify-between gap-5 shadow-sm'
-              )}>
-                <div>
-                  <h3 className={`${vp('text-base', 'text-lg', 'text-base sm:text-lg lg:text-xl')} font-serif font-bold text-stone-900 leading-snug`}>
-                    {settings.promoTitle || 'Une équipe de passionnés dédiée à votre beauté'}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => scrollToBooking()}
-                    className="mt-4 px-5 py-2 rounded-full bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{settings.promoButtonText || 'Rencontrer l’équipe'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="rounded-2xl overflow-hidden shadow-md aspect-[16/10] w-full">
-                  <img
-                    src={settings.promoImageUrl || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80'}
-                    alt="Coiffeur en action aux ciseaux"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                  />
-                </div>
-              </div>
-
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {/* =========================================================================
-          06. NOTRE GALERIE — MOSAÏQUE BENTO RESSERRÉE MOBILE / TABLETTE / DESKTOP
+          06. NOTRE GALERIE — MOSAÏQUE BENTO CONFIGURABLE (SOURCE PROPRIÉTAIRE)
           ========================================================================= */}
-      {section.type === 'gallery' && (
-        <section
-          id="galerie"
-          className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
-          style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
-        >
-          <div className={vp('max-w-7xl mx-auto px-3.5 space-y-6', 'max-w-7xl mx-auto px-6 space-y-7', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8')}>
+      {section.type === 'gallery' && (() => {
+        const maxGallery = Number(settings.maxItems) === 0 ? galleryItems.length : (Number(settings.maxItems) || 6);
+        const displayedGallery = galleryItems.slice(0, maxGallery);
+        const colsSetting = Number(settings.columns) || 3;
+        const showCategories = settings.showCategories !== false;
+        const enableLightbox = settings.enableLightbox !== false;
+        const showFooterCta = settings.showFooterCta !== false;
+        const desktopGridCols = colsSetting === 2
+          ? 'grid grid-cols-2 gap-2.5 sm:gap-4'
+          : colsSetting === 4
+            ? 'grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3'
+            : 'grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3';
 
-            {/* Header centré avec tirets décoratifs */}
-            <div className="text-center max-w-2xl mx-auto space-y-1.5">
-              <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
-                <span className="text-stone-300 font-light">—</span>
-                <span>{settings.heading || 'Notre galerie'}</span>
-                <span className="text-stone-300 font-light">—</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-stone-500">
-                {settings.description || 'Découvrez nos réalisations'}
-              </p>
-            </div>
+        return (
+          <section
+            id="galerie"
+            className={vp('py-10', 'py-14', 'py-12 sm:py-16 lg:py-20')}
+            style={{ backgroundColor: styles.bgColor || '#faf8f5', ...sectionPaddingStyle }}
+          >
+            <div className={vp('max-w-7xl mx-auto px-3.5 space-y-6', 'max-w-7xl mx-auto px-6 space-y-7', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8')}>
 
-            {/* Grille Mosaïque de Luxe Resserrée (Bento Grid Mobile 2 cols / Tablette 3 cols / Desktop 3 cols) */}
-            <div className={vp(
-              'grid grid-cols-2 gap-2',
-              'grid grid-cols-3 gap-2.5',
-              'grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3'
-            )}>
-              {galleryItems.slice(0, 6).map((item: any, idx: number) => {
-                // Item 0 est la carte Vedette
-                const isFeatured = idx === 0;
-
-                return (
-                  <div
-                    key={idx}
-                    onClick={() => setPreviewGalleryItem(item)}
-                    className={`group relative overflow-hidden rounded-xl sm:rounded-2xl border border-stone-200/90 bg-stone-900 shadow-xs hover:shadow-lg transition-all duration-300 cursor-pointer ${isFeatured
-                        ? vp(
-                            'col-span-2 h-[210px]',
-                            'col-span-2 row-span-2 h-[280px]',
-                            'col-span-2 md:row-span-2 h-[210px] sm:h-[270px] md:h-[300px] lg:h-[360px]'
-                          )
-                        : vp(
-                            'col-span-1 h-[128px]',
-                            'col-span-1 row-span-1 h-[135px]',
-                            'col-span-1 row-span-1 h-[130px] sm:h-[145px] lg:h-[175px]'
-                          )
-                      }`}
-                  >
-                    {/* Image HD avec zoom progressif */}
-                    <img
-                      src={item.image_url || item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                      loading="lazy"
-                    />
-
-                    {/* Badge Vedette sur la photo principale */}
-                    {isFeatured && (
-                      <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-950/80 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[10px] sm:text-[11px] font-bold shadow-md">
-                        <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
-                        <span>Création Signature</span>
-                      </div>
-                    )}
-
-                    {/* Icône d'agrandissement au survol */}
-                    <div className="absolute top-2.5 right-2.5 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 flex items-center justify-center shadow-md backdrop-blur-xs">
-                      <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-600" />
-                    </div>
-
-                    {/* Voile dégradé avec Titre et Catégorie */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-2.5 sm:p-3.5 transition-all duration-300">
-                      <div className="transform transition-transform duration-300 group-hover:-translate-y-0.5">
-                        {item.category && (
-                          <span
-                            className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold block mb-0.5 drop-shadow-xs"
-                            style={{ color: primaryColor }}
-                          >
-                            {item.category}
-                          </span>
-                        )}
-                        <h3 className={`font-serif font-bold text-white drop-shadow-md leading-tight ${isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-[11px] sm:text-[13px]'
-                          }`}>
-                          {item.title}
-                        </h3>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Pied de galerie avec invitation */}
-            <div className={vp(
-              'flex flex-col items-center text-center gap-3.5 p-4 rounded-2xl bg-white border border-stone-200/80 shadow-xs',
-              'flex flex-row items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-stone-200/80 shadow-xs',
-              'pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-stone-200/80 shadow-xs'
-            )}>
-              <div className={vp('text-center', 'text-left', 'text-center sm:text-left')}>
-                <h4 className={`text-sm font-bold text-stone-900 flex items-center ${vp('justify-center', 'justify-start', 'justify-center sm:justify-start')} gap-1.5`}>
-                  <Sparkles className="w-4 h-4 text-amber-600" />
-                  <span>Inspiré par l’un de nos looks ?</span>
-                </h4>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Montrez cette réalisation à votre coiffeur lors de votre rendez-vous.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => scrollToBooking()}
-                className={vp(
-                  'w-full justify-center px-5 py-2.5 rounded-full text-white text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
-                  'shrink-0 px-5 py-2.5 rounded-full text-white text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
-                  'w-full sm:w-auto justify-center shrink-0 px-6 py-2.5 rounded-full text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer'
-                )}
-                style={{ backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg, color: section.styles?.buttonTextColor || '#ffffff' }}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Prendre rendez-vous</span>
-              </button>
-            </div>
-
-            {/* Modal Lightbox Aperçu HD */}
-            {previewGalleryItem && (
-              <div
-                onClick={() => setPreviewGalleryItem(null)}
-                className="fixed inset-0 z-[999999] bg-stone-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="relative max-w-3xl w-full bg-stone-900 rounded-3xl overflow-hidden shadow-2xl border border-stone-800 animate-scaleUp"
+              {/* Header */}
+              <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-1.5`}>
+                <h2
+                  className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-bold text-stone-900 tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-2`}
+                  style={headingFontStyle}
                 >
+                  <span className="text-stone-300 font-light">—</span>
+                  <span>{settings.heading || 'Notre galerie'}</span>
+                  <span className="text-stone-300 font-light">—</span>
+                </h2>
+                {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
+                  <p className="text-xs sm:text-sm text-stone-500">
+                    {settings.description || 'Découvrez nos réalisations'}
+                  </p>
+                )}
+              </div>
+
+              {/* Grille Mosaïque Bento */}
+              <div className={vp(
+                'grid grid-cols-2 gap-2',
+                colsSetting === 2 ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-3 gap-2.5',
+                desktopGridCols
+              )}>
+                {displayedGallery.map((item: any, idx: number) => {
+                  const isFeatured = idx === 0 && colsSetting === 3;
+
+                  return (
+                    <div
+                      key={item.id || idx}
+                      onClick={() => { if (enableLightbox) setPreviewGalleryItem(item); }}
+                      className={`group relative overflow-hidden border border-stone-200/90 bg-stone-900 shadow-xs hover:shadow-lg transition-all duration-300 ${enableLightbox ? 'cursor-pointer' : ''} ${isFeatured
+                          ? vp(
+                              'col-span-2 h-[210px]',
+                              'col-span-2 row-span-2 h-[280px]',
+                              'col-span-2 md:row-span-2 h-[210px] sm:h-[270px] md:h-[300px] lg:h-[360px]'
+                            )
+                          : vp(
+                              'col-span-1 h-[128px]',
+                              'col-span-1 row-span-1 h-[135px]',
+                              colsSetting === 2
+                                ? 'col-span-1 h-[180px] sm:h-[240px]'
+                                : 'col-span-1 row-span-1 h-[130px] sm:h-[145px] lg:h-[175px]'
+                            )
+                        }`}
+                      style={{ borderRadius: cardRadius }}
+                    >
+                      <img
+                        src={item.image_url || item.imageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                        loading="lazy"
+                      />
+
+                      {isFeatured && (
+                        <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-950/80 backdrop-blur-md border border-amber-400/40 text-amber-300 text-[10px] sm:text-[11px] font-bold shadow-md">
+                          <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
+                          <span>Création Signature</span>
+                        </div>
+                      )}
+
+                      {enableLightbox && (
+                        <div className="absolute top-2.5 right-2.5 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/90 text-stone-900 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 flex items-center justify-center shadow-md backdrop-blur-xs">
+                          <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-600" />
+                        </div>
+                      )}
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/30 to-transparent flex flex-col justify-end p-2.5 sm:p-3.5 transition-all duration-300">
+                        <div className="transform transition-transform duration-300 group-hover:-translate-y-0.5">
+                          {showCategories && item.category && (
+                            <span
+                              className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold block mb-0.5 drop-shadow-xs"
+                              style={{ color: primaryColor }}
+                            >
+                              {item.category}
+                            </span>
+                          )}
+                          <h3
+                            className={`font-bold text-white drop-shadow-md leading-tight ${isFeatured ? 'text-sm sm:text-base lg:text-lg' : 'text-[11px] sm:text-[13px]'}`}
+                            style={headingFontStyle}
+                          >
+                            {item.title}
+                          </h3>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Pied de galerie avec invitation */}
+              {showFooterCta && (
+                <div
+                  className={vp(
+                    'flex flex-col items-center text-center gap-3.5 p-4 bg-white border border-stone-200/80 shadow-xs',
+                    'flex flex-row items-center justify-between gap-4 p-5 bg-white border border-stone-200/80 shadow-xs',
+                    'pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-6 bg-white border border-stone-200/80 shadow-xs'
+                  )}
+                  style={{ borderRadius: cardRadius }}
+                >
+                  <div className={vp('text-center', 'text-left', 'text-center sm:text-left')}>
+                    <h4 className={`text-sm font-bold text-stone-900 flex items-center ${vp('justify-center', 'justify-start', 'justify-center sm:justify-start')} gap-1.5`}>
+                      <Sparkles className="w-4 h-4 text-amber-600" />
+                      <span>{settings.footerCtaTitle || 'Inspiré par l’un de nos looks ?'}</span>
+                    </h4>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                      {settings.footerCtaSubtitle || 'Montrez cette réalisation à votre coiffeur lors de votre rendez-vous.'}
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setPreviewGalleryItem(null)}
-                    className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-stone-950/70 hover:bg-stone-950 text-white flex items-center justify-center transition-colors cursor-pointer"
-                    title="Fermer"
+                    onClick={() => handleLinkAction(null, settings.footerCtaLink || '/reservation')}
+                    className={vp(
+                      'w-full justify-center px-5 py-2.5 text-white text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                      'shrink-0 px-5 py-2.5 text-white text-xs font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                      'w-full sm:w-auto justify-center shrink-0 px-6 py-2.5 text-white text-xs sm:text-sm font-semibold shadow-xs transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer'
+                    )}
+                    style={{
+                      backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                      color: section.styles?.buttonTextColor || '#ffffff',
+                      borderRadius: btnRadius
+                    }}
                   >
-                    <ChevronRight className="w-5 h-5 rotate-45" />
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>{settings.footerCtaButtonText || 'Prendre rendez-vous'}</span>
                   </button>
-                  <div className="aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden bg-black flex items-center justify-center">
-                    <img
-                      src={previewGalleryItem.image_url || previewGalleryItem.imageUrl}
-                      alt={previewGalleryItem.title}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div className="p-5 bg-stone-900 flex items-center justify-between border-t border-stone-800">
-                    <div>
-                      {previewGalleryItem.category && (
-                        <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: primaryColor }}>
-                          {previewGalleryItem.category}
-                        </span>
-                      )}
-                      <h3 className="text-base sm:text-lg font-serif font-bold text-white mt-0.5">
-                        {previewGalleryItem.title}
-                      </h3>
-                    </div>
+                </div>
+              )}
+
+              {/* Modal Lightbox Aperçu HD */}
+              {enableLightbox && previewGalleryItem && (
+                <div
+                  onClick={() => setPreviewGalleryItem(null)}
+                  className="fixed inset-0 z-[999999] bg-stone-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="relative max-w-3xl w-full bg-stone-900 rounded-3xl overflow-hidden shadow-2xl border border-stone-800 animate-scaleUp"
+                  >
                     <button
                       type="button"
-                      onClick={() => {
-                        setPreviewGalleryItem(null);
-                        scrollToBooking();
-                      }}
-                      className="px-5 py-2 rounded-full text-stone-900 text-xs font-bold shadow-md transition-transform active:scale-95 cursor-pointer"
-                      style={{ backgroundColor: primaryColor }}
+                      onClick={() => setPreviewGalleryItem(null)}
+                      className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-stone-950/70 hover:bg-stone-950 text-white flex items-center justify-center transition-colors cursor-pointer"
+                      title="Fermer"
                     >
-                      Choisir ce style
+                      <ChevronRight className="w-5 h-5 rotate-45" />
                     </button>
+                    <div className="aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden bg-black flex items-center justify-center">
+                      <img
+                        src={previewGalleryItem.image_url || previewGalleryItem.imageUrl}
+                        alt={previewGalleryItem.title}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="p-5 bg-stone-900 flex items-center justify-between border-t border-stone-800">
+                      <div>
+                        {previewGalleryItem.category && (
+                          <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: primaryColor }}>
+                            {previewGalleryItem.category}
+                          </span>
+                        )}
+                        <h3 className="text-base sm:text-lg font-bold text-white mt-0.5" style={headingFontStyle}>
+                          {previewGalleryItem.title}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewGalleryItem(null);
+                          scrollToBooking();
+                        }}
+                        className="px-5 py-2 text-stone-900 text-xs font-bold shadow-md transition-transform active:scale-95 cursor-pointer"
+                        style={{ backgroundColor: primaryColor, borderRadius: btnRadius }}
+                      >
+                        Choisir ce style
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-          </div>
-        </section>
-      )}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* =========================================================================
           07. TÉMOIGNAGES CLIENTS (ADAPTATIF MOBILE 1 / TABLETTE 2 / DESKTOP 3)
           ========================================================================= */}
-      {section.type === 'testimonials' && (
-        <section
-          id="avis"
-          className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
-          style={{ backgroundColor: styles.bgColor || '#ffffff' }}
-        >
-          <div className={vp('max-w-7xl mx-auto px-4 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10')}>
+      {section.type === 'testimonials' && (() => {
+        const maxReviews = Number(settings.maxItems) === 0 ? reviewsItems.length : (Number(settings.maxItems) || 3);
+        const displayedReviews = reviewsItems.slice(0, maxReviews);
+        const showStars = settings.showStars !== false;
+        const showAvatars = settings.showAvatars !== false;
 
-            <div className="text-center max-w-2xl mx-auto">
-              <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-serif font-bold text-stone-900 tracking-tight flex items-center justify-center gap-2`}>
-                <span className="text-stone-300 font-light">—</span>
-                <span>{settings.heading || 'Témoignages'}</span>
-                <span className="text-stone-300 font-light">—</span>
-              </h2>
-            </div>
+        return (
+          <section
+            id="avis"
+            className={vp('py-10 bg-white', 'py-14 bg-white', 'py-12 sm:py-16 lg:py-20 bg-white')}
+            style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className={vp('max-w-7xl mx-auto px-4 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 lg:space-y-10')}>
 
-            <div className={vp(
-              'grid grid-cols-1 gap-3.5',
-              'grid grid-cols-2 gap-4',
-              'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6'
-            )}>
-              {reviewsItems.slice(0, 3).map((rev: any, idx: number) => (
-                <div
-                  key={idx}
-                  className={`bg-white ${vp('p-4', 'p-4', 'p-4 sm:p-5')} rounded-2xl border border-stone-200/90 shadow-sm flex items-start gap-3.5 sm:gap-4 hover:shadow-md transition-shadow ${idx === 2 ? vp('', 'col-span-2', 'md:col-span-2 lg:col-span-1') : ''}`}
+              <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-1.5`}>
+                <h2
+                  className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-2xl lg:text-3xl')} font-bold text-stone-900 tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-2`}
+                  style={headingFontStyle}
                 >
-                  {/* Avatar rond */}
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-stone-200">
-                    <img
-                      src={rev.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'}
-                      alt={rev.author_name || rev.author}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                  <span className="text-stone-300 font-light">—</span>
+                  <span>{settings.heading || 'Témoignages'}</span>
+                  <span className="text-stone-300 font-light">—</span>
+                </h2>
+                {Boolean(settings.description && settings.description.trim() !== '') && (
+                  <p className="text-xs sm:text-sm text-stone-500">{settings.description}</p>
+                )}
+              </div>
 
-                  {/* Contenu de l'avis */}
-                  <div className="space-y-1.5 flex-1">
-                    <p className="text-xs text-stone-700 italic leading-relaxed">
-                      "{rev.comment || rev.content}"
-                    </p>
-                    <div className="flex items-center gap-0.5 text-amber-400">
-                      {[...Array(rev.rating || 5)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                    <div className="text-xs font-bold text-stone-900 pt-0.5">
-                      {rev.author_name || rev.author}
+              <div className={vp(
+                'grid grid-cols-1 gap-3.5',
+                'grid grid-cols-2 gap-4',
+                'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6'
+              )}>
+                {displayedReviews.map((rev: any, idx: number) => (
+                  <div
+                    key={rev.id || idx}
+                    className={`bg-white ${vp('p-4', 'p-4', 'p-4 sm:p-5')} border border-stone-200/90 shadow-sm flex items-start gap-3.5 sm:gap-4 hover:shadow-md transition-shadow ${idx === 2 && displayedReviews.length === 3 ? vp('', 'col-span-2', 'md:col-span-2 lg:col-span-1') : ''}`}
+                    style={{ borderRadius: cardRadius }}
+                  >
+                    {showAvatars && (
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden flex-shrink-0 border border-stone-200">
+                        <img
+                          src={rev.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'}
+                          alt={rev.author_name || rev.author}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5 flex-1 text-left">
+                      <p className="text-xs text-stone-700 italic leading-relaxed">
+                        "{rev.comment || rev.content}"
+                      </p>
+                      {showStars && (
+                        <div className="flex items-center gap-0.5 text-amber-400">
+                          {[...Array(rev.rating || 5)].map((_, i) => (
+                            <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          ))}
+                        </div>
+                      )}
+                      <div className="text-xs font-bold text-stone-900 pt-0.5">
+                        {rev.author_name || rev.author}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+
             </div>
-
-          </div>
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {/* =========================================================================
           08. CALL TO ACTION / BANNIÈRE SOMBRE PRE-FOOTER
@@ -2185,11 +2515,11 @@ export default function SectionRenderer({
       {section.type === 'cta_banner' && (
         <section
           className={vp(
-            'relative overflow-hidden bg-[#121214] text-white py-10',
-            'relative overflow-hidden bg-[#121214] text-white py-12',
-            'relative overflow-hidden bg-[#121214] text-white py-10 sm:py-14 lg:py-16'
+            'relative overflow-hidden text-white py-10',
+            'relative overflow-hidden text-white py-12',
+            'relative overflow-hidden text-white py-10 sm:py-14 lg:py-16'
           )}
-          style={{ backgroundColor: styles.bgColor || '#121214' }}
+          style={{ backgroundColor: styles.bgColor || secondaryColor || '#121214', ...sectionPaddingStyle }}
         >
           <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
             <div className={vp(
@@ -2200,7 +2530,10 @@ export default function SectionRenderer({
 
               {/* Photo mannequin de gauche si définie */}
               {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
-                <div className={`${vp('w-24 h-24', 'w-32 h-32', 'w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44')} rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 border border-white/10`}>
+                <div
+                  className={`${vp('w-24 h-24', 'w-32 h-32', 'w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44')} overflow-hidden shadow-2xl flex-shrink-0 border border-white/10`}
+                  style={{ borderRadius: cardRadius }}
+                >
                   <img
                     src={settings.imageUrl}
                     alt="Modèle coiffure prestige"
@@ -2211,9 +2544,12 @@ export default function SectionRenderer({
 
               {/* Texte central si défini */}
               {(Boolean(settings.title && settings.title.trim()) || Boolean(settings.subtitle && settings.subtitle.trim())) && (
-                <div className={`${vp('text-center', 'text-left', 'text-center md:text-left')} space-y-2 flex-1`}>
+                <div className={`${vp('text-center', settings.alignment ? alignTextClass : 'text-left', settings.alignment ? alignTextClass : 'text-center md:text-left')} space-y-2 flex-1`}>
                   {Boolean(settings.title && settings.title.trim()) && (
-                    <h2 className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-3xl lg:text-4xl')} font-serif font-bold text-white tracking-tight`}>
+                    <h2
+                      className={`${vp('text-xl', 'text-2xl', 'text-xl sm:text-3xl lg:text-4xl')} font-bold text-white tracking-tight`}
+                      style={headingFontStyle}
+                    >
                       {settings.title}
                     </h2>
                   )}
@@ -2230,15 +2566,16 @@ export default function SectionRenderer({
                 <div className={vp('w-full flex justify-center', 'flex-shrink-0', 'w-full md:w-auto flex justify-center flex-shrink-0')}>
                   <button
                     type="button"
-                    onClick={() => scrollToBooking()}
+                    onClick={() => handleLinkAction(null, settings.buttonLink || settings.ctaPrimaryLink || '/reservation')}
                     className={vp(
-                      'w-full max-w-[260px] justify-center px-6 py-3 rounded-full font-bold text-xs shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
-                      'px-6 py-3 rounded-full font-bold text-xs shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
-                      'px-7 py-3 rounded-full font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2 cursor-pointer'
+                      'w-full max-w-[260px] justify-center px-6 py-3 font-bold text-xs shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                      'px-6 py-3 font-bold text-xs shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer',
+                      'px-7 py-3 font-bold text-xs sm:text-sm shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2 cursor-pointer'
                     )}
                     style={{
                       backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
-                      color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText
+                      color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText,
+                      borderRadius: btnRadius
                     }}
                   >
                     <Calendar className="w-4 h-4" style={{ color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText }} />
@@ -2337,45 +2674,14 @@ export default function SectionRenderer({
         const privacyUrl = settings.privacyUrl || '#';
 
         const handleFooterNavClick = (e: React.MouseEvent, url: string) => {
-          if (!url) return;
-          const cleanUrl = url.trim().toLowerCase();
-          if (cleanUrl === '/reservation' || cleanUrl === '#reservation') {
-            e.preventDefault();
-            scrollToBooking();
-            return;
-          }
-          if (cleanUrl === '/' || cleanUrl === '#top' || cleanUrl === '#accueil') {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-          const routeToAnchor: Record<string, string> = {
-            '/soins': 'prestations',
-            '/prestations': 'prestations',
-            '/services': 'prestations',
-            '/equipe': 'equipe',
-            '/galerie': 'galerie',
-            '/avis': 'avis',
-            '/contact': 'contact'
-          };
-          if (routeToAnchor[cleanUrl]) {
-            e.preventDefault();
-            const target = document.getElementById(routeToAnchor[cleanUrl]);
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
-            return;
-          }
-          if (url.startsWith('#') && url.length > 1) {
-            e.preventDefault();
-            const target = document.getElementById(url.replace('#', ''));
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
-          }
+          handleLinkAction(e, url);
         };
 
         return (
           <footer
             id="contact"
-            className="bg-[#121214] text-stone-400 text-xs border-t border-stone-800"
-            style={{ backgroundColor: styles.bgColor || '#121214' }}
+            className="text-stone-400 text-xs border-t border-stone-800"
+            style={{ backgroundColor: styles.bgColor || secondaryColor || '#121214', ...bodyFontStyle }}
           >
             <div className={vp(
               'max-w-7xl mx-auto px-4 pt-10 pb-6 space-y-8',
@@ -2407,7 +2713,7 @@ export default function SectionRenderer({
                     {(hasBrandName || hasSubtitle) && (
                       <div>
                         {hasBrandName && (
-                          <span className="text-lg font-serif font-bold text-white tracking-tight block">
+                          <span className="text-lg font-bold text-white tracking-tight block" style={headingFontStyle}>
                             {brandNameVal}
                           </span>
                         )}
@@ -2530,22 +2836,22 @@ export default function SectionRenderer({
       })()}
 
       {/* =========================================================================
-          10. MODULE INTERACTIF DE RÉSERVATION EN TEMPS RÉEL (5 ÉTAPES)
+          10. MODULE INTERACTIF DE RÉSERVATION EN TEMPS RÉEL (4 ÉTAPES)
           ========================================================================= */}
       {section.type === 'booking_engine' && (
         <section
           id="reservation-flow"
           className="py-14 sm:py-20"
-          style={{ backgroundColor: styles.bgColor || '#faf8f5' }}
+          style={{ backgroundColor: styles.bgColor || '#faf8f5', ...sectionPaddingStyle }}
         >
           <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
-            <div className="text-center max-w-xl mx-auto mb-10 space-y-2">
+            <div className={`max-w-xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} mb-10 space-y-2`}>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-200">
                 <Clock className="w-3.5 h-3.5 text-amber-700" />
-                <span>Réservation en Temps Réel</span>
+                <span>{settings.badgeText || 'Réservation en Temps Réel'}</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight" style={headingFontStyle}>
                 {settings.heading || 'Réservez votre moment beauté'}
               </h2>
               <p className="text-xs sm:text-sm text-stone-500">
@@ -2554,13 +2860,434 @@ export default function SectionRenderer({
             </div>
 
             {/* Carte interactive */}
-            <div className="bg-white rounded-3xl border border-stone-200/90 shadow-xl overflow-hidden p-6 sm:p-8">
+            <div className="bg-white border border-stone-200/90 shadow-xl overflow-hidden p-6 sm:p-8" style={{ borderRadius: cardRadius }}>
               {renderBookingFlow()}
             </div>
 
           </div>
         </section>
       )}
+
+      {/* =========================================================================
+          11. HERO SIMPLE (BANNIÈRE DE SOUS-PAGE / EN-TÊTE UNIVERSEL)
+          ========================================================================= */}
+      {section.type === 'hero_simple' && (() => {
+        const hasBgImage = Boolean(settings.bgImageUrl && settings.bgImageUrl.trim() !== '');
+        const overlayOpacity = settings.overlayOpacity !== undefined ? settings.overlayOpacity : 55;
+        const ctaText = settings.ctaPrimaryText || settings.buttonText || '';
+        const ctaLink = settings.ctaPrimaryLink || settings.buttonLink || '#reservation';
+
+        return (
+          <section
+            className="relative overflow-hidden text-white py-14 sm:py-20"
+            style={{
+              backgroundColor: styles.bgColor || secondaryColor || '#0f172a',
+              ...sectionPaddingStyle
+            }}
+          >
+            {hasBgImage && (
+              <>
+                <img
+                  src={settings.bgImageUrl}
+                  alt={settings.title || 'Bannière'}
+                  className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+                />
+                <div
+                  className="absolute inset-0 bg-stone-950 pointer-events-none"
+                  style={{ opacity: overlayOpacity / 100 }}
+                />
+              </>
+            )}
+
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+              <div className={`${alignTextClass} space-y-4`}>
+                {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                  <div className="text-xs font-bold uppercase tracking-widest" style={{ color: primaryColor }}>
+                    {settings.tagline}
+                  </div>
+                )}
+                {Boolean(settings.title && settings.title.trim() !== '') && (
+                  <h1
+                    className={`${vp('text-2xl', 'text-3xl', 'text-3xl sm:text-4xl lg:text-5xl')} font-bold text-white tracking-tight leading-tight`}
+                    style={headingFontStyle}
+                  >
+                    {settings.title}
+                  </h1>
+                )}
+                {Boolean(settings.subtitle && settings.subtitle.trim() !== '') && (
+                  <p className={`text-sm sm:text-base text-stone-200 leading-relaxed max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''}`}>
+                    {settings.subtitle}
+                  </p>
+                )}
+                {Boolean(ctaText && ctaText.trim() !== '') && (
+                  <div className={`pt-2 flex ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'}`}>
+                    <button
+                      type="button"
+                      onClick={() => handleLinkAction(null, ctaLink)}
+                      className="px-7 py-3 font-bold text-xs sm:text-sm shadow-lg transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                      style={{
+                        backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                        color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText,
+                        borderRadius: btnRadius
+                      }}
+                    >
+                      <span>{ctaText}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* =========================================================================
+          12. BLOC POINTS CLÉS / ENGAGEMENTS (FEATURES)
+          ========================================================================= */}
+      {section.type === 'features' && (() => {
+        const featuresList = Array.isArray(settings.items) && settings.items.length > 0
+          ? settings.items
+          : [
+              { icon: 'ShieldCheck', title: 'Qualité Certifiée', description: 'Un savoir-faire d’excellence et des produits sélectionnés.' },
+              { icon: 'Sparkles', title: 'Accueil Personnalisé', description: 'Un diagnostic complet adapté à votre style et vos envies.' },
+              { icon: 'Award', title: 'Satisfaction Garantie', description: 'Des finitions soignées pour un résultat à la hauteur.' }
+            ];
+
+        return (
+          <section
+            className="py-14 sm:py-20 bg-white"
+            style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+              <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-2`}>
+                {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                  <div className="text-xs font-bold uppercase tracking-widest" style={{ color: primaryColor }}>
+                    {settings.tagline}
+                  </div>
+                )}
+                {Boolean(settings.heading && settings.heading.trim() !== '') && (
+                  <h2 className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-bold text-stone-900 tracking-tight`} style={headingFontStyle}>
+                    {settings.heading}
+                  </h2>
+                )}
+                {Boolean(settings.description && settings.description.trim() !== '') && (
+                  <p className="text-xs sm:text-sm text-stone-500 leading-relaxed">{settings.description}</p>
+                )}
+              </div>
+
+              <div className={vp(
+                'grid grid-cols-1 gap-4',
+                'grid grid-cols-2 gap-5',
+                'grid grid-cols-1 md:grid-cols-3 gap-6'
+              )}>
+                {featuresList.map((feat: any, idx: number) => (
+                  <div
+                    key={idx}
+                    className="p-6 bg-stone-50/70 border border-stone-200/90 shadow-xs hover:shadow-md transition-shadow space-y-3"
+                    style={{ borderRadius: cardRadius }}
+                  >
+                    <div
+                      className="w-11 h-11 rounded-2xl flex items-center justify-center border"
+                      style={{
+                        borderColor: `${primaryColor}55`,
+                        color: primaryColor,
+                        backgroundColor: `${primaryColor}14`
+                      }}
+                    >
+                      {renderIconByName(feat.icon, 'w-5 h-5')}
+                    </div>
+                    <h3 className="text-base font-bold text-stone-900" style={headingFontStyle}>
+                      {feat.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                      {feat.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* =========================================================================
+          13. GRILLE PRODUITS BOUTIQUE (PRODUCTS GRID)
+          ========================================================================= */}
+      {section.type === 'products_grid' && (() => {
+        const allProducts = Array.isArray(siteData?.products) ? siteData.products : [];
+        const maxProducts = Number(settings.maxItems) === 0 ? allProducts.length : (Number(settings.maxItems) || 8);
+        const displayedProducts = allProducts.slice(0, maxProducts);
+
+        return (
+          <section
+            id="boutique"
+            className="py-14 sm:py-20 bg-[#faf8f5]"
+            style={{ backgroundColor: styles.bgColor || '#faf8f5', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-2`}>
+                {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                  <div className="text-xs font-bold uppercase tracking-widest" style={{ color: primaryColor }}>
+                    {settings.tagline}
+                  </div>
+                )}
+                <h2 className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-bold text-stone-900 tracking-tight`} style={headingFontStyle}>
+                  {settings.heading || 'Notre Boutique'}
+                </h2>
+                {Boolean(settings.description && settings.description.trim() !== '') && (
+                  <p className="text-xs sm:text-sm text-stone-500">{settings.description}</p>
+                )}
+              </div>
+
+              {displayedProducts.length === 0 ? (
+                <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center text-stone-500 text-xs sm:text-sm">
+                  <ShoppingBag className="w-8 h-8 mx-auto mb-2 text-stone-300" />
+                  <p>Aucun produit configuré pour le moment dans l’Espace Propriétaire.</p>
+                </div>
+              ) : (
+                <div className={vp(
+                  'grid grid-cols-2 gap-3',
+                  'grid grid-cols-3 gap-4',
+                  'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6'
+                )}>
+                  {displayedProducts.map((prod: any, idx: number) => {
+                    let imgUrl = prod.image || prod.image_url || '';
+                    if (!imgUrl && prod.images_json) {
+                      try {
+                        const parsed = JSON.parse(prod.images_json);
+                        if (Array.isArray(parsed) && parsed[0]) imgUrl = parsed[0];
+                      } catch {}
+                    }
+                    return (
+                      <div
+                        key={prod.id || idx}
+                        className="bg-white border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                        style={{ borderRadius: cardRadius }}
+                      >
+                        <div className="aspect-square bg-stone-100 overflow-hidden">
+                          {imgUrl ? (
+                            <img src={imgUrl} alt={prod.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-stone-300">
+                              <ShoppingBag className="w-8 h-8" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2">
+                          <div>
+                            {prod.category_name && (
+                              <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: primaryColor }}>
+                                {prod.category_name}
+                              </span>
+                            )}
+                            <h3 className="text-xs sm:text-sm font-bold text-stone-900 line-clamp-1 mt-0.5">{prod.title}</h3>
+                            {prod.description && (
+                              <p className="text-[11px] text-stone-500 line-clamp-2 mt-1">{prod.description}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between pt-2 border-t border-stone-100">
+                            <span className="text-sm font-black text-stone-900">
+                              {Number(prod.price || 0).toFixed(2)} {currencySymbol}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => scrollToBooking()}
+                              className="px-3 py-1.5 text-[11px] font-bold shadow-xs transition-all hover:brightness-105 cursor-pointer"
+                              style={{
+                                backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                                color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText,
+                                borderRadius: btnRadius
+                              }}
+                            >
+                              Commander
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* =========================================================================
+          14. FORMULAIRE DE CONTACT & DEVIS (CONTACT FORM)
+          ========================================================================= */}
+      {section.type === 'contact_form' && (() => {
+        const showContactInfo = settings.showContactInfo !== false;
+        const phoneVal = siteData?.companyInfo?.phone || '';
+        const emailVal = siteData?.companyInfo?.email || '';
+        const addressVal = siteData?.companyInfo?.address || '';
+
+        const handleSubmitContact = async (e: React.FormEvent) => {
+          e.preventDefault();
+          if (!contactForm.name.trim() || !contactForm.email.trim()) {
+            setContactError('Veuillez renseigner votre nom et votre email.');
+            return;
+          }
+          setContactError(null);
+          if (isEditor) {
+            setContactSubmitted(true);
+            return;
+          }
+          setContactSubmitting(true);
+          try {
+            const res = await fetch(`/api/sites/${siteData?.siteId}/data`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                type: 'contact_form',
+                name: contactForm.name,
+                email: contactForm.email,
+                phone: contactForm.phone,
+                message: contactForm.message
+              })
+            });
+            if (!res.ok) {
+              const data = await res.json().catch(() => ({}));
+              throw new Error(data.error || 'Envoi impossible pour le moment.');
+            }
+            setContactSubmitted(true);
+            setContactForm({ name: '', email: '', phone: '', message: '' });
+          } catch (err: any) {
+            setContactError(err.message || 'Une erreur est survenue.');
+          } finally {
+            setContactSubmitting(false);
+          }
+        };
+
+        return (
+          <section
+            id="contact-form"
+            className="py-14 sm:py-20 bg-white"
+            style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-2`}>
+                {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                  <div className="text-xs font-bold uppercase tracking-widest" style={{ color: primaryColor }}>
+                    {settings.tagline}
+                  </div>
+                )}
+                <h2 className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-bold text-stone-900 tracking-tight`} style={headingFontStyle}>
+                  {settings.heading || 'Contactez-nous'}
+                </h2>
+                {Boolean(settings.description && settings.description.trim() !== '') && (
+                  <p className="text-xs sm:text-sm text-stone-500">{settings.description}</p>
+                )}
+              </div>
+
+              <div className={showContactInfo ? vp('grid grid-cols-1 gap-6', 'grid grid-cols-12 gap-6', 'grid grid-cols-1 md:grid-cols-12 gap-8') : ''}>
+                {showContactInfo && (
+                  <div
+                    className={`${vp('w-full', 'col-span-5', 'md:col-span-5')} p-6 text-white space-y-4`}
+                    style={{ backgroundColor: secondaryColor, borderRadius: cardRadius }}
+                  >
+                    <h3 className="text-lg font-bold" style={headingFontStyle}>Nos Coordonnées</h3>
+                    <p className="text-xs text-stone-300 leading-relaxed">
+                      Une question, une demande sur-mesure ou un devis ? Écrivez-nous directement.
+                    </p>
+                    <div className="space-y-3 pt-2 text-xs text-stone-200">
+                      {phoneVal && (
+                        <div className="flex items-center gap-2.5">
+                          <Phone className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
+                          <span>{phoneVal}</span>
+                        </div>
+                      )}
+                      {emailVal && (
+                        <div className="flex items-center gap-2.5">
+                          <Mail className="w-4 h-4 shrink-0" style={{ color: primaryColor }} />
+                          <span>{emailVal}</span>
+                        </div>
+                      )}
+                      {addressVal && (
+                        <div className="flex items-start gap-2.5">
+                          <MapPin className="w-4 h-4 shrink-0 mt-0.5" style={{ color: primaryColor }} />
+                          <span>{addressVal}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className={`${showContactInfo ? vp('w-full', 'col-span-7', 'md:col-span-7') : 'max-w-2xl mx-auto'} p-6 bg-stone-50 border border-stone-200`}
+                  style={{ borderRadius: cardRadius }}
+                >
+                  {contactSubmitted ? (
+                    <div className="py-8 text-center space-y-3">
+                      <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                      <h4 className="text-base font-bold text-stone-900">Message envoyé avec succès</h4>
+                      <p className="text-xs text-stone-600">Merci ! Nous vous répondrons dans les plus brefs délais.</p>
+                      <button
+                        type="button"
+                        onClick={() => setContactSubmitted(false)}
+                        className="px-4 py-2 text-xs font-bold bg-stone-200 text-stone-800 rounded-lg cursor-pointer"
+                      >
+                        Envoyer un autre message
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmitContact} className="space-y-3.5 text-xs">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          required
+                          value={contactForm.name}
+                          onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                          placeholder="Votre nom complet *"
+                          className="w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-500 text-stone-900"
+                        />
+                        <input
+                          type="email"
+                          required
+                          value={contactForm.email}
+                          onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                          placeholder="Votre adresse email *"
+                          className="w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-500 text-stone-900"
+                        />
+                      </div>
+                      <input
+                        type="tel"
+                        value={contactForm.phone}
+                        onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
+                        placeholder="Téléphone (optionnel)"
+                        className="w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-500 text-stone-900"
+                      />
+                      <textarea
+                        rows={4}
+                        required
+                        value={contactForm.message}
+                        onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                        placeholder="Décrivez votre besoin..."
+                        className="w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-500 text-stone-900 resize-y"
+                      />
+                      {contactError && <p className="text-rose-600 font-semibold">{contactError}</p>}
+                      <button
+                        type="submit"
+                        disabled={contactSubmitting}
+                        className="px-6 py-2.5 font-bold text-xs shadow-sm transition-all hover:brightness-105 inline-flex items-center gap-2 cursor-pointer"
+                        style={{
+                          backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || globalBtnBg,
+                          color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || globalBtnText,
+                          borderRadius: btnRadius
+                        }}
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>{contactSubmitting ? 'Envoi...' : (settings.buttonText || 'Envoyer le message')}</span>
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Global interactive booking modal (accessible anywhere on the site) */}
       {isBookingModalOpen && (
@@ -2595,13 +3322,30 @@ export default function SectionRenderer({
         </div>
       )}
 
-      {/* Fallback for unknown or showcase sections */}
+      {/* Showcase Grid section (real responsive grid instead of empty placeholder) */}
       {section.type === 'showcase_grid' && (
-        <div className="py-16 bg-white">
-          <div className="max-w-7xl mx-auto px-4 text-center">
-            <h2 className="text-2xl font-bold">{settings.heading || 'Galerie'}</h2>
+        <section
+          className="py-14 bg-white"
+          style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className={`${alignTextClass} space-y-1.5`}>
+              <h2 className="text-2xl sm:text-3xl font-bold text-stone-900" style={headingFontStyle}>
+                {settings.heading || 'Galerie'}
+              </h2>
+              {Boolean(settings.description && settings.description.trim() !== '') && (
+                <p className="text-xs sm:text-sm text-stone-500">{settings.description}</p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {galleryItems.slice(0, 6).map((item: any, idx: number) => (
+                <div key={item.id || idx} className="overflow-hidden border border-stone-200 aspect-[4/3] bg-stone-100" style={{ borderRadius: cardRadius }}>
+                  <img src={item.image_url || item.imageUrl} alt={item.title || 'Vitrine'} className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </section>
       )}
 
     </div>

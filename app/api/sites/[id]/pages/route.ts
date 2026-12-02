@@ -18,7 +18,7 @@ export async function POST(
     }
 
     const body = await request.json();
-    const { title, slug } = body;
+    const { title, slug, duplicateFromPageId } = body;
 
     if (!title || !title.trim()) {
       return NextResponse.json({ error: 'Le titre de la page est requis' }, { status: 400 });
@@ -26,7 +26,8 @@ export async function POST(
 
     const cleanSlug = (slug || title)
       .toLowerCase()
-      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
@@ -51,69 +52,135 @@ export async function POST(
         VALUES (?, ?, ?, ?, 0, ?, 1)
       `).run(pageId, siteId, cleanSlug, title.trim(), nextOrder);
 
-      // 2. Insert standard starter sections (Header, Hero, Footer)
-      const site = db.prepare('SELECT name FROM site_instances WHERE id = ?').get(siteId) as any;
-      const brandName = site?.name?.split('—')[0]?.trim() || 'Mon Salon';
-
-      const starterSections = [
-        {
-          type: 'header',
-          name: '01. En-tête & Navigation',
-          settings: {
-            brandName,
-            navLinks: [
-              { label: 'Accueil', url: '/' },
-              { label: title.trim(), url: `/${cleanSlug}` },
-              { label: 'Réservation', url: '/reservation' }
-            ],
-            ctaButtonText: 'Prendre Rendez-vous',
-            ctaButtonLink: '/reservation'
-          },
-          styles: { bgColor: '#ffffff', textColor: '#0f172a' }
-        },
-        {
-          type: 'hero',
-          name: '02. Bannière de la Page',
-          settings: {
-            title: title.trim(),
-            subtitle: `Bienvenue sur la page ${title.trim()} de notre salon.`,
-            bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80',
-            overlayOpacity: 55,
-            ctaPrimaryText: 'Prendre rendez-vous',
-            ctaPrimaryLink: '/reservation'
-          },
-          styles: { paddingTop: '80px', paddingBottom: '80px', textColor: '#ffffff' }
-        },
-        {
-          type: 'salon_footer',
-          name: '09. Pied de Page & Horaires',
-          settings: {
-            copyright: `© ${new Date().getFullYear()} ${brandName}. Tous droits réservés.`,
-            phone: '01 42 68 00 00',
-            email: 'contact@latelier-baron.fr',
-            address: '18 Rue Royale, 75008 Paris'
-          },
-          styles: { bgColor: '#0f172a', textColor: '#94a3b8' }
-        }
-      ];
-
+      // 2. Build sections: duplicate existing page OR clone global header/footer + companyInfo
       const insSec = db.prepare(`
         INSERT INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
-        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
-      let secOrd = 0;
-      for (const s of starterSections) {
-        insSec.run(
-          `sec-${pageId}-${secOrd}`,
-          pageId,
-          siteId,
-          s.type,
-          s.name,
-          secOrd++,
-          JSON.stringify(s.settings),
-          JSON.stringify(s.styles)
-        );
+      let sourceSections: any[] = [];
+      if (duplicateFromPageId) {
+        sourceSections = db.prepare(`
+          SELECT type, name, sort_order, is_hidden, settings_json, styles_json
+          FROM site_sections
+          WHERE page_id = ? AND site_id = ?
+          ORDER BY sort_order ASC
+        `).all(duplicateFromPageId, siteId) as any[];
+      }
+
+      if (sourceSections.length > 0) {
+        let secOrd = 0;
+        for (const s of sourceSections) {
+          insSec.run(
+            `sec-${pageId}-${secOrd}`,
+            pageId,
+            siteId,
+            s.type,
+            s.name,
+            secOrd++,
+            s.is_hidden ? 1 : 0,
+            s.settings_json || '{}',
+            s.styles_json || '{}'
+          );
+        }
+      } else {
+        const site = db.prepare('SELECT name, company_info_json FROM site_instances WHERE id = ?').get(siteId) as any;
+        let companyInfo: any = {};
+        try { companyInfo = site?.company_info_json ? JSON.parse(site.company_info_json) : {}; } catch {}
+        const brandName = companyInfo.brandName || companyInfo.companyName || site?.name?.split('—')[0]?.trim() || 'Mon Salon';
+
+        // Clone existing Header & Footer from the Home page so menu links, logo, and legal links stay globally consistent
+        const homePage = db.prepare('SELECT id FROM site_pages WHERE site_id = ? ORDER BY is_home DESC, sort_order ASC LIMIT 1').get(siteId) as any;
+        let existingHeader: any = null;
+        let existingFooter: any = null;
+        if (homePage?.id) {
+          existingHeader = db.prepare("SELECT type, name, settings_json, styles_json FROM site_sections WHERE page_id = ? AND site_id = ? AND type = 'header' LIMIT 1").get(homePage.id, siteId) as any;
+          existingFooter = db.prepare("SELECT type, name, settings_json, styles_json FROM site_sections WHERE page_id = ? AND site_id = ? AND type IN ('salon_footer', 'footer') LIMIT 1").get(homePage.id, siteId) as any;
+        }
+
+        const headerSection = existingHeader
+          ? {
+              type: existingHeader.type,
+              name: existingHeader.name || '01. En-tête & Navigation',
+              settings: existingHeader.settings_json ? JSON.parse(existingHeader.settings_json) : {},
+              styles: existingHeader.styles_json ? JSON.parse(existingHeader.styles_json) : {}
+            }
+          : {
+              type: 'header',
+              name: '01. En-tête & Navigation',
+              settings: {
+                brandName,
+                subtitle: companyInfo.subtitle || '',
+                phone: companyInfo.phone || '',
+                email: companyInfo.email || '',
+                logoUrl: companyInfo.logoUrl || '',
+                navLinks: [
+                  { label: 'Accueil', url: '/' },
+                  { label: title.trim(), url: `/${cleanSlug}` },
+                  { label: 'Réservation', url: '/reservation' }
+                ],
+                ctaButtonText: 'Prendre Rendez-vous',
+                ctaButtonLink: '/reservation'
+              },
+              styles: { bgColor: '#ffffff', textColor: '#0f172a' }
+            };
+
+        const footerSection = existingFooter
+          ? {
+              type: existingFooter.type,
+              name: existingFooter.name || '09. Pied de Page & Horaires',
+              settings: existingFooter.settings_json ? JSON.parse(existingFooter.settings_json) : {},
+              styles: existingFooter.styles_json ? JSON.parse(existingFooter.styles_json) : {}
+            }
+          : {
+              type: 'salon_footer',
+              name: '09. Pied de Page & Horaires',
+              settings: {
+                brandName,
+                subtitle: companyInfo.subtitle || '',
+                logoUrl: companyInfo.logoUrl || '',
+                copyright: `© ${new Date().getFullYear()} ${brandName}. Tous droits réservés.`,
+                phone: companyInfo.phone || '',
+                email: companyInfo.email || '',
+                address: companyInfo.address || ''
+              },
+              styles: { bgColor: '#121214', textColor: '#94a3b8' }
+            };
+
+        const starterSections = [
+          headerSection,
+          {
+            type: 'hero_simple',
+            name: '02. Bannière de la Page',
+            settings: {
+              tagline: brandName.toUpperCase(),
+              title: title.trim(),
+              subtitle: `Découvrez ${title.trim()} chez ${brandName}.`,
+              bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80',
+              overlayOpacity: 55,
+              ctaPrimaryText: 'Prendre rendez-vous',
+              ctaPrimaryLink: '/reservation',
+              alignment: 'center'
+            },
+            styles: { paddingTop: '80px', paddingBottom: '80px', textColor: '#ffffff' }
+          },
+          footerSection
+        ];
+
+        let secOrd = 0;
+        for (const s of starterSections) {
+          insSec.run(
+            `sec-${pageId}-${secOrd}`,
+            pageId,
+            siteId,
+            s.type,
+            s.name,
+            secOrd++,
+            0,
+            JSON.stringify(s.settings),
+            JSON.stringify(s.styles)
+          );
+        }
       }
 
       db.exec('COMMIT;');
@@ -153,6 +220,7 @@ export async function PUT(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, siteId);
     db.exec('BEGIN TRANSACTION;');
     try {
       const upd = db.prepare('UPDATE site_pages SET sort_order = ? WHERE id = ? AND site_id = ?');
@@ -160,11 +228,18 @@ export async function PUT(
         upd.run(index, p.id, siteId);
       });
       db.exec('COMMIT;');
-      return NextResponse.json({ success: true });
     } catch (err) {
       db.exec('ROLLBACK;');
       throw err;
     }
+
+    for (const p of pages) {
+      if (p?.id) {
+        try { await pushPageToCloud(db, siteId, p.id); } catch {}
+      }
+    }
+
+    return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

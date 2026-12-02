@@ -82,6 +82,8 @@ async function ensureCloudSchema() {
           slug TEXT NOT NULL,
           title TEXT NOT NULL,
           is_home INTEGER NOT NULL DEFAULT 0,
+          seo_title TEXT,
+          seo_description TEXT,
           sort_order INTEGER NOT NULL DEFAULT 0,
           is_published INTEGER NOT NULL DEFAULT 1,
           sections_json TEXT NOT NULL,
@@ -115,6 +117,8 @@ async function ensureCloudSchema() {
         `CREATE INDEX IF NOT EXISTS idx_cloud_page_saves_lookup ON cloud_page_saves(site_id, page_id, created_at)`,
         `CREATE INDEX IF NOT EXISTS idx_cloud_releases_site ON cloud_publication_releases(site_id, version)`
       ], 'write');
+      try { await client.execute('ALTER TABLE cloud_site_pages ADD COLUMN seo_title TEXT'); } catch {}
+      try { await client.execute('ALTER TABLE cloud_site_pages ADD COLUMN seo_description TEXT'); } catch {}
       cloudSchemaReady = true;
       lastCloudError = null;
     } catch (err) {
@@ -224,12 +228,14 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
       // 2. Apply pages and sections
       for (const p of pageRows as any[]) {
         db.prepare(`
-          INSERT INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO site_pages (id, site_id, slug, title, is_home, seo_title, seo_description, sort_order, is_published)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             slug = excluded.slug,
             title = excluded.title,
             is_home = excluded.is_home,
+            seo_title = excluded.seo_title,
+            seo_description = excluded.seo_description,
             sort_order = excluded.sort_order,
             is_published = excluded.is_published
         `).run(
@@ -238,6 +244,8 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
           String(p.slug ?? ''),
           String(p.title ?? 'Page'),
           Number(p.is_home ?? 0),
+          p.seo_title ?? null,
+          p.seo_description ?? null,
           Number(p.sort_order ?? 0),
           Number(p.is_published ?? 1)
         );
@@ -468,12 +476,14 @@ export async function pushPageToCloud(db: DatabaseSync, siteId: string, pageId: 
 
     await client.execute({
       sql: `INSERT INTO cloud_site_pages (
-              site_id, page_id, slug, title, is_home, sort_order, is_published, sections_json, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+              site_id, page_id, slug, title, is_home, seo_title, seo_description, sort_order, is_published, sections_json, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(site_id, page_id) DO UPDATE SET
               slug = excluded.slug,
               title = excluded.title,
               is_home = excluded.is_home,
+              seo_title = excluded.seo_title,
+              seo_description = excluded.seo_description,
               sort_order = excluded.sort_order,
               is_published = excluded.is_published,
               sections_json = excluded.sections_json,
@@ -484,6 +494,8 @@ export async function pushPageToCloud(db: DatabaseSync, siteId: string, pageId: 
         page.slug || '',
         page.title || 'Page',
         page.is_home ? 1 : 0,
+        page.seo_title ?? null,
+        page.seo_description ?? null,
         Number(page.sort_order ?? 0),
         page.is_published ? 1 : 0,
         JSON.stringify(formattedSections),

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Link as LinkIcon, CornerDownLeft, Pencil, X, Trash2, ExternalLink } from 'lucide-react';
+import { Link as LinkIcon, CornerDownLeft, X, Trash2 } from 'lucide-react';
 
 interface ButtonLinkControlProps {
   label?: string;
@@ -9,6 +9,7 @@ interface ButtonLinkControlProps {
   buttonLink: string;
   onTextChange: (text: string) => void;
   onLinkChange: (link: string) => void;
+  pages?: Array<{ id: string; slug: string; title: string; is_home?: number }>;
   placeholderText?: string;
   placeholderLink?: string;
 }
@@ -19,6 +20,7 @@ export default function ButtonLinkControl({
   buttonLink = '',
   onTextChange,
   onLinkChange,
+  pages = [],
   placeholderText = 'Texte du bouton (ex: Prendre rendez-vous)',
   placeholderLink = 'Lien (ex: /reservation ou #prestations)'
 }: ButtonLinkControlProps) {
@@ -52,11 +54,10 @@ export default function ButtonLinkControl({
 
   return (
     <div className="space-y-1 relative" ref={modalRef}>
-      {/* Label avec icône stylo pour favoriser la modification */}
+      {/* Label */}
       <div className="flex items-center justify-between">
-        <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 group cursor-pointer">
+        <label className="text-[11px] font-bold text-stone-700">
           <span>{label}</span>
-          <Pencil className="w-3 h-3 text-stone-400 group-hover:text-amber-600 transition-colors" />
         </label>
 
         {hasLink && (
@@ -157,31 +158,71 @@ export default function ButtonLinkControl({
             </div>
           </div>
 
-          {/* Suggestions de liens rapides */}
-          <div className="pt-1.5 border-t border-stone-100 flex flex-wrap gap-1">
-            {[
-              { label: 'Réservation', link: '/reservation' },
-              { label: 'Prestations', link: '#prestations' },
-              { label: 'Équipe', link: '#equipe' },
-              { label: 'Contact', link: '#contact' }
-            ].map((preset, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  setTempLink(preset.link);
-                  onLinkChange(preset.link);
-                  setIsModalOpen(false);
-                }}
-                className={`text-[10px] px-2 py-0.5 rounded-lg border transition-all ${
-                  buttonLink === preset.link
-                    ? 'bg-amber-50 border-amber-300 text-amber-800 font-bold'
-                    : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-white'
-                }`}
-              >
-                {preset.label}
-              </button>
-            ))}
+          {/* Suggestions : Pages du site + Sections & Actions */}
+          <div className="pt-1.5 border-t border-stone-100 space-y-2">
+            {pages.length > 0 && (
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                  Pages du site
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {pages.map((p) => {
+                    const pageUrl = p.is_home || !p.slug ? '/' : `/${p.slug}`;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setTempLink(pageUrl);
+                          onLinkChange(pageUrl);
+                          setIsModalOpen(false);
+                        }}
+                        className={`text-[10px] px-2 py-0.5 rounded-lg border transition-all ${
+                          buttonLink === pageUrl
+                            ? 'bg-blue-50 border-blue-300 text-blue-800 font-bold'
+                            : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-white'
+                        }`}
+                      >
+                        {p.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                Sections & Actions
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {[
+                  { label: 'Réservation', link: '/reservation' },
+                  { label: 'Prestations', link: '#prestations' },
+                  { label: 'Équipe', link: '#equipe' },
+                  { label: 'Galerie', link: '#galerie' },
+                  { label: 'Avis', link: '#avis' },
+                  { label: 'Contact', link: '#contact' }
+                ].map((preset, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setTempLink(preset.link);
+                      onLinkChange(preset.link);
+                      setIsModalOpen(false);
+                    }}
+                    className={`text-[10px] px-2 py-0.5 rounded-lg border transition-all ${
+                      buttonLink === preset.link
+                        ? 'bg-amber-50 border-amber-300 text-amber-800 font-bold'
+                        : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-white'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

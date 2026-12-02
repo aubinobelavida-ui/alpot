@@ -48,7 +48,10 @@ import {
   CheckCircle,
   ShieldCheck,
   Star,
-  Pencil
+  Pencil,
+  ShoppingBag,
+  Mail,
+  Home
 } from 'lucide-react';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import ImageFrameControl from '@/components/editor/ImageFrameControl';
@@ -113,6 +116,17 @@ function VisualEditorContent() {
   const [isAddPageModalOpen, setIsAddPageModalOpen] = useState(false);
   const [newPageTitle, setNewPageTitle] = useState('');
   const [newPageSlug, setNewPageSlug] = useState('');
+
+  // Advanced Per-Page Settings & SEO Editor state
+  const [editingPageId, setEditingPageId] = useState<string | null>(null);
+  const [pageEditDraft, setPageEditDraft] = useState<{
+    title: string;
+    slug: string;
+    is_published: boolean;
+    seo_title: string;
+    seo_description: string;
+  }>({ title: '', slug: '', is_published: true, seo_title: '', seo_description: '' });
+  const [savingPageMeta, setSavingPageMeta] = useState(false);
 
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [publishSuccessData, setPublishSuccessData] = useState<any>(null);
@@ -623,13 +637,16 @@ function VisualEditorContent() {
 
   // Reusable Navigation Menu Editor for Header (navLinks) and Footer (footerLinks)
   const NAV_LINK_PRESETS = [
-    { label: 'Accueil', url: '/' },
-    { label: 'Prestations', url: '#prestations' },
-    { label: 'Notre équipe', url: '#equipe' },
-    { label: 'Galerie', url: '#galerie' },
-    { label: 'Avis', url: '#avis' },
-    { label: 'Contact', url: '#contact' },
-    { label: 'Réserver', url: '/reservation' }
+    ...pages.map((p: any) => ({
+      label: `Page : ${p.title}`,
+      url: p.is_home || !p.slug ? '/' : `/${p.slug}`
+    })),
+    { label: 'Section : Prestations', url: '#prestations' },
+    { label: 'Section : Notre équipe', url: '#equipe' },
+    { label: 'Section : Galerie', url: '#galerie' },
+    { label: 'Section : Avis', url: '#avis' },
+    { label: 'Section : Contact', url: '#contact' },
+    { label: 'Action : Réserver', url: '/reservation' }
   ];
 
   const renderNavLinksEditor = (
@@ -832,12 +849,124 @@ function VisualEditorContent() {
       if (res.ok) {
         const remaining = pages.filter(p => p.id !== pageIdToDelete);
         setPages(remaining);
+        if (editingPageId === pageIdToDelete) setEditingPageId(null);
         if (currentPageId === pageIdToDelete) {
           setCurrentPageId(remaining[0].id);
           await loadPageSections(remaining[0].id);
         }
         showToast('Page supprimée.');
       }
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const openPageSettings = (p: any) => {
+    if (editingPageId === p.id) {
+      setEditingPageId(null);
+      return;
+    }
+    setEditingPageId(p.id);
+    setPageEditDraft({
+      title: p.title || '',
+      slug: p.slug || '',
+      is_published: p.is_published !== 0,
+      seo_title: p.seo_title || '',
+      seo_description: p.seo_description || ''
+    });
+  };
+
+  const handleUpdatePageMeta = async (targetPageId: string) => {
+    if (!pageEditDraft.title.trim()) return;
+    setSavingPageMeta(true);
+    try {
+      const res = await fetch(`/api/sites/${siteId}/pages/${targetPageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: pageEditDraft.title.trim(),
+          slug: pageEditDraft.slug.trim(),
+          is_published: pageEditDraft.is_published,
+          seo_title: pageEditDraft.seo_title.trim(),
+          seo_description: pageEditDraft.seo_description.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Erreur lors de la mise à jour de la page');
+        return;
+      }
+      setPages(prev => prev.map(p => p.id === targetPageId ? { ...p, ...data.page } : p));
+      setEditingPageId(null);
+      showToast('Paramètres et SEO de la page enregistrés !');
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSavingPageMeta(false);
+    }
+  };
+
+  const handleSetHomePage = async (targetPageId: string) => {
+    setSavingPageMeta(true);
+    try {
+      const res = await fetch(`/api/sites/${siteId}/pages/${targetPageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_home: true })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Impossible de définir la page d’accueil');
+        return;
+      }
+      setPages(prev => prev.map(p => ({ ...p, is_home: p.id === targetPageId ? 1 : 0 })));
+      showToast('Page d’accueil mise à jour !');
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setSavingPageMeta(false);
+    }
+  };
+
+  const handleMovePage = async (idx: number, direction: 'up' | 'down') => {
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= pages.length) return;
+    const reordered = [...pages];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(targetIdx, 0, moved);
+    setPages(reordered);
+    try {
+      await fetch(`/api/sites/${siteId}/pages`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pages: reordered })
+      });
+      showToast('Ordre des pages enregistré.');
+    } catch {}
+  };
+
+  const handleDuplicatePage = async (sourcePage: any) => {
+    try {
+      const uniqueSuffix = Date.now().toString().slice(-4);
+      const baseSlug = (sourcePage.slug || 'accueil').replace(/[^a-z0-9-]+/gi, '-');
+      const res = await fetch(`/api/sites/${siteId}/pages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `${sourcePage.title} (copie)`,
+          slug: `${baseSlug}-copie-${uniqueSuffix}`,
+          duplicateFromPageId: sourcePage.id
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Erreur lors de la duplication');
+        return;
+      }
+      setPages(prev => [...prev, data.page]);
+      setCurrentPageId(data.page.id);
+      await loadPageSections(data.page.id);
+      showToast('Page dupliquée avec succès !');
     } catch (err: any) {
       alert(err.message);
     }
@@ -1456,8 +1585,8 @@ function VisualEditorContent() {
                           onClick={() => handleAddSection(
                             'booking_engine',
                             'Réservation en Ligne',
-                            { heading: 'Réservez votre créneau en ligne', subtitle: 'Parcours en 7 étapes sans acompte requis.' },
-                            { bgColor: '#f8fafc', paddingTop: '60px', paddingBottom: '80px' }
+                            { badgeText: 'Réservation en Temps Réel', heading: 'Réservez votre créneau en ligne', subtitle: 'Sélectionnez votre prestation, votre coiffeur et confirmez votre créneau.' },
+                            { bgColor: '#faf8f5', paddingTop: '60px', paddingBottom: '80px' }
                           )}
                           className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex items-center gap-2 transition-all group col-span-2"
                         >
@@ -1466,7 +1595,7 @@ function VisualEditorContent() {
                           </div>
                           <div className="truncate">
                             <div className="font-bold text-slate-900 text-[10px] truncate">Module Réservation</div>
-                            <span className="text-[9px] text-slate-500 block truncate">Parcours en 7 étapes</span>
+                            <span className="text-[9px] text-slate-500 block truncate">Parcours en 4 étapes</span>
                           </div>
                         </button>
                       </div>
@@ -1569,8 +1698,8 @@ function VisualEditorContent() {
                           onClick={() => handleAddSection(
                             'salon_footer',
                             'Pied de Page & Horaires',
-                            { copyright: `© ${new Date().getFullYear()} ${site?.name?.split('—')[0]?.trim()}.`, address: '18 Rue Royale, 75008 Paris', phone: '01 42 68 00 00' },
-                            { bgColor: '#0f172a', textColor: '#94a3b8' }
+                            { copyright: `© ${new Date().getFullYear()} ${site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'Mon Salon'}.` },
+                            { bgColor: '#121214', textColor: '#94a3b8' }
                           )}
                           className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
                         >
@@ -1579,6 +1708,100 @@ function VisualEditorContent() {
                           </div>
                           <div className="font-bold text-slate-800 text-[10px] truncate w-full">Pied de Page</div>
                           <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Horaires & contact</span>
+                        </button>
+
+                        {/* 08 CTA Banner */}
+                        <button
+                          onClick={() => handleAddSection(
+                            'cta_banner',
+                            'Bannière Appel à l’Action',
+                            { title: 'Prenez rendez-vous dès aujourd’hui', subtitle: 'Offrez-vous une expérience beauté unique.', buttonText: 'Réserver maintenant', buttonLink: '/reservation', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
+                            { bgColor: '#121214', textColor: '#ffffff', paddingTop: '60px', paddingBottom: '60px' }
+                          )}
+                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                        >
+                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-600 shadow-xs">
+                            <Send className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière CTA</div>
+                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Appel à l’action</span>
+                        </button>
+
+                        {/* Hero Simple (sous-pages) */}
+                        <button
+                          onClick={() => handleAddSection(
+                            'hero_simple',
+                            'Bannière Simple',
+                            { tagline: 'NOTRE MAISON', title: 'Titre de la page', subtitle: 'Une présentation claire et élégante pour vos visiteurs.', ctaPrimaryText: 'Prendre rendez-vous', ctaPrimaryLink: '/reservation', bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80', overlayOpacity: 55 },
+                            { bgColor: '#0f172a', textColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+                          )}
+                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                        >
+                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-xs">
+                            <Type className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière Simple</div>
+                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">En-tête de page</span>
+                        </button>
+
+                        {/* Points Clés / Engagements */}
+                        <button
+                          onClick={() => handleAddSection(
+                            'features',
+                            'Points Clés & Valeurs',
+                            {
+                              tagline: 'NOS ENGAGEMENTS',
+                              heading: 'Pourquoi nous choisir',
+                              description: 'Des standards de qualité reconnus au service de votre image.',
+                              items: [
+                                { icon: 'ShieldCheck', title: 'Qualité Certifiée', description: 'Des produits rigoureusement sélectionnés.' },
+                                { icon: 'Sparkles', title: 'Savoir-Faire', description: 'Des techniques actuelles et sur-mesure.' },
+                                { icon: 'Award', title: 'Satisfaction', description: 'Votre confort avant tout.' }
+                              ]
+                            },
+                            { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+                          )}
+                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                        >
+                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-emerald-600 shadow-xs">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Points Clés</div>
+                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Valeurs & atouts</span>
+                        </button>
+
+                        {/* Grille Produits Boutique */}
+                        <button
+                          onClick={() => handleAddSection(
+                            'products_grid',
+                            'Catalogue Produits',
+                            { tagline: 'E-BOUTIQUE', heading: 'Nos Produits & Soins', description: 'Découvrez notre sélection disponible en boutique.', maxItems: 8 },
+                            { bgColor: '#faf8f5', paddingTop: '70px', paddingBottom: '70px' }
+                          )}
+                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                        >
+                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-violet-600 shadow-xs">
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Produits</div>
+                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Grille boutique</span>
+                        </button>
+
+                        {/* Formulaire de Contact */}
+                        <button
+                          onClick={() => handleAddSection(
+                            'contact_form',
+                            'Formulaire de Contact',
+                            { tagline: 'CONTACT DIRECT', heading: 'Envoyez-nous un message', description: 'Notre équipe vous répond rapidement.', buttonText: 'Envoyer le message', showContactInfo: true },
+                            { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+                          )}
+                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                        >
+                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600 shadow-xs">
+                            <Mail className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Formulaire</div>
+                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Contact & devis</span>
                         </button>
                       </div>
                     </div>
@@ -1654,14 +1877,15 @@ function VisualEditorContent() {
                   </div>
                 )}
 
-                {/* DRAWER CONTENT B: GESTIONNAIRE DES PAGES */}
+                {/* DRAWER CONTENT B: GESTIONNAIRE AVANCÉ DES PAGES */}
                 {activeNavTab === 'pages' && (
                   <div className="flex-1 overflow-y-auto p-2.5 space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400">
-                        Pages du Site
+                        Pages du Site ({pages.length})
                       </span>
                       <button
+                        type="button"
                         onClick={() => setIsAddPageModalOpen(true)}
                         className="px-2 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] flex items-center gap-1 shadow-xs"
                       >
@@ -1670,43 +1894,182 @@ function VisualEditorContent() {
                       </button>
                     </div>
 
-                    <div className="space-y-1.5">
-                      {pages.map((p) => {
+                    <div className="space-y-2">
+                      {pages.map((p, idx) => {
                         const isActive = p.id === currentPageId;
+                        const isEditingMeta = editingPageId === p.id;
+                        const isPublished = p.is_published !== 0;
+
                         return (
                           <div
                             key={p.id}
-                            onClick={() => handleSwitchPage(p.id)}
-                            className={`p-2 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${isActive
-                              ? 'bg-blue-50 border-blue-500 text-blue-900 shadow-xs'
-                              : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                            className={`rounded-xl border transition-all overflow-hidden ${isActive
+                              ? 'bg-blue-50/70 border-blue-500 shadow-xs'
+                              : 'bg-white border-slate-200'
                               }`}
                           >
-                            <div className="truncate pr-2">
-                              <div className="font-bold flex items-center gap-1.5 text-[11px]">
-                                <span>{p.title}</span>
-                                {p.is_home === 1 && (
-                                  <span className="text-[8px] font-extrabold px-1 py-0.2 bg-blue-100 text-blue-800 rounded">
-                                    ACCUEIL
-                                  </span>
+                            <div
+                              onClick={() => handleSwitchPage(p.id)}
+                              className="p-2 flex items-center justify-between gap-1.5 cursor-pointer hover:bg-slate-50/60"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="font-bold flex items-center gap-1 text-[11px] text-slate-900">
+                                  <span className="truncate">{p.title}</span>
+                                  {p.is_home === 1 && (
+                                    <span className="text-[8px] font-extrabold px-1 py-0.5 bg-blue-100 text-blue-800 rounded shrink-0">
+                                      ACCUEIL
+                                    </span>
+                                  )}
+                                  {!isPublished && (
+                                    <span className="text-[8px] font-extrabold px-1 py-0.5 bg-amber-100 text-amber-800 rounded shrink-0">
+                                      MASQUÉE
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[9px] text-slate-400 font-mono truncate block">
+                                  /{p.slug}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={(e) => { e.stopPropagation(); handleMovePage(idx, 'up'); }}
+                                  className="p-1 hover:text-blue-600 text-slate-400 disabled:opacity-20"
+                                  title="Monter"
+                                >
+                                  <ChevronUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === pages.length - 1}
+                                  onClick={(e) => { e.stopPropagation(); handleMovePage(idx, 'down'); }}
+                                  className="p-1 hover:text-blue-600 text-slate-400 disabled:opacity-20"
+                                  title="Descendre"
+                                >
+                                  <ChevronDown className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); handleDuplicatePage(p); }}
+                                  className="p-1 hover:text-emerald-600 text-slate-400"
+                                  title="Dupliquer cette page"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); openPageSettings(p); }}
+                                  className={`p-1 rounded ${isEditingMeta ? 'bg-blue-600 text-white' : 'hover:text-blue-600 text-slate-400'}`}
+                                  title="Paramètres & SEO de la page"
+                                >
+                                  <Settings className="w-3 h-3" />
+                                </button>
+                                {!p.is_home && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleDeletePage(p.id); }}
+                                    className="p-1 hover:text-red-600 text-slate-400"
+                                    title="Supprimer cette page"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
                                 )}
                               </div>
-                              <span className="text-[9px] text-slate-400 font-mono">
-                                /{p.slug}
-                              </span>
                             </div>
 
-                            {!p.is_home && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeletePage(p.id);
-                                }}
-                                className="p-1 hover:text-red-600 text-slate-400"
-                                title="Supprimer cette page"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
+                            {isEditingMeta && (
+                              <div className="p-2.5 bg-white border-t border-slate-200 space-y-2.5">
+                                <div>
+                                  <label className="block text-[10px] font-bold text-slate-600 mb-1">Titre de la page</label>
+                                  <input
+                                    type="text"
+                                    value={pageEditDraft.title}
+                                    onChange={(e) => setPageEditDraft(prev => ({ ...prev, title: e.target.value }))}
+                                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-semibold outline-none focus:border-blue-500"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-bold text-slate-600 mb-1">URL (Slug)</label>
+                                  <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                                    <span className="text-[10px] text-slate-400 font-mono">/</span>
+                                    <input
+                                      type="text"
+                                      value={pageEditDraft.slug}
+                                      onChange={(e) => setPageEditDraft(prev => ({ ...prev, slug: e.target.value }))}
+                                      placeholder="laisse vide pour accueil"
+                                      className="flex-1 bg-transparent font-mono text-[11px] outline-none pl-0.5"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between pt-0.5">
+                                  <span className="text-[10px] font-bold text-slate-600">Page publiée</span>
+                                  <input
+                                    type="checkbox"
+                                    checked={pageEditDraft.is_published}
+                                    onChange={(e) => setPageEditDraft(prev => ({ ...prev, is_published: e.target.checked }))}
+                                    className="w-3.5 h-3.5 accent-blue-600 cursor-pointer"
+                                  />
+                                </div>
+
+                                {!p.is_home && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSetHomePage(p.id)}
+                                    disabled={savingPageMeta}
+                                    className="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[10px] font-bold flex items-center justify-center gap-1 border border-slate-200"
+                                  >
+                                    <Home className="w-3 h-3" />
+                                    <span>Définir comme page d’accueil</span>
+                                  </button>
+                                )}
+
+                                <div className="pt-1.5 border-t border-slate-100 space-y-2">
+                                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                                    Référencement SEO de cette page
+                                  </span>
+                                  <div>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Titre SEO (onglet Google)</label>
+                                    <input
+                                      type="text"
+                                      value={pageEditDraft.seo_title}
+                                      onChange={(e) => setPageEditDraft(prev => ({ ...prev, seo_title: e.target.value }))}
+                                      placeholder={`${p.title} — ${site?.companyInfo?.brandName || 'Salon'}`}
+                                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] outline-none focus:border-blue-500"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Meta Description SEO</label>
+                                    <textarea
+                                      rows={2}
+                                      value={pageEditDraft.seo_description}
+                                      onChange={(e) => setPageEditDraft(prev => ({ ...prev, seo_description: e.target.value }))}
+                                      placeholder="Résumé affiché dans les résultats Google..."
+                                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] outline-none focus:border-blue-500 resize-y"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="flex gap-1.5 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingPageId(null)}
+                                    className="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold"
+                                  >
+                                    Fermer
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={savingPageMeta || !pageEditDraft.title.trim()}
+                                    onClick={() => handleUpdatePageMeta(p.id)}
+                                    className="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold disabled:opacity-40"
+                                  >
+                                    {savingPageMeta ? '...' : 'Enregistrer'}
+                                  </button>
+                                </div>
+                              </div>
                             )}
                           </div>
                         );
@@ -2245,6 +2608,7 @@ function VisualEditorContent() {
                                     </div>
                                     <ButtonLinkControl
                                       label="Bouton"
+                                      pages={pages}
                                       buttonText={selectedSection.settings?.ctaButtonText !== undefined ? selectedSection.settings.ctaButtonText : 'Prendre rendez-vous'}
                                       buttonLink={selectedSection.settings?.ctaButtonLink !== undefined ? selectedSection.settings.ctaButtonLink : '#reservation'}
                                       onTextChange={(text) => updateSelectedSetting('ctaButtonText', text)}
@@ -2433,6 +2797,7 @@ function VisualEditorContent() {
                                       {/* Bouton avec popover de linking et validation Entrée */}
                                       <ButtonLinkControl
                                         label="Bouton"
+                                        pages={pages}
                                         buttonText={selectedSection.settings?.ctaPrimaryText !== undefined ? selectedSection.settings.ctaPrimaryText : ''}
                                         buttonLink={selectedSection.settings?.ctaPrimaryLink !== undefined ? selectedSection.settings.ctaPrimaryLink : ''}
                                         onTextChange={(text) => updateSelectedSetting('ctaPrimaryText', text)}
@@ -2577,6 +2942,7 @@ function VisualEditorContent() {
                                       {/* Bouton avec popover de linking et validation Entrée */}
                                       <ButtonLinkControl
                                         label="Bouton"
+                                        pages={pages}
                                         buttonText={selectedSection.settings?.slide2CtaText !== undefined ? selectedSection.settings.slide2CtaText : ''}
                                         buttonLink={selectedSection.settings?.slide2CtaLink !== undefined ? selectedSection.settings.slide2CtaLink : ''}
                                         onTextChange={(text) => updateSelectedSetting('slide2CtaText', text)}
@@ -2640,7 +3006,7 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'gallery' ? (
                                 <div className="space-y-4">
-                                  {/* Section 1 : Titres de la section */}
+                                  {/* Section 1 : En-tête de la galerie */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">En-tête de la galerie</span>
@@ -2673,132 +3039,132 @@ function VisualEditorContent() {
                                     </div>
                                   </div>
 
-                                  {/* Section 2 : Photos de la mosaïque (6 photos) */}
-                                  <div className="space-y-3">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-xs font-bold text-stone-900">Photos de la vitrine (6 réalisations)</span>
-                                      <span className="text-[10px] text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                        Mosaïque Bento
-                                      </span>
+                                  {/* Section 2 : Options d'affichage (Présentation uniquement) */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <div className="border-b border-stone-200 pb-2">
+                                      <span className="text-xs font-bold text-stone-900">Mise en page & Options</span>
                                     </div>
-                                    <p className="text-[11px] text-stone-500 leading-tight">
-                                      La <strong>Photo #1</strong> s'affiche en grand format vedette. Personnalisez chaque photo, son titre et sa catégorie ci-dessous :
-                                    </p>
 
-                                    {(() => {
-                                      const defaultGalleryList = [
-                                        { title: 'Coupe Pixie Blonde', category: 'Coupe Femme', imageUrl: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=800&q=80' },
-                                        { title: 'Portrait Wavy Brunette', category: 'Coiffage Stylé', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
-                                        { title: 'Chignon Mariée Bijou', category: 'Mariée Prestige', imageUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80' },
-                                        { title: 'Dégradé Ciseaux & Barbe', category: 'Coupe Homme', imageUrl: 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=800&q=80' },
-                                        { title: 'Ondulations Châtain Caramel', category: 'Coloration', imageUrl: 'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=800&q=80' },
-                                        { title: 'Carré Plongeant Texturé', category: 'Coupe Tendance', imageUrl: 'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=800&q=80' }
-                                      ];
-                                      const currentItems: any[] = (selectedSection.settings?.items && selectedSection.settings.items.length > 0)
-                                        ? selectedSection.settings.items
-                                        : ((site?.galleryItems && site.galleryItems.length > 0) ? site.galleryItems.slice(0, 6) : defaultGalleryList);
-
-                                      return currentItems.slice(0, 6).map((item: any, idx: number) => {
-                                        const isSignature = idx === 0;
-
-                                        const updateItem = (field: string, val: any) => {
-                                          const updated = [...currentItems];
-                                          updated[idx] = { ...updated[idx], [field]: val };
-                                          updateSelectedSetting('items', updated);
-                                        };
-
-                                        const moveItem = (dir: 'up' | 'down') => {
-                                          const target = dir === 'up' ? idx - 1 : idx + 1;
-                                          if (target < 0 || target >= currentItems.length) return;
-                                          const updated = [...currentItems];
-                                          const [moved] = updated.splice(idx, 1);
-                                          updated.splice(target, 0, moved);
-                                          updateSelectedSetting('items', updated);
-                                        };
-
-                                        return (
-                                          <div
-                                            key={idx}
-                                            className={`p-3 bg-stone-50 border rounded-2xl space-y-3 transition-colors ${isSignature ? 'border-amber-400/80 bg-amber-50/20' : 'border-stone-200'
-                                              }`}
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">Nombre de photos affichées</label>
+                                      <div className="grid grid-cols-4 gap-1.5">
+                                        {[
+                                          { val: 3, label: '3' },
+                                          { val: 6, label: '6' },
+                                          { val: 9, label: '9' },
+                                          { val: 0, label: 'Toutes' }
+                                        ].map((opt) => (
+                                          <button
+                                            key={opt.val}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('maxItems', opt.val)}
+                                            className={`py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              (selectedSection.settings?.maxItems ?? 6) === opt.val
+                                                ? 'bg-slate-900 text-white border-slate-900'
+                                                : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
                                           >
-                                            <div className="flex items-center justify-between border-b border-stone-200/80 pb-2">
-                                              <div className="flex items-center gap-2">
-                                                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isSignature ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white'
-                                                  }`}>
-                                                  {isSignature ? '🌟 Photo 1 (Grand format Signature)' : `Photo ${idx + 1}`}
-                                                </span>
-                                              </div>
+                                            {opt.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
 
-                                              <div className="flex items-center gap-1">
-                                                <button
-                                                  type="button"
-                                                  disabled={idx === 0}
-                                                  onClick={() => moveItem('up')}
-                                                  className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 flex items-center justify-center text-[10px] disabled:opacity-30 hover:bg-stone-100"
-                                                  title="Monter"
-                                                >
-                                                  ↑
-                                                </button>
-                                                <button
-                                                  type="button"
-                                                  disabled={idx === currentItems.length - 1}
-                                                  onClick={() => moveItem('down')}
-                                                  className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 flex items-center justify-center text-[10px] disabled:opacity-30 hover:bg-stone-100"
-                                                  title="Descendre"
-                                                >
-                                                  ↓
-                                                </button>
-                                              </div>
-                                            </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">Colonnes (Desktop)</label>
+                                      <div className="grid grid-cols-3 gap-1.5">
+                                        {[2, 3, 4].map((cols) => (
+                                          <button
+                                            key={cols}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('columns', cols)}
+                                            className={`py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              (selectedSection.settings?.columns ?? 3) === cols
+                                                ? 'bg-slate-900 text-white border-slate-900'
+                                                : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {cols} colonnes
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
 
-                                            {/* Image Frame Control */}
-                                            <ImageFrameControl
-                                              label={`Visuel Photo ${idx + 1}`}
-                                              value={item.image_url || item.imageUrl || ''}
-                                              onChange={(url) => {
-                                                const updated = [...currentItems];
-                                                updated[idx] = { ...updated[idx], image_url: url, imageUrl: url };
-                                                updateSelectedSetting('items', updated);
-                                              }}
-                                              aspectRatio={isSignature ? 'video' : 'square'}
-                                              placeholderText="URL de la réalisation (ou importer)..."
-                                              quickOptions={[
-                                                { label: 'Blonde Studio', url: '/images/slides/slide-1.png' },
-                                                { label: 'Brunette Studio', url: '/images/slides/slide-2.png' },
-                                                { label: 'Coupe Femme', url: '/images/services/coupe-femme.png' },
-                                                { label: 'Balayage Lumineux', url: '/images/services/balayage.png' },
-                                                { label: 'Coiffure Mariée', url: '/images/services/coiffure-de-mariee.png' },
-                                                { label: 'Coupe Homme', url: '/images/services/coupe-homme.png' }
-                                              ]}
-                                            />
+                                    <label className="flex items-center justify-between gap-2 cursor-pointer text-[11px] font-semibold text-stone-700">
+                                      <span>Afficher les catégories</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showCategories !== false}
+                                        onChange={(e) => updateSelectedSetting('showCategories', e.target.checked)}
+                                        className="w-4 h-4 rounded accent-amber-600 cursor-pointer"
+                                      />
+                                    </label>
 
-                                            <div className="grid grid-cols-2 gap-2">
-                                              <div>
-                                                <label className="block text-[10px] font-bold text-stone-600 mb-1">Titre</label>
-                                                <input
-                                                  type="text"
-                                                  value={item.title || ''}
-                                                  onChange={(e) => updateItem('title', e.target.value)}
-                                                  placeholder="Ex: Balayage Miel..."
-                                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
-                                                />
-                                              </div>
-                                              <div>
-                                                <label className="block text-[10px] font-bold text-stone-600 mb-1">Catégorie</label>
-                                                <input
-                                                  type="text"
-                                                  value={item.category || ''}
-                                                  onChange={(e) => updateItem('category', e.target.value)}
-                                                  placeholder="Ex: Coupe Femme..."
-                                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1 text-xs outline-none focus:border-amber-500 text-stone-700"
-                                                />
-                                              </div>
-                                            </div>
-                                          </div>
-                                        );
-                                      });
-                                    })()}
+                                    <label className="flex items-center justify-between gap-2 cursor-pointer text-[11px] font-semibold text-stone-700">
+                                      <span>Zoom plein écran au clic (Lightbox)</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.enableLightbox !== false}
+                                        onChange={(e) => updateSelectedSetting('enableLightbox', e.target.checked)}
+                                        className="w-4 h-4 rounded accent-amber-600 cursor-pointer"
+                                      />
+                                    </label>
+                                  </div>
+
+                                  {/* Section 3 : Bandeau d'invitation bas de galerie */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <label className="flex items-center justify-between gap-2 cursor-pointer text-xs font-bold text-stone-900 border-b border-stone-200 pb-2">
+                                      <span>Bandeau d’invitation bas de galerie</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showFooterCta !== false}
+                                        onChange={(e) => updateSelectedSetting('showFooterCta', e.target.checked)}
+                                        className="w-4 h-4 rounded accent-amber-600 cursor-pointer"
+                                      />
+                                    </label>
+                                    {selectedSection.settings?.showFooterCta !== false && (
+                                      <div className="space-y-2.5 pt-1">
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.footerCtaTitle !== undefined ? selectedSection.settings.footerCtaTitle : 'Inspiré par l’un de nos looks ?'}
+                                          onChange={(e) => updateSelectedSetting('footerCtaTitle', e.target.value)}
+                                          placeholder="Titre de l'invitation..."
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.footerCtaSubtitle !== undefined ? selectedSection.settings.footerCtaSubtitle : 'Montrez cette réalisation à votre coiffeur lors de votre rendez-vous.'}
+                                          onChange={(e) => updateSelectedSetting('footerCtaSubtitle', e.target.value)}
+                                          placeholder="Sous-titre..."
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                        />
+                                        <ButtonLinkControl
+                                          label="Bouton d'action"
+                                          pages={pages}
+                                          buttonText={selectedSection.settings?.footerCtaButtonText !== undefined ? selectedSection.settings.footerCtaButtonText : 'Prendre rendez-vous'}
+                                          buttonLink={selectedSection.settings?.footerCtaLink !== undefined ? selectedSection.settings.footerCtaLink : '/reservation'}
+                                          onTextChange={(text) => updateSelectedSetting('footerCtaButtonText', text)}
+                                          onLinkChange={(link) => updateSelectedSetting('footerCtaLink', link)}
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Source unique Espace Propriétaire */}
+                                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-2">
+                                    <div className="text-[11px] font-bold text-blue-900">
+                                      Source des photos : Espace Propriétaire ({(site?.galleryItems || []).length} photo{(site?.galleryItems || []).length > 1 ? 's' : ''})
+                                    </div>
+                                    <p className="text-[10px] text-blue-800/80 leading-relaxed">
+                                      Les réalisations affichées proviennent directement de votre catalogue propriétaire.
+                                    </p>
+                                    <Link
+                                      href={`/dashboard/sites/${siteId}`}
+                                      className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-700 hover:underline"
+                                    >
+                                      <ExternalLink className="w-3 h-3" />
+                                      <span>Gérer les photos dans l’Espace Propriétaire</span>
+                                    </Link>
                                   </div>
                                 </div>
                               ) : (selectedSection.type === 'salon_footer' || selectedSection.type === 'footer') ? (
@@ -3035,6 +3401,743 @@ function VisualEditorContent() {
                                     </div>
                                   </div>
                                 </div>
+                              ) : selectedSection.type === 'presentation' ? (
+                                <div className="space-y-4">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <div className="border-b border-stone-200 pb-2">
+                                      <span className="text-xs font-bold text-stone-900">Présentation du salon</span>
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Sur-titre</label>
+                                      <input
+                                        type="text"
+                                        value={selectedSection.settings?.tagline !== undefined ? selectedSection.settings.tagline : ''}
+                                        onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                        placeholder="Ex: - À propos de nous"
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono uppercase outline-none focus:border-amber-500 text-stone-700"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre de la section</label>
+                                      <input
+                                        type="text"
+                                        value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : ''}
+                                        onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                        placeholder="Ex: Une passion, un savoir-faire"
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500 text-stone-900"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Description</label>
+                                      <textarea
+                                        rows={4}
+                                        value={selectedSection.settings?.description !== undefined ? selectedSection.settings.description : ''}
+                                        onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                        placeholder="Présentez votre salon..."
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs leading-relaxed outline-none focus:border-amber-500 text-stone-700 resize-y"
+                                      />
+                                    </div>
+                                    <ButtonLinkControl
+                                      label="Bouton"
+                                      pages={pages}
+                                      buttonText={selectedSection.settings?.buttonText !== undefined ? selectedSection.settings.buttonText : (selectedSection.settings?.ctaPrimaryText || 'En savoir plus')}
+                                      buttonLink={selectedSection.settings?.buttonLink !== undefined ? selectedSection.settings.buttonLink : (selectedSection.settings?.ctaPrimaryLink || '#reservation')}
+                                      onTextChange={(text) => updateSelectedSetting('buttonText', text)}
+                                      onLinkChange={(link) => updateSelectedSetting('buttonLink', link)}
+                                    />
+                                    <ImageFrameControl
+                                      label="Photo de présentation"
+                                      value={selectedSection.settings?.imageUrl || ''}
+                                      onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
+                                      aspectRatio="video"
+                                      quickOptions={[
+                                        { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
+                                        { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
+                                        { label: 'Slide 1', url: '/images/slides/slide-1.png' }
+                                      ]}
+                                    />
+                                  </div>
+
+                                  {/* Points forts éditables (Highlights) */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                                      <span className="text-xs font-bold text-stone-900">Cartes Points forts</span>
+                                      <label className="flex items-center gap-1.5 text-[10px] font-bold text-stone-700 cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={selectedSection.settings?.showHighlights !== false}
+                                          onChange={(e) => updateSelectedSetting('showHighlights', e.target.checked)}
+                                          className="w-3.5 h-3.5 accent-amber-600"
+                                        />
+                                        <span>Afficher</span>
+                                      </label>
+                                    </div>
+
+                                    {selectedSection.settings?.showHighlights !== false && (() => {
+                                      const defaultHl = [
+                                        { icon: 'Diamond', title: 'Qualité premium', desc: 'Des prestations haut de gamme' },
+                                        { icon: 'Heart', title: 'Équipe experte', desc: 'Des coiffeurs passionnés' },
+                                        { icon: 'Smile', title: 'Satisfaction garantie', desc: 'Votre bonheur, notre priorité' }
+                                      ];
+                                      const currentHl: any[] = Array.isArray(selectedSection.settings?.highlights) && selectedSection.settings.highlights.length > 0
+                                        ? selectedSection.settings.highlights
+                                        : defaultHl;
+
+                                      return (
+                                        <div className="space-y-2.5">
+                                          <div className="grid grid-cols-2 gap-1.5">
+                                            {[
+                                              { id: 'rotating', label: 'Intermittence' },
+                                              { id: 'grid', label: 'Liste empilée' }
+                                            ].map((m) => (
+                                              <button
+                                                key={m.id}
+                                                type="button"
+                                                onClick={() => updateSelectedSetting('highlightsMode', m.id)}
+                                                className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                                                  (selectedSection.settings?.highlightsMode || 'rotating') === m.id
+                                                    ? 'bg-slate-900 text-white border-slate-900'
+                                                    : 'bg-white text-stone-700 border-stone-200'
+                                                }`}
+                                              >
+                                                {m.label}
+                                              </button>
+                                            ))}
+                                          </div>
+
+                                          {currentHl.map((hl, idx) => (
+                                            <div key={idx} className="p-2.5 bg-white border border-stone-200 rounded-xl space-y-2">
+                                              <div className="flex items-center justify-between gap-1.5">
+                                                <select
+                                                  value={hl.icon || 'Diamond'}
+                                                  onChange={(e) => {
+                                                    const next = [...currentHl];
+                                                    next[idx] = { ...next[idx], icon: e.target.value };
+                                                    updateSelectedSetting('highlights', next);
+                                                  }}
+                                                  className="bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[10px] font-semibold outline-none"
+                                                >
+                                                  <option value="Diamond">Diamant</option>
+                                                  <option value="Heart">Cœur</option>
+                                                  <option value="Smile">Sourire</option>
+                                                  <option value="Sparkles">Étoiles</option>
+                                                  <option value="Award">Trophée</option>
+                                                  <option value="ShieldCheck">Garantie</option>
+                                                  <option value="Scissors">Ciseaux</option>
+                                                </select>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => updateSelectedSetting('highlights', currentHl.filter((_, i) => i !== idx))}
+                                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded"
+                                                  title="Supprimer"
+                                                >
+                                                  <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                              </div>
+                                              <input
+                                                type="text"
+                                                value={hl.title || ''}
+                                                onChange={(e) => {
+                                                  const next = [...currentHl];
+                                                  next[idx] = { ...next[idx], title: e.target.value };
+                                                  updateSelectedSetting('highlights', next);
+                                                }}
+                                                placeholder="Titre du point fort..."
+                                                className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1 text-xs font-semibold outline-none focus:border-amber-500"
+                                              />
+                                              <input
+                                                type="text"
+                                                value={hl.desc || ''}
+                                                onChange={(e) => {
+                                                  const next = [...currentHl];
+                                                  next[idx] = { ...next[idx], desc: e.target.value };
+                                                  updateSelectedSetting('highlights', next);
+                                                }}
+                                                placeholder="Sous-titre..."
+                                                className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1 text-[11px] outline-none focus:border-amber-500"
+                                              />
+                                            </div>
+                                          ))}
+
+                                          <button
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('highlights', [...currentHl, { icon: 'Sparkles', title: 'Nouvel atout', desc: 'Description courte' }])}
+                                            className="w-full py-1.5 rounded-xl border border-dashed border-amber-400 bg-amber-50/60 text-amber-800 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                                          >
+                                            <Plus className="w-3.5 h-3.5" />
+                                            <span>Ajouter une carte</span>
+                                          </button>
+                                        </div>
+                                      );
+                                    })()}
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'team' ? (
+                                <div className="space-y-4">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <div className="border-b border-stone-200 pb-2">
+                                      <span className="text-xs font-bold text-stone-900">En-tête Notre équipe</span>
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre principal</label>
+                                      <input
+                                        type="text"
+                                        value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Notre équipe'}
+                                        onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Description</label>
+                                      <textarea
+                                        rows={2}
+                                        value={selectedSection.settings?.description !== undefined ? selectedSection.settings.description : 'Des professionnels à votre écoute'}
+                                        onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">Membres affichés</label>
+                                      <div className="grid grid-cols-4 gap-1.5">
+                                        {[{ v: 2, l: '2' }, { v: 4, l: '4' }, { v: 6, l: '6' }, { v: 0, l: 'Tous' }].map((o) => (
+                                          <button
+                                            key={o.v}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('maxItems', o.v)}
+                                            className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                                              (selectedSection.settings?.maxItems ?? 4) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
+                                            }`}
+                                          >
+                                            {o.l}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                      <span>Afficher les biographies</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showBio === true}
+                                        onChange={(e) => updateSelectedSetting('showBio', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                      <span>Afficher les spécialités</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showSpecialties === true}
+                                        onChange={(e) => updateSelectedSetting('showSpecialties', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                  </div>
+
+                                  {/* Encart promotionnel latéral */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <label className="flex items-center justify-between cursor-pointer text-xs font-bold text-stone-900 border-b border-stone-200 pb-2">
+                                      <span>Encart promotionnel latéral</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showPromoBanner !== false}
+                                        onChange={(e) => updateSelectedSetting('showPromoBanner', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                    {selectedSection.settings?.showPromoBanner !== false && (
+                                      <div className="space-y-3">
+                                        <div>
+                                          <label className="block text-[11px] font-bold text-stone-700 mb-1">Texte de l’encart</label>
+                                          <textarea
+                                            rows={3}
+                                            value={selectedSection.settings?.promoTitle !== undefined ? selectedSection.settings.promoTitle : 'Une équipe de passionnés dédiée à votre beauté'}
+                                            onChange={(e) => updateSelectedSetting('promoTitle', e.target.value)}
+                                            className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                          />
+                                        </div>
+                                        <ButtonLinkControl
+                                          label="Bouton de l’encart"
+                                          pages={pages}
+                                          buttonText={selectedSection.settings?.promoButtonText !== undefined ? selectedSection.settings.promoButtonText : 'Rencontrer l’équipe'}
+                                          buttonLink={selectedSection.settings?.promoButtonLink !== undefined ? selectedSection.settings.promoButtonLink : '/reservation'}
+                                          onTextChange={(t) => updateSelectedSetting('promoButtonText', t)}
+                                          onLinkChange={(l) => updateSelectedSetting('promoButtonLink', l)}
+                                        />
+                                        <ImageFrameControl
+                                          label="Photo de l’encart"
+                                          value={selectedSection.settings?.promoImageUrl !== undefined ? selectedSection.settings.promoImageUrl : 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80'}
+                                          onChange={(url) => updateSelectedSettings({ promoImageUrl: url }, true)}
+                                          aspectRatio="video"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-1.5">
+                                    <div className="text-[11px] font-bold text-blue-900">
+                                      Source des collaborateurs : Espace Propriétaire ({(site?.teamMembers || []).length})
+                                    </div>
+                                    <Link href={`/dashboard/sites/${siteId}`} className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:underline">
+                                      <ExternalLink className="w-3 h-3" />
+                                      <span>Gérer l’équipe dans l’Espace Propriétaire</span>
+                                    </Link>
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'services_featured' ? (
+                                <div className="space-y-4">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <div className="border-b border-stone-200 pb-2">
+                                      <span className="text-xs font-bold text-stone-900">Présentation des prestations</span>
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Sur-titre (optionnel)</label>
+                                      <input
+                                        type="text"
+                                        value={selectedSection.settings?.tagline !== undefined ? selectedSection.settings.tagline : ''}
+                                        onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre principal</label>
+                                      <input
+                                        type="text"
+                                        value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Nos prestations'}
+                                        onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Description</label>
+                                      <textarea
+                                        rows={2}
+                                        value={selectedSection.settings?.description !== undefined ? selectedSection.settings.description : 'Des services sur mesure pour tous vos besoins'}
+                                        onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">Prestations affichées</label>
+                                      <div className="grid grid-cols-4 gap-1.5">
+                                        {[{ v: 3, l: '3' }, { v: 6, l: '6' }, { v: 9, l: '9' }, { v: 0, l: 'Toutes' }].map((o) => (
+                                          <button
+                                            key={o.v}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('maxItems', o.v)}
+                                            className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                                              (selectedSection.settings?.maxItems ?? 6) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
+                                            }`}
+                                          >
+                                            {o.l}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                      <span>Afficher les tarifs</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showPrices !== false}
+                                        onChange={(e) => updateSelectedSetting('showPrices', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                      <span>Afficher les durées</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showDurations === true}
+                                        onChange={(e) => updateSelectedSetting('showDurations', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                    <ButtonLinkControl
+                                      label="Bouton « Voir plus / Réserver » (optionnel)"
+                                      pages={pages}
+                                      buttonText={selectedSection.settings?.buttonText || ''}
+                                      buttonLink={selectedSection.settings?.buttonLink || '/soins'}
+                                      onTextChange={(t) => updateSelectedSetting('buttonText', t)}
+                                      onLinkChange={(l) => updateSelectedSetting('buttonLink', l)}
+                                      placeholderText="Ex: Voir toutes nos prestations"
+                                    />
+                                  </div>
+                                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-1.5">
+                                    <div className="text-[11px] font-bold text-blue-900">
+                                      Source des prestations : Espace Propriétaire ({(site?.services || []).length})
+                                    </div>
+                                    <Link href={`/dashboard/sites/${siteId}`} className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:underline">
+                                      <ExternalLink className="w-3 h-3" />
+                                      <span>Gérer les soins et tarifs dans l’Espace Propriétaire</span>
+                                    </Link>
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'testimonials' ? (
+                                <div className="space-y-4">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                    <div className="border-b border-stone-200 pb-2">
+                                      <span className="text-xs font-bold text-stone-900">Présentation des témoignages</span>
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre principal</label>
+                                      <input
+                                        type="text"
+                                        value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Témoignages'}
+                                        onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre (optionnel)</label>
+                                      <textarea
+                                        rows={2}
+                                        value={selectedSection.settings?.description || ''}
+                                        onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                        placeholder="Ex: La satisfaction de nos clients..."
+                                        className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">Avis affichés</label>
+                                      <div className="grid grid-cols-3 gap-1.5">
+                                        {[{ v: 3, l: '3 avis' }, { v: 6, l: '6 avis' }, { v: 0, l: 'Tous' }].map((o) => (
+                                          <button
+                                            key={o.v}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('maxItems', o.v)}
+                                            className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                                              (selectedSection.settings?.maxItems ?? 3) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
+                                            }`}
+                                          >
+                                            {o.l}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                      <span>Afficher les étoiles</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showStars !== false}
+                                        onChange={(e) => updateSelectedSetting('showStars', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                      <span>Afficher les avatars</span>
+                                      <input
+                                        type="checkbox"
+                                        checked={selectedSection.settings?.showAvatars !== false}
+                                        onChange={(e) => updateSelectedSetting('showAvatars', e.target.checked)}
+                                        className="w-4 h-4 accent-amber-600"
+                                      />
+                                    </label>
+                                  </div>
+                                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl text-[11px] text-blue-900">
+                                    <strong>Source des avis :</strong> Espace Propriétaire ({(site?.reviews || []).length} avis enregistré{(site?.reviews || []).length > 1 ? 's' : ''}).
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'cta_banner' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                  <div className="border-b border-stone-200 pb-2">
+                                    <span className="text-xs font-bold text-stone-900">Bannière Appel à l’Action</span>
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre</label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.title !== undefined ? selectedSection.settings.title : ''}
+                                      onChange={(e) => updateSelectedSetting('title', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre</label>
+                                    <textarea
+                                      rows={3}
+                                      value={selectedSection.settings?.subtitle !== undefined ? selectedSection.settings.subtitle : ''}
+                                      onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500 resize-y"
+                                    />
+                                  </div>
+                                  <ButtonLinkControl
+                                    label="Bouton"
+                                    pages={pages}
+                                    buttonText={selectedSection.settings?.buttonText !== undefined ? selectedSection.settings.buttonText : 'Réserver maintenant'}
+                                    buttonLink={selectedSection.settings?.buttonLink !== undefined ? selectedSection.settings.buttonLink : '/reservation'}
+                                    onTextChange={(t) => updateSelectedSetting('buttonText', t)}
+                                    onLinkChange={(l) => updateSelectedSetting('buttonLink', l)}
+                                  />
+                                  <ImageFrameControl
+                                    label="Image latérale (optionnelle)"
+                                    value={selectedSection.settings?.imageUrl || ''}
+                                    onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
+                                    aspectRatio="square"
+                                  />
+                                </div>
+                              ) : selectedSection.type === 'booking_engine' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                  <div className="border-b border-stone-200 pb-2">
+                                    <span className="text-xs font-bold text-stone-900">Module Réservation</span>
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Badge d’en-tête</label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.badgeText !== undefined ? selectedSection.settings.badgeText : 'Réservation en Temps Réel'}
+                                      onChange={(e) => updateSelectedSetting('badgeText', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre</label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Réservez votre moment beauté'}
+                                      onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre</label>
+                                    <textarea
+                                      rows={3}
+                                      value={selectedSection.settings?.subtitle !== undefined ? selectedSection.settings.subtitle : 'Sélectionnez votre prestation, votre coiffeur et confirmez votre créneau.'}
+                                      onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500 resize-y"
+                                    />
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'hero_simple' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                  <div className="border-b border-stone-200 pb-2">
+                                    <span className="text-xs font-bold text-stone-900">Bannière Simple</span>
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Sur-titre</label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.tagline || ''}
+                                      onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs uppercase outline-none focus:border-amber-500"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre</label>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.title || ''}
+                                      onChange={(e) => updateSelectedSetting('title', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre</label>
+                                    <textarea
+                                      rows={3}
+                                      value={selectedSection.settings?.subtitle || ''}
+                                      onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500 resize-y"
+                                    />
+                                  </div>
+                                  <ButtonLinkControl
+                                    label="Bouton (optionnel)"
+                                    pages={pages}
+                                    buttonText={selectedSection.settings?.ctaPrimaryText || ''}
+                                    buttonLink={selectedSection.settings?.ctaPrimaryLink || '/reservation'}
+                                    onTextChange={(t) => updateSelectedSetting('ctaPrimaryText', t)}
+                                    onLinkChange={(l) => updateSelectedSetting('ctaPrimaryLink', l)}
+                                  />
+                                  <ImageFrameControl
+                                    label="Image d’arrière-plan"
+                                    value={selectedSection.settings?.bgImageUrl || ''}
+                                    onChange={(url) => updateSelectedSettings({ bgImageUrl: url }, true)}
+                                    aspectRatio="video"
+                                  />
+                                </div>
+                              ) : selectedSection.type === 'features' ? (
+                                <div className="space-y-3">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Points Clés & Valeurs</span>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.tagline || ''}
+                                      onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                      placeholder="Sur-titre..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.heading || ''}
+                                      onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                      placeholder="Titre..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                    />
+                                    <textarea
+                                      rows={2}
+                                      value={selectedSection.settings?.description || ''}
+                                      onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                      placeholder="Description..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                    />
+                                  </div>
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Cartes ({(selectedSection.settings?.items || []).length})</span>
+                                    {(() => {
+                                      const currentItems: any[] = Array.isArray(selectedSection.settings?.items) ? selectedSection.settings.items : [];
+                                      return (
+                                        <div className="space-y-2">
+                                          {currentItems.map((it, idx) => (
+                                            <div key={idx} className="p-2 bg-white border border-stone-200 rounded-xl space-y-1.5">
+                                              <div className="flex items-center justify-between gap-1.5">
+                                                <select
+                                                  value={it.icon || 'ShieldCheck'}
+                                                  onChange={(e) => {
+                                                    const next = [...currentItems];
+                                                    next[idx] = { ...next[idx], icon: e.target.value };
+                                                    updateSelectedSetting('items', next);
+                                                  }}
+                                                  className="bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[10px] font-semibold"
+                                                >
+                                                  <option value="ShieldCheck">Garantie</option>
+                                                  <option value="Sparkles">Étoiles</option>
+                                                  <option value="Award">Trophée</option>
+                                                  <option value="Compass">Boussole</option>
+                                                  <option value="Heart">Cœur</option>
+                                                  <option value="Star">Étoile</option>
+                                                </select>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => updateSelectedSetting('items', currentItems.filter((_, i) => i !== idx))}
+                                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded"
+                                                >
+                                                  <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                              </div>
+                                              <input
+                                                type="text"
+                                                value={it.title || ''}
+                                                onChange={(e) => {
+                                                  const next = [...currentItems];
+                                                  next[idx] = { ...next[idx], title: e.target.value };
+                                                  updateSelectedSetting('items', next);
+                                                }}
+                                                placeholder="Titre..."
+                                                className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-xs font-semibold"
+                                              />
+                                              <textarea
+                                                rows={2}
+                                                value={it.description || ''}
+                                                onChange={(e) => {
+                                                  const next = [...currentItems];
+                                                  next[idx] = { ...next[idx], description: e.target.value };
+                                                  updateSelectedSetting('items', next);
+                                                }}
+                                                placeholder="Description..."
+                                                className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px] resize-y"
+                                              />
+                                            </div>
+                                          ))}
+                                          <button
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('items', [...currentItems, { icon: 'Sparkles', title: 'Nouvel engagement', description: 'Description courte' }])}
+                                            className="w-full py-1.5 rounded-xl border border-dashed border-amber-400 bg-amber-50/60 text-amber-800 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                                          >
+                                            <Plus className="w-3.5 h-3.5" />
+                                            <span>Ajouter un point clé</span>
+                                          </button>
+                                        </div>
+                                      );
+                                    })()}
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'products_grid' ? (
+                                <div className="space-y-3">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Catalogue Produits</span>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.tagline || ''}
+                                      onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                      placeholder="Sur-titre..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Notre Boutique'}
+                                      onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                      placeholder="Titre..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                    />
+                                    <textarea
+                                      rows={2}
+                                      value={selectedSection.settings?.description || ''}
+                                      onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                      placeholder="Description..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                    />
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-stone-600 mb-1">Produits affichés</label>
+                                      <div className="grid grid-cols-4 gap-1.5">
+                                        {[{ v: 4, l: '4' }, { v: 8, l: '8' }, { v: 12, l: '12' }, { v: 0, l: 'Tous' }].map((o) => (
+                                          <button
+                                            key={o.v}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('maxItems', o.v)}
+                                            className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                                              (selectedSection.settings?.maxItems ?? 8) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
+                                            }`}
+                                          >
+                                            {o.l}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl text-[11px] text-blue-900">
+                                    <strong>Source des produits :</strong> Espace Propriétaire ({(site?.products || []).length}).
+                                  </div>
+                                </div>
+                              ) : selectedSection.type === 'contact_form' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                  <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Formulaire de Contact</span>
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.tagline || ''}
+                                    onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                    placeholder="Sur-titre..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.heading !== undefined ? selectedSection.settings.heading : 'Contactez-nous'}
+                                    onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                    placeholder="Titre..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                  />
+                                  <textarea
+                                    rows={2}
+                                    value={selectedSection.settings?.description || ''}
+                                    onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                    placeholder="Description..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.buttonText !== undefined ? selectedSection.settings.buttonText : 'Envoyer le message'}
+                                    onChange={(e) => updateSelectedSetting('buttonText', e.target.value)}
+                                    placeholder="Texte du bouton d'envoi..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
+                                  />
+                                  <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer pt-1">
+                                    <span>Afficher la carte Coordonnées</span>
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedSection.settings?.showContactInfo !== false}
+                                      onChange={(e) => updateSelectedSetting('showContactInfo', e.target.checked)}
+                                      className="w-4 h-4 accent-amber-600"
+                                    />
+                                  </label>
+                                </div>
                               ) : (
                                 <>
                                   {selectedSection.settings?.title !== undefined && (
@@ -3116,6 +4219,7 @@ function VisualEditorContent() {
                                   {(selectedSection.settings?.ctaPrimaryText !== undefined || selectedSection.settings?.buttonText !== undefined) && (
                                     <ButtonLinkControl
                                       label="Bouton"
+                                      pages={pages}
                                       buttonText={selectedSection.settings.ctaPrimaryText !== undefined ? selectedSection.settings.ctaPrimaryText : (selectedSection.settings.buttonText || '')}
                                       buttonLink={selectedSection.settings.ctaPrimaryLink !== undefined ? selectedSection.settings.ctaPrimaryLink : (selectedSection.settings.buttonLink || '')}
                                       onTextChange={(text) => {
@@ -3989,11 +5093,16 @@ function VisualEditorContent() {
                     section={section}
                     isSelected={isSelected}
                     onSelect={() => handleSelectSection(section.id)}
+                    onNavigatePage={(slug) => {
+                      const target = pages.find((p: any) => (slug === '' ? p.is_home === 1 || !p.slug : p.slug === slug));
+                      if (target) handleSwitchPage(target.id);
+                    }}
                     siteTheme={site?.globalTheme}
                     siteData={{
                       siteId: site?.id,
                       subdomain: site?.subdomain_slug,
                       companyInfo: site?.companyInfo,
+                      pages: pages.map((p: any) => ({ id: p.id, slug: p.slug, title: p.title, is_home: p.is_home })),
                       products: site?.products || [],
                       services: site?.services || [],
                       teamMembers: site?.teamMembers || [],
