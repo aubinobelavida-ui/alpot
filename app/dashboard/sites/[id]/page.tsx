@@ -57,6 +57,7 @@ import {
   ShieldAlert,
   FileDown
 } from 'lucide-react';
+import StudioProDashboard, { PrefilledBookingOpts } from '@/components/dashboard/StudioProDashboard';
 
 // Comprehensive Theme Presets for the entire Client Space
 type DashboardThemeKey = 'gold-black' | 'champagne-rose' | 'emerald-gold' | 'sapphire-gold' | 'cognac-amber';
@@ -230,10 +231,39 @@ export default function ClientDashboardPage() {
   const [homePageId, setHomePageId] = useState<string>('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Active theme & Custom Button Color
+  // Active layout mode ('classic' | 'studio'), theme & Custom Button Color
+  const [dashboardLayout, setDashboardLayout] = useState<'classic' | 'studio'>('studio');
   const [currentThemeKey, setCurrentThemeKey] = useState<DashboardThemeKey>('gold-black');
   const [customButtonColor, setCustomButtonColor] = useState<string | null>(null);
   const [customButtonTextColor, setCustomButtonTextColor] = useState<string | null>(null);
+
+  const handleLayoutChange = async (nextLayout: 'classic' | 'studio') => {
+    setDashboardLayout(nextLayout);
+    localStorage.setItem(`helpot_layout_${siteId}`, nextLayout);
+    triggerToast(
+      nextLayout === 'studio'
+        ? 'Affichage « Studio Pro » activé'
+        : 'Affichage « Classique Prestige » activé'
+    );
+    try {
+      const updatedTheme = {
+        ...(site?.globalTheme || {}),
+        dashboardTheme: currentThemeKey,
+        dashboardLayout: nextLayout,
+        ...(customButtonColor
+          ? { buttonColor: customButtonColor, buttonTextColor: customButtonTextColor || '#ffffff' }
+          : {})
+      };
+      setSite((prev: any) => (prev ? { ...prev, globalTheme: updatedTheme } : prev));
+      await fetch(`/api/sites/${siteId}/business-data`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ globalTheme: updatedTheme })
+      });
+    } catch (e) {
+      console.warn('Failed to persist dashboard layout:', e);
+    }
+  };
 
   const applyAndSaveButtonColor = async (bg: string | null, text: string | null = '#ffffff') => {
     setCustomButtonColor(bg);
@@ -250,6 +280,7 @@ export default function ClientDashboardPage() {
       const updatedTheme = {
         ...(site?.globalTheme || {}),
         dashboardTheme: currentThemeKey,
+        dashboardLayout,
         buttonColor: bg || null,
         buttonTextColor: bg ? (text || '#ffffff') : null
       };
@@ -453,7 +484,11 @@ export default function ClientDashboardPage() {
           }
         } catch { }
 
-        // Load saved theme preference if any
+        // Load saved layout & theme preference if any
+        const savedLayout = localStorage.getItem(`helpot_layout_${siteId}`);
+        if (savedLayout === 'classic' || savedLayout === 'studio') {
+          setDashboardLayout(savedLayout);
+        }
         const savedTheme = localStorage.getItem(`helpot_theme_${siteId}`) as DashboardThemeKey;
         if (savedTheme && DASHBOARD_THEMES[savedTheme]) {
           setCurrentThemeKey(savedTheme);
@@ -472,7 +507,11 @@ export default function ClientDashboardPage() {
 
         const s = data.site;
         setSite(s);
-        // Server / DB theme & button color are authoritative across sessions & devices
+        // Server / DB layout, theme & button color are authoritative across sessions & devices
+        if (s.globalTheme?.dashboardLayout === 'classic' || s.globalTheme?.dashboardLayout === 'studio') {
+          setDashboardLayout(s.globalTheme.dashboardLayout);
+          localStorage.setItem(`helpot_layout_${siteId}`, s.globalTheme.dashboardLayout);
+        }
         if (s.globalTheme?.dashboardTheme && DASHBOARD_THEMES[s.globalTheme.dashboardTheme as DashboardThemeKey]) {
           const dbThemeKey = s.globalTheme.dashboardTheme as DashboardThemeKey;
           setCurrentThemeKey(dbThemeKey);
@@ -566,6 +605,7 @@ export default function ClientDashboardPage() {
       const updatedTheme = {
         ...(site?.globalTheme || {}),
         dashboardTheme: themeKey,
+        dashboardLayout,
         ...(customButtonColor ? {
           buttonColor: customButtonColor,
           buttonTextColor: customButtonTextColor || '#ffffff'
@@ -953,6 +993,44 @@ ${brandName}`
         body: JSON.stringify({ bookingId, status: nextStatus })
       });
     } catch { }
+  };
+
+  // Explicit booking status setter (used by Studio Pro calendar & cards)
+  const handleSetBookingStatus = async (
+    bookingId: string,
+    nextStatus: 'CONFIRMED' | 'PENDING' | 'COMPLETED' | 'CANCELLED'
+  ) => {
+    const labels: Record<string, string> = {
+      CONFIRMED: 'Confirmé',
+      PENDING: 'En attente',
+      COMPLETED: 'Terminé',
+      CANCELLED: 'Annulé'
+    };
+    setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: nextStatus } : b));
+    triggerToast(`Statut mis à jour : ${labels[nextStatus] || nextStatus}`);
+    try {
+      await fetch(`/api/sites/${siteId}/bookings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId, status: nextStatus })
+      });
+    } catch { }
+  };
+
+  // Open booking drawer with optional pre-filled slot/client info
+  const openBookingDrawerPrefilled = (opts?: PrefilledBookingOpts) => {
+    if (opts?.date) setNewBookingDate(opts.date);
+    if (opts?.time) setNewBookingTime(opts.time);
+    if (opts?.stylist) setNewBookingStylist(opts.stylist);
+    if (opts?.clientName !== undefined) setNewBookingClientName(opts.clientName);
+    if (opts?.clientEmail !== undefined) setNewBookingClientEmail(opts.clientEmail);
+    if (opts?.clientPhone !== undefined) setNewBookingClientPhone(opts.clientPhone);
+    if (opts?.service) {
+      setNewBookingService(opts.service);
+      const matched = services.find((s) => s.title === opts.service);
+      if (matched) setNewBookingPrice(Number(matched.price_starting_at || matched.price || 45));
+    }
+    setIsBookingDrawerOpen(true);
   };
 
   // Delete booking permanently
@@ -1461,10 +1539,54 @@ ${brandName}`
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* 1. LEFT SIDEBAR                                          */}
-      {/* ======================================================== */}
-      <aside
+      {dashboardLayout === 'studio' ? (
+        <StudioProDashboard
+          siteId={siteId}
+          site={site}
+          brandName={brandName}
+          subtitle={subtitle}
+          logoUrl={logoUrl}
+          currentUser={currentUser}
+          bookings={bookings}
+          services={services}
+          teamMembers={teamMembers}
+          galleryItems={galleryItems}
+          activeBookings={activeBookings}
+          totalRevenue={totalRevenue}
+          onSwitchLayout={handleLayoutChange}
+          onOpenBookingDrawer={openBookingDrawerPrefilled}
+          onUpdateBookingStatus={handleSetBookingStatus}
+          onDeleteBooking={handleDeleteBooking}
+          onOpenAddServiceModal={() => setShowAddServiceModal(true)}
+          onOpenEditService={handleOpenEditService}
+          onDeleteService={handleDeleteService}
+          onOpenEditPricesModal={() => setShowEditPricesModal(true)}
+          onOpenAddMemberModal={() => setShowAddMemberModal(true)}
+          onOpenEditMember={handleOpenEditMember}
+          onToggleMemberActive={handleToggleMemberActive}
+          onDeleteMember={handleDeleteMember}
+          onOpenGalleryModal={() => setShowGalleryModal(true)}
+          onOpenEditGalleryItem={handleOpenEditGalleryItem}
+          onDeleteGalleryItem={handleDeleteGalleryItem}
+          onMoveGalleryItem={handleMoveGalleryItem}
+          onUploadGalleryPhoto={handleUploadGalleryPhoto}
+          uploadingGallery={uploadingGallery}
+          onOpenSettingsModal={() => setShowSettingsModal(true)}
+          onOpenThemeModal={() => setShowThemeModal(true)}
+          onOpenDomainModal={() => setShowDomainModal(true)}
+          onOpenTransactionalModal={() => setShowTransactionalModal(true)}
+          onOpenRgpdModal={() => setShowRgpdModal(true)}
+          onOpenAssistanceModal={() => setShowAssistanceModal(true)}
+          onOpenCameraModal={() => setShowCameraModal(true)}
+          onLogout={() => router.push('/login')}
+          triggerToast={triggerToast}
+        />
+      ) : (
+        <>
+          {/* ======================================================== */}
+          {/* 1. LEFT SIDEBAR                                          */}
+          {/* ======================================================== */}
+          <aside
         className={`fixed inset-y-0 left-0 z-40 w-64 text-white flex flex-col justify-between transition-all duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         style={{ backgroundColor: currentTheme.sidebarBg }}
@@ -1753,8 +1875,28 @@ ${brandName}`
             </div>
           </div>
 
-          {/* Right Action Icons: Notification, Palette Theme Switcher, Assistance */}
+          {/* Right Action Icons: Display Mode Switcher, Notification, Palette Theme Switcher, Assistance */}
           <div className="flex items-center gap-2 sm:gap-3">
+
+            {/* Display Mode Switcher (Classique | Studio Pro) */}
+            <div
+              className="flex items-center p-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px]"
+              title="Changer l'affichage de l'espace propriétaire"
+            >
+              <button
+                type="button"
+                className="px-2.5 py-1 rounded-full font-bold bg-white text-slate-900 shadow-2xs"
+              >
+                Classique
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLayoutChange('studio')}
+                className="px-2.5 py-1 rounded-full font-semibold text-slate-500 hover:text-orange-600 transition-colors cursor-pointer"
+              >
+                Studio Pro
+              </button>
+            </div>
 
             {/* Notification Bell */}
             <div className="relative">
@@ -3659,6 +3801,8 @@ ${brandName}`
         </div>
 
       </main>
+        </>
+      )}
 
       {/* ======================================================== */}
       {/* 7. MODAL: CAMERA / BANNER IMAGE CHANGER                  */}
