@@ -304,6 +304,18 @@ export default function ClientDashboardPage() {
     } : {})
   };
 
+  const isStudio = dashboardLayout === 'studio';
+  const modalTheme = isStudio
+    ? {
+        ...currentTheme,
+        accent: '#ff5722',
+        accentLight: '#fff1ec',
+        accentBorder: '#e2e8f0',
+        buttonBg: customButtonColor || '#ff5722',
+        buttonText: customButtonColor ? (customButtonTextColor || '#ffffff') : '#ffffff',
+      }
+    : currentTheme;
+
   // Salon identity data
   const [brandName, setBrandName] = useState('HairStudio');
   const [subtitle, setSubtitle] = useState('Beauté & Élégance');
@@ -1516,9 +1528,19 @@ ${brandName}`
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0f1015] flex flex-col items-center justify-center text-white">
-        <div className="w-12 h-12 border-4 border-[#d4af37] border-t-transparent rounded-full animate-spin" />
-        <p className="mt-4 text-sm font-serif text-slate-300">Chargement de votre espace {brandName}...</p>
+      <div
+        className={`min-h-screen flex flex-col items-center justify-center ${
+          isStudio ? 'bg-[#f4f5f8] text-slate-900' : 'bg-[#0f1015] text-white'
+        }`}
+      >
+        <div
+          className={`w-12 h-12 border-4 border-t-transparent rounded-full animate-spin ${
+            isStudio ? 'border-[#ff5722]' : 'border-[#d4af37]'
+          }`}
+        />
+        <p className={`mt-4 text-sm font-serif ${isStudio ? 'text-slate-600' : 'text-slate-300'}`}>
+          Chargement de votre espace {brandName}...
+        </p>
       </div>
     );
   }
@@ -1526,15 +1548,20 @@ ${brandName}`
   return (
     <div
       className="min-h-screen flex text-slate-900 font-sans transition-colors duration-300"
-      style={{ backgroundColor: currentTheme.mainBg }}
+      style={{ backgroundColor: isStudio ? '#f4f5f8' : currentTheme.mainBg }}
     >
 
       {/* Toast Notification */}
       {showNotificationToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#161920] border text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md"
-          style={{ borderColor: currentTheme.accent }}
+        <div
+          className={`fixed bottom-6 right-6 z-50 border px-5 py-3 rounded-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md ${
+            isStudio
+              ? 'bg-white border-orange-200 text-slate-900 shadow-xl'
+              : 'bg-[#161920] text-white shadow-2xl'
+          }`}
+          style={{ borderColor: isStudio ? '#fed7aa' : currentTheme.accent }}
         >
-          <CheckCircle2 className="w-5 h-5" style={{ color: currentTheme.accent }} />
+          <CheckCircle2 className="w-5 h-5" style={{ color: isStudio ? '#ff5722' : currentTheme.accent }} />
           <span className="text-xs font-semibold">{showNotificationToast}</span>
         </div>
       )}
@@ -3804,6 +3831,7 @@ ${brandName}`
         </>
       )}
 
+      <div className={isStudio ? 'studio-pro-modals' : ''}>
       {/* ======================================================== */}
       {/* 7. MODAL: CAMERA / BANNER IMAGE CHANGER                  */}
       {/* ======================================================== */}
@@ -3811,11 +3839,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Camera className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Camera className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Changer la photo de bannière Hero</h3>
               </div>
               <button
@@ -3832,7 +3860,7 @@ ${brandName}`
                 onClick={() => setCameraTab('gallery')}
                 className={`flex-1 py-2 rounded-lg font-bold transition-colors ${cameraTab === 'gallery' ? 'text-slate-950' : 'text-slate-400 hover:text-white'
                   }`}
-                style={cameraTab === 'gallery' ? { background: currentTheme.buttonBg, color: currentTheme.buttonText } : {}}
+                style={cameraTab === 'gallery' ? { background: modalTheme.buttonBg, color: modalTheme.buttonText } : {}}
               >
                 Galerie du salon
               </button>
@@ -3840,7 +3868,7 @@ ${brandName}`
                 onClick={() => setCameraTab('upload')}
                 className={`flex-1 py-2 rounded-lg font-bold transition-colors ${cameraTab === 'upload' ? 'text-slate-950' : 'text-slate-400 hover:text-white'
                   }`}
-                style={cameraTab === 'upload' ? { background: currentTheme.buttonBg, color: currentTheme.buttonText } : {}}
+                style={cameraTab === 'upload' ? { background: modalTheme.buttonBg, color: modalTheme.buttonText } : {}}
               >
                 Importer du PC
               </button>
@@ -3848,7 +3876,7 @@ ${brandName}`
                 onClick={() => setCameraTab('url')}
                 className={`flex-1 py-2 rounded-lg font-bold transition-colors ${cameraTab === 'url' ? 'text-slate-950' : 'text-slate-400 hover:text-white'
                   }`}
-                style={cameraTab === 'url' ? { background: currentTheme.buttonBg, color: currentTheme.buttonText } : {}}
+                style={cameraTab === 'url' ? { background: modalTheme.buttonBg, color: modalTheme.buttonText } : {}}
               >
                 URL Web
               </button>
@@ -3880,7 +3908,7 @@ ${brandName}`
               <div className="space-y-4 text-center py-4">
                 <label
                   className="border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors"
-                  style={{ borderColor: currentTheme.accentBorder }}
+                  style={{ borderColor: modalTheme.accentBorder }}
                 >
                   <input
                     type="file"
@@ -3890,9 +3918,9 @@ ${brandName}`
                     className="hidden"
                   />
                   {uploadingBanner ? (
-                    <RefreshCw className="w-8 h-8 animate-spin mb-3" style={{ color: currentTheme.accent }} />
+                    <RefreshCw className="w-8 h-8 animate-spin mb-3" style={{ color: modalTheme.accent }} />
                   ) : (
-                    <Upload className="w-8 h-8 mb-3" style={{ color: currentTheme.accent }} />
+                    <Upload className="w-8 h-8 mb-3" style={{ color: modalTheme.accent }} />
                   )}
                   <span className="text-sm font-bold text-white">
                     {uploadingBanner ? 'Téléversement en cours...' : 'Cliquez pour sélectionner une photo de votre PC'}
@@ -3919,7 +3947,7 @@ ${brandName}`
                   onClick={() => handleUpdateBannerImage(customBannerUrl)}
                   disabled={!customBannerUrl}
                   className="w-full py-2.5 rounded-xl font-bold text-xs disabled:opacity-50"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Appliquer cette image
                 </button>
@@ -3936,12 +3964,12 @@ ${brandName}`
       {showThemeModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
-            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
+            className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Palette className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Palette className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Couleurs de l'espace utilisateur</h3>
               </div>
               <button
@@ -3950,6 +3978,59 @@ ${brandName}`
               >
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            {/* Mode d'affichage de l'espace */}
+            <div className="space-y-2">
+              <span className="text-xs font-bold text-white block">Mode d'affichage de l'espace</span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleLayoutChange('studio')}
+                  className={`p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                    isStudio
+                      ? 'bg-white/10 border-amber-400 shadow-md'
+                      : 'border-white/10 bg-[#0e1014] hover:border-white/30'
+                  }`}
+                  style={isStudio ? { borderColor: '#ff5722' } : {}}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-3 h-3 rounded-full bg-[#ff5722] shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-white">Studio Pro</div>
+                      <div className="text-[10px] text-slate-400">Clair & Moderne</div>
+                    </div>
+                  </div>
+                  {isStudio && (
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                      Actif
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleLayoutChange('classic')}
+                  className={`p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                    !isStudio
+                      ? 'bg-white/10 border-amber-400 shadow-md'
+                      : 'border-white/10 bg-[#0e1014] hover:border-white/30'
+                  }`}
+                  style={!isStudio ? { borderColor: '#d4af37' } : {}}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-3 h-3 rounded-full bg-[#d4af37] shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-white">Classique</div>
+                      <div className="text-[10px] text-slate-400">Sombre & Or</div>
+                    </div>
+                  </div>
+                  {!isStudio && (
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                      Actif
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
 
             <p className="text-xs text-slate-300">
@@ -3999,7 +4080,7 @@ ${brandName}`
             <div className="pt-4 border-t border-white/10 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                  <Sparkles className="w-4 h-4" style={{ color: modalTheme.accent }} />
                   <span className="text-xs font-bold text-white">Couleur des boutons d'action (CTA)</span>
                 </div>
                 {customButtonColor && (
@@ -4020,8 +4101,10 @@ ${brandName}`
               </p>
 
               {/* Palette de boutons */}
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-6 gap-2">
                 {[
+                  { name: 'Orange Studio Pro', bg: '#FF5722', text: '#ffffff' },
+                  { name: 'Menthe Studio', bg: '#00B894', text: '#ffffff' },
                   { name: 'Or Prestige', bg: '#D4AF37', text: '#1A1814' },
                   { name: 'Ambre & Cuir', bg: '#B45309', text: '#ffffff' },
                   { name: 'Chocolat Intense', bg: '#78350F', text: '#ffffff' },
@@ -4033,7 +4116,7 @@ ${brandName}`
                   { name: 'Terracotta Chic', bg: '#C2410C', text: '#ffffff' },
                   { name: 'Violet Impérial', bg: '#7C3AED', text: '#ffffff' }
                 ].map((btn, idx) => {
-                  const isSelected = (customButtonColor === btn.bg) || (!customButtonColor && currentTheme.buttonBg === btn.bg);
+                  const isSelected = (customButtonColor === btn.bg) || (!customButtonColor && modalTheme.buttonBg === btn.bg);
                   return (
                     <button
                       key={idx}
@@ -4059,7 +4142,7 @@ ${brandName}`
                 <div className="relative flex-1">
                   <input
                     type="text"
-                    placeholder="#D4AF37"
+                    placeholder={isStudio ? '#FF5722' : '#D4AF37'}
                     value={customButtonColor || ''}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -4072,13 +4155,13 @@ ${brandName}`
                   />
                   <div
                     className="absolute left-2.5 top-2.5 w-3.5 h-3.5 rounded-full border border-white/20"
-                    style={{ backgroundColor: customButtonColor || currentTheme.buttonBg }}
+                    style={{ backgroundColor: customButtonColor || modalTheme.buttonBg }}
                   />
                 </div>
                 <label className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer transition-colors flex items-center gap-1.5 shrink-0">
                   <input
                     type="color"
-                    value={customButtonColor && /^#[0-9A-Fa-f]{6}$/.test(customButtonColor) ? customButtonColor : '#D4AF37'}
+                    value={customButtonColor && /^#[0-9A-Fa-f]{6}$/.test(customButtonColor) ? customButtonColor : (isStudio ? '#FF5722' : '#D4AF37')}
                     onChange={(e) => {
                       const val = e.target.value;
                       applyAndSaveButtonColor(val, '#ffffff');
@@ -4103,11 +4186,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Store className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Store className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Identité & Coordonnées du Salon</h3>
               </div>
               <button
@@ -4199,7 +4282,7 @@ ${brandName}`
                   <div className="mb-3 flex items-center gap-3 p-3 bg-[#0e1014] border border-white/15 rounded-2xl">
                     <div
                       className="w-14 h-14 rounded-xl overflow-hidden bg-black/60 border p-1 flex items-center justify-center shrink-0 shadow-inner"
-                      style={{ borderColor: currentTheme.accent }}
+                      style={{ borderColor: modalTheme.accent }}
                     >
                       <img
                         src={logoUrl}
@@ -4226,7 +4309,7 @@ ${brandName}`
                 {logoSourceTab === 'upload' && (
                   <label
                     className="border-2 border-dashed rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer bg-[#0e1014]/60 transition-colors group hover:border-amber-400/60"
-                    style={{ borderColor: currentTheme.accentBorder }}
+                    style={{ borderColor: modalTheme.accentBorder }}
                   >
                     <input
                       type="file"
@@ -4237,7 +4320,7 @@ ${brandName}`
                     />
                     <div
                       className="w-10 h-10 rounded-full bg-white/5 group-hover:bg-white/10 flex items-center justify-center mb-2 transition-colors"
-                      style={{ color: currentTheme.accent }}
+                      style={{ color: modalTheme.accent }}
                     >
                       {uploadingLogo ? (
                         <RefreshCw className="w-5 h-5 animate-spin" />
@@ -4399,7 +4482,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-opacity hover:opacity-90"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Enregistrer les modifications
                 </button>
@@ -4417,11 +4500,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <UserPlus className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <UserPlus className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Ajouter un membre à l'équipe</h3>
               </div>
               <button
@@ -4469,7 +4552,7 @@ ${brandName}`
                 ) : (
                   <label
                     className="border border-dashed rounded-xl p-3 flex items-center justify-center gap-2 cursor-pointer bg-[#0e1014]/60 transition-colors"
-                    style={{ borderColor: currentTheme.accentBorder }}
+                    style={{ borderColor: modalTheme.accentBorder }}
                   >
                     <input
                       type="file"
@@ -4492,7 +4575,7 @@ ${brandName}`
                       }}
                       className="hidden"
                     />
-                    <Upload className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                    <Upload className="w-4 h-4" style={{ color: modalTheme.accent }} />
                     <span className="text-xs font-semibold text-slate-300">
                       {uploadingMemberAvatar ? 'Importation...' : 'Téléverser une photo (PC)'}
                     </span>
@@ -4511,7 +4594,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Ajouter à l'équipe
                 </button>
@@ -4529,11 +4612,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Tag className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Tag className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Modifier les tarifs des prestations</h3>
               </div>
               <button
@@ -4578,7 +4661,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Enregistrer les nouveaux tarifs
                 </button>
@@ -4596,14 +4679,14 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] flex flex-col"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ backgroundColor: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   <ImageIcon className="w-5 h-5" />
                 </div>
@@ -4628,7 +4711,7 @@ ${brandName}`
               {/* Formulaire d'ajout direct d'une nouvelle photo */}
               <div className="p-4 bg-[#0e1014] rounded-2xl border border-white/10 space-y-4">
                 <span className="text-xs font-bold text-white flex items-center gap-2">
-                  <Plus className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                  <Plus className="w-4 h-4" style={{ color: modalTheme.accent }} />
                   <span>Ajouter une nouvelle réalisation</span>
                 </span>
 
@@ -4712,7 +4795,7 @@ ${brandName}`
                       type="submit"
                       disabled={!newGalleryPhoto.image_url || savingGallery}
                       className="px-5 py-2 rounded-xl font-bold text-xs shadow-md transition-all disabled:opacity-40"
-                      style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                      style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                     >
                       {savingGallery ? 'Enregistrement...' : 'Ajouter à la galerie'}
                     </button>
@@ -4757,7 +4840,7 @@ ${brandName}`
                           <div>
                             <span
                               className="text-[9px] uppercase tracking-wider font-bold block"
-                              style={{ color: currentTheme.accent }}
+                              style={{ color: modalTheme.accent }}
                             >
                               {item.category || 'Réalisations'}
                             </span>
@@ -4796,13 +4879,13 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ backgroundColor: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   <Pencil className="w-4 h-4" />
                 </div>
@@ -4887,7 +4970,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-opacity hover:opacity-90"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Enregistrer les modifications
                 </button>
@@ -4904,14 +4987,14 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] flex flex-col"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ backgroundColor: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   <Headphones className="w-5 h-5" />
                 </div>
@@ -4941,7 +5024,7 @@ ${brandName}`
               <div className="p-4 bg-[#0e1014] rounded-2xl border border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" style={{ color: currentTheme.accent }} />
+                    <MessageSquare className="w-4 h-4" style={{ color: modalTheme.accent }} />
                     <span>Envoyer un message à votre conseiller dédié</span>
                   </span>
                 </div>
@@ -4993,7 +5076,7 @@ ${brandName}`
                       <button
                         type="submit"
                         className="px-5 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-2"
-                        style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                        style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Transmettre au support</span>
@@ -5011,7 +5094,7 @@ ${brandName}`
                 >
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accent }}
+                    style={{ backgroundColor: modalTheme.accentLight, color: modalTheme.accent }}
                   >
                     <Phone className="w-5 h-5" />
                   </div>
@@ -5030,7 +5113,7 @@ ${brandName}`
                 >
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accent }}
+                    style={{ backgroundColor: modalTheme.accentLight, color: modalTheme.accent }}
                   >
                     <Mail className="w-5 h-5" />
                   </div>
@@ -5124,9 +5207,9 @@ ${brandName}`
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: currentTheme.accentLight }}
+                  style={{ backgroundColor: modalTheme.accentLight }}
                 >
-                  <CalendarPlus className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  <CalendarPlus className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white">Nouveau Rendez-vous</h3>
@@ -5282,7 +5365,7 @@ ${brandName}`
                 form="drawerBookingForm"
                 disabled={isSubmittingBooking}
                 className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-105 flex items-center gap-2"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
               >
                 {isSubmittingBooking ? (
                   <>
@@ -5308,11 +5391,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2">
-                <Scissors className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Scissors className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Ajouter une prestation au catalogue</h3>
               </div>
               <button
@@ -5486,7 +5569,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Ajouter au catalogue
                 </button>
@@ -5503,11 +5586,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2">
-                <Pencil className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Pencil className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Modifier la prestation & sa photo</h3>
               </div>
               <button
@@ -5655,7 +5738,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Enregistrer les modifications
                 </button>
@@ -5672,11 +5755,11 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2">
-                <Users className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                <Users className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 <h3 className="text-base font-bold text-white">Modifier le profil collaborateur</h3>
               </div>
               <button
@@ -5698,7 +5781,7 @@ ${brandName}`
                     src={editingMember.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80'}
                     alt={editingMember.name}
                     className="w-24 h-24 rounded-full object-cover border-4 shadow-md"
-                    style={{ borderColor: currentTheme.accentBorder }}
+                    style={{ borderColor: modalTheme.accentBorder }}
                   />
                   <label className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover/editavatar:opacity-100 transition-opacity flex items-center justify-center text-white cursor-pointer backdrop-blur-xs">
                     <input
@@ -5750,7 +5833,7 @@ ${brandName}`
                     }}
                     className="hidden"
                   />
-                  <Upload className="w-3.5 h-3.5" style={{ color: currentTheme.accent }} />
+                  <Upload className="w-3.5 h-3.5" style={{ color: modalTheme.accent }} />
                   <span>{uploadingEditMemberPhoto ? 'Importation...' : 'Changer la photo depuis le PC'}</span>
                 </label>
 
@@ -5820,7 +5903,7 @@ ${brandName}`
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Enregistrer les modifications
                 </button>
@@ -5837,14 +5920,14 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ backgroundColor: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   <Globe className="w-5 h-5" />
                 </div>
@@ -5901,7 +5984,7 @@ ${brandName}`
                       onClick={handleVerifyDomain}
                       disabled={domainChecking}
                       className="px-4 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all shrink-0 flex items-center gap-1.5"
-                      style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                      style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                     >
                       {domainChecking ? (
                         <>
@@ -6053,7 +6136,7 @@ ${brandName}`
                       <button
                         type="submit"
                         className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-2"
-                        style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                        style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Demander l'assistance d'un technicien</span>
@@ -6074,14 +6157,14 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ backgroundColor: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   <Mail className="w-5 h-5" />
                 </div>
@@ -6184,7 +6267,7 @@ ${brandName}`
                 onClick={() => handleSendTestTransactional('Confirmation de réservation')}
                 disabled={testEmailSending}
                 className="px-4 py-2 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-2 self-end sm:self-auto"
-                style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
               >
                 {testEmailSending ? (
                   <>
@@ -6216,11 +6299,11 @@ ${brandName}`
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
             <div
               className="bg-[#15181f] text-white border rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative animate-scale-in"
-              style={{ borderColor: currentTheme.accentBorder }}
+              style={{ borderColor: modalTheme.accentBorder }}
             >
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-5 h-5" style={{ color: currentTheme.accent }} />
+                  <Mail className="w-5 h-5" style={{ color: modalTheme.accent }} />
                   <div>
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
                       <span>Aperçu : {baseTpl.title}</span>
@@ -6285,7 +6368,7 @@ ${brandName}`
                   type="button"
                   onClick={() => setPreviewingTemplate(null)}
                   className="px-5 py-2 rounded-xl font-bold text-xs"
-                  style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   Fermer l'aperçu
                 </button>
@@ -6302,13 +6385,13 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2.5">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs"
-                  style={{ backgroundColor: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                  style={{ backgroundColor: modalTheme.buttonBg, color: modalTheme.buttonText }}
                 >
                   <Pencil className="w-4 h-4" />
                 </div>
@@ -6401,7 +6484,7 @@ ${brandName}`
                   <button
                     type="submit"
                     className="px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all"
-                    style={{ background: currentTheme.buttonBg, color: currentTheme.buttonText }}
+                    style={{ background: modalTheme.buttonBg, color: modalTheme.buttonText }}
                   >
                     Enregistrer le modèle
                   </button>
@@ -6419,7 +6502,7 @@ ${brandName}`
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             className="bg-[#15181f] text-white border rounded-3xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: currentTheme.accentBorder }}
+            style={{ borderColor: modalTheme.accentBorder }}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
@@ -6536,6 +6619,7 @@ ${brandName}`
           </div>
         </div>
       )}
+      </div>
 
     </div>
   );

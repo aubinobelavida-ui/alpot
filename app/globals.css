@@ -37,3 +37,247 @@ body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+
+/* ======================================================== */
+/* STUDIO PRO LIGHT THEME OVERRIDES FOR OWNER SPACE MODALS  */
+/* ======================================================== */
+.studio-pro-modals {
+  color-scheme: light;
+}
+
+/* Backdrops */
+.studio-pro-modals .fixed.inset-0.bg-black\/75,
+.studio-pro-modals .fixed.inset-0.bg-black\/80,
+.studio-pro-modals .absolute.inset-0.bg-black\/70 {
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+/* Primary modal & drawer surfaces */
+.studio-pro-modals .bg-\[\#15181f\] {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.studio-pro-modals .shadow-2xl.bg-\[\#15181f\] {
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.18);
+}
+
+.studio-pro-modals .bg-\[\#111318\],
+.studio-pro-modals .bg-\[\#0e1014\],
+.studio-pro-modals .bg-\[\#0e1014\]\/60 {
+  background-color: #f8fafc;
+}
+
+.studio-pro-modals .bg-stone-900 {
+  background-color: #f1f5f9;
+}
+
+/* Form inputs, selects, textareas */
+.studio-pro-modals input.bg-\[\#0e1014\],
+.studio-pro-modals select.bg-\[\#0e1014\],
+.studio-pro-modals textarea.bg-\[\#0e1014\],
+.studio-pro-modals input.bg-\[\#15181f\],
+.studio-pro-modals select.bg-\[\#15181f\],
+.studio-pro-modals textarea.bg-\[\#15181f\] {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+.studio-pro-modals input.bg-\[\#0e1014\]:focus,
+.studio-pro-modals select.bg-\[\#0e1014\]:focus,
+.studio-pro-modals textarea.bg-\[\#0e1014\]:focus,
+.studio-pro-modals input.bg-\[\#15181f\]:focus,
+.studio-pro-modals select.bg-\[\#15181f\]:focus,
+.studio-pro-modals textarea.bg-\[\#15181f\]:focus {
+  border-color: #ff5722;
+  box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.12);
+}
+
+.studio-pro-modals input::placeholder,
+.studio-pro-modals textarea::placeholder {
+  color: #94a3b8;
+}
+
+.studio-pro-modals select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* Translucent neutral surfaces & tabs */
+.studio-pro-modals .bg-white\/5 {
+  background-color: #f8fafc;
+}
+
+.studio-pro-modals .bg-white\/10 {
+  background-color: #f1f5f9;
+}
+
+.studio-pro-modals .bg-white\/15 {
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.studio-pro-modals .bg-white\/20 {
+  background-color: #e2e8f0;
+}
+
+.studio-pro-modals .hover\:bg-white\/10:hover {
+  background-color: #f1f5f9;
+}
+
+.studio-pro-modals .hover\:bg-white\/15:hover,
+.studio-pro-modals .hover\:bg-white\/20:hover,
+.studio-pro-modals .group:hover .group-hover\:bg-white\/10 {
+  background-color: #e2e8f0;
+}
+
+/* Borders & rings */
+.studio-pro-modals .border-white\/5,
+.studio-pro-modals .border-white\/10,
+.studio-pro-modals .border-white\/15 {
+  border-color: #e2e8f0;
+}
+
+.studio-pro-modals .border-white\/20,
+.studio-pro-modals .border-white\/30,
+.studio-pro-modals .border-white\/40 {
+  border-color: #cbd5e1;
+}
+
+.studio-pro-modals .hover\:border-white\/30:hover {
+  border-color: #94a3b8;
+}
+
+.studio-pro-modals .ring-white {
+  --tw-ring-color: #0f172a;
+}
+
+/* Text hierarchy */
+.studio-pro-modals .text-white {
+  color: #0f172a;
+}
+
+.studio-pro-modals .text-slate-200 {
+  color: #1e293b;
+}
+
+.studio-pro-modals .text-slate-300 {
+  color: #334155;
+}
+
+.studio-pro-modals .text-slate-400,
+.studio-pro-modals .text-slate-500 {
+  color: #64748b;
+}
+
+.studio-pro-modals .hover\:text-white:hover {
+  color: #0f172a;
+}
+
+/* Studio Pro coral-orange accents (replacing Classic amber/gold) */
+.studio-pro-modals .text-amber-300,
+.studio-pro-modals .text-amber-400,
+.studio-pro-modals .hover\:text-amber-300:hover,
+.studio-pro-modals .hover\:text-amber-400:hover,
+.studio-pro-modals .group:hover .group-hover\:text-amber-400 {
+  color: #ea580c;
+}
+
+.studio-pro-modals .bg-amber-500\/10,
+.studio-pro-modals .bg-amber-500\/15 {
+  background-color: #fff3ee;
+}
+
+.studio-pro-modals .bg-amber-500\/20,
+.studio-pro-modals .bg-amber-500\/30,
+.studio-pro-modals .hover\:bg-amber-500\/20:hover {
+  background-color: #ffedd5;
+}
+
+.studio-pro-modals .border-amber-400,
+.studio-pro-modals .hover\:border-amber-400:hover,
+.studio-pro-modals .focus\:border-amber-400:focus {
+  border-color: #ff5722;
+}
+
+.studio-pro-modals .border-amber-400\/60,
+.studio-pro-modals .hover\:border-amber-400\/60:hover,
+.studio-pro-modals .border-amber-500\/20,
+.studio-pro-modals .border-amber-500\/25,
+.studio-pro-modals .border-amber-500\/30,
+.studio-pro-modals .border-amber-500\/40 {
+  border-color: #fdba74;
+}
+
+/* Semantic Emerald (Success) & Red (Danger/RGPD) for light surfaces */
+.studio-pro-modals .bg-emerald-950\/40,
+.studio-pro-modals .bg-emerald-500\/10 {
+  background-color: #ecfdf5;
+}
+
+.studio-pro-modals .bg-emerald-500\/20 {
+  background-color: #d1fae5;
+}
+
+.studio-pro-modals .border-emerald-500\/20,
+.studio-pro-modals .border-emerald-500\/30 {
+  border-color: #a7f3d0;
+}
+
+.studio-pro-modals .text-emerald-200\/90,
+.studio-pro-modals .text-emerald-300,
+.studio-pro-modals .text-emerald-400 {
+  color: #047857;
+}
+
+.studio-pro-modals .bg-red-950\/20,
+.studio-pro-modals .bg-red-500\/10 {
+  background-color: #fef2f2;
+}
+
+.studio-pro-modals .bg-red-500\/20 {
+  background-color: #fee2e2;
+}
+
+.studio-pro-modals .border-red-500\/20,
+.studio-pro-modals .border-red-500\/30,
+.studio-pro-modals .border-red-500\/40 {
+  border-color: #fecaca;
+}
+
+.studio-pro-modals .text-red-300,
+.studio-pro-modals .text-red-400 {
+  color: #dc2626;
+}
+
+/* Contrast Protection Rules (must stay last with higher specificity) */
+.studio-pro-modals .bg-red-600.text-white,
+.studio-pro-modals .bg-red-600\/80.text-white,
+.studio-pro-modals .bg-red-500.text-white,
+.studio-pro-modals .hover\:bg-red-500.hover\:text-white:hover,
+.studio-pro-modals .hover\:bg-red-600:hover {
+  color: #ffffff;
+}
+
+.studio-pro-modals .bg-black\/50 .text-white,
+.studio-pro-modals .bg-black\/60 .text-white,
+.studio-pro-modals .bg-black\/60.text-white,
+.studio-pro-modals .bg-gradient-to-t .text-white {
+  color: #ffffff;
+}
+
+.studio-pro-modals .bg-black\/60 .bg-white\/20 {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.studio-pro-modals .bg-black\/60 .bg-white\/20:hover {
+  background-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+.studio-pro-modals .bg-black\/60 .bg-white.text-slate-950 {
+  background-color: #ffffff;
+  color: #0f172a;
+}
