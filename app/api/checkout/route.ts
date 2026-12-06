@@ -105,6 +105,32 @@ export async function POST(request: Request) {
       const cleanSlug = customName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
       const uniqueSubdomain = `${cleanSlug}-${Math.floor(100 + Math.random() * 900)}`;
 
+      const defaultThemeJson = tpl.id === 'tpl-aqua-pro-plombier'
+        ? JSON.stringify({
+            primaryColor: '#008bd2',
+            secondaryColor: '#052c52',
+            accentColor: '#f29100',
+            buttonColor: '#f29100',
+            buttonTextColor: '#ffffff',
+            fontFamily: 'Montserrat',
+            bodyFont: 'Inter',
+            borderRadius: '12px',
+            currency: 'EUR',
+            dashboardLayout: 'studio'
+          })
+        : JSON.stringify({ primaryColor: '#2563eb', secondaryColor: '#0f172a', font: 'Inter', radius: '8px' });
+
+      const defaultCompanyJson = tpl.id === 'tpl-aqua-pro-plombier'
+        ? JSON.stringify({
+            companyName: customName,
+            brandName: customName,
+            subtitle: 'PLOMBERIE & CHAUFFAGE',
+            email: user.email,
+            phone: '06 12 34 56 78',
+            address: '12 Rue des Artisans, 75000 Paris'
+          })
+        : JSON.stringify({ companyName: customName, email: user.email, phone: '' });
+
       db.prepare(`
         INSERT INTO site_instances (
           id, user_id, template_id, order_item_id, name, subdomain_slug,
@@ -118,9 +144,9 @@ export async function POST(request: Request) {
         customName,
         uniqueSubdomain,
         tpl.type,
-        JSON.stringify({ primaryColor: '#2563eb', secondaryColor: '#0f172a', font: 'Inter', radius: '8px' }),
+        defaultThemeJson,
         JSON.stringify({ title: `${customName} — Site Officiel`, description: tpl.headline || '' }),
-        JSON.stringify({ companyName: customName, email: user.email, phone: '' })
+        defaultCompanyJson
       );
 
       // Deep clone blueprint pages & sections
@@ -181,8 +207,8 @@ export async function POST(request: Request) {
         }
       } else {
         const insertSrv = db.prepare(`
-          INSERT INTO site_services (id, site_id, title, description, icon, price_starting_at, duration)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         for (const s of demoSrvs) {
           insertSrv.run(
@@ -192,8 +218,31 @@ export async function POST(request: Request) {
             s.description,
             s.icon,
             s.price_starting_at,
-            s.duration
+            s.duration,
+            s.category_name || 'Prestation',
+            s.duration_minutes || 60,
+            s.is_featured ?? 1,
+            s.image_url || ''
           );
+        }
+
+        if (tpl.id === 'tpl-aqua-pro-plombier') {
+          db.prepare(`
+            INSERT OR IGNORE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+            VALUES
+            (?, ?, 'Sophie Martin', 5, 'Intervention rapide et travail impeccable. Je recommande vivement !', 'Il y a 2 jours', 'Dépannage plomberie', 1),
+            (?, ?, 'Thomas Dubois', 5, 'Très professionnel, prix raisonnable et conseils au top.', 'Il y a 1 semaine', 'Installation sanitaire', 1),
+            (?, ?, 'Isabelle Bernard', 5, 'Un vrai professionnel, à l’écoute et très efficace.', 'Il y a 2 semaines', 'Chauffe-eau', 1)
+          `).run(`rev-${siteId}-1`, siteId, `rev-${siteId}-2`, siteId, `rev-${siteId}-3`, siteId);
+
+          db.prepare(`
+            INSERT OR IGNORE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+            VALUES
+            (?, ?, 'Rénovation salle de bain contemporaine', 'Sanitaire', '/images/plombier/about-bathroom.png', 1),
+            (?, ?, 'Remplacement robinetterie chrome', 'Dépannage', '/images/plombier/hero-faucet.png', 2),
+            (?, ?, 'Installation chauffe-eau haute capacité', 'Chauffe-eau', '/images/plombier/service-chauffe-eau.png', 3),
+            (?, ?, 'Pose radiateur colonne basse consommation', 'Chauffage', '/images/plombier/service-chauffage.png', 4)
+          `).run(`gal-${siteId}-1`, siteId, `gal-${siteId}-2`, siteId, `gal-${siteId}-3`, siteId, `gal-${siteId}-4`, siteId);
         }
       }
 

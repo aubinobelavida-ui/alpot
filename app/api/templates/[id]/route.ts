@@ -222,6 +222,53 @@ export async function GET(
       }
     }
 
+    // For AQUA PRO — Plomberie & Chauffage, enrich live demo with AQUA PRO palette, company info, reviews & gallery across all 5 pages
+    if (template.id === 'tpl-aqua-pro-plombier') {
+      demoTheme = {
+        primaryColor: '#008bd2',
+        secondaryColor: '#052c52',
+        accentColor: '#f29100',
+        buttonColor: '#f29100',
+        buttonTextColor: '#ffffff',
+        fontFamily: 'Montserrat',
+        bodyFont: 'Inter',
+        borderRadius: '12px',
+        currency: 'EUR'
+      };
+      demoCompanyInfo = {
+        companyName: 'AQUA PRO',
+        brandName: 'AQUA PRO',
+        subtitle: 'PLOMBERIE & CHAUFFAGE',
+        phone: '06 12 34 56 78',
+        email: 'contact@aquapro.fr',
+        address: '12 Rue des Artisans, 75000 Paris',
+        facebookUrl: 'https://facebook.com',
+        instagramUrl: 'https://instagram.com',
+        youtubeUrl: 'https://youtube.com'
+      };
+      demoReviews = [
+        { id: 'rev-demo-1', author_name: 'Sophie Martin', author: 'Sophie Martin', rating: 5, comment: 'Intervention rapide et travail impeccable. Je recommande vivement !', avatar_url: '/images/plombier/client-house.png', is_published: 1 },
+        { id: 'rev-demo-2', author_name: 'Thomas Dubois', author: 'Thomas Dubois', rating: 5, comment: 'Très professionnel, prix raisonnable et conseils au top.', avatar_url: '/images/plombier/client-house.png', is_published: 1 },
+        { id: 'rev-demo-3', author_name: 'Isabelle Bernard', author: 'Isabelle Bernard', rating: 5, comment: 'Un vrai professionnel, à l’écoute et très efficace.', avatar_url: '/images/plombier/client-house.png', is_published: 1 }
+      ];
+      demoGalleryItems = [
+        { id: 'gal-demo-1', title: 'Rénovation salle de bain contemporaine', category: 'Sanitaire', image_url: '/images/plombier/about-bathroom.png' },
+        { id: 'gal-demo-2', title: 'Remplacement robinetterie chrome', category: 'Dépannage', image_url: '/images/plombier/hero-faucet.png' },
+        { id: 'gal-demo-3', title: 'Installation chauffe-eau haute capacité', category: 'Chauffe-eau', image_url: '/images/plombier/service-chauffe-eau.png' },
+        { id: 'gal-demo-4', title: 'Pose radiateur colonne basse consommation', category: 'Chauffage', image_url: '/images/plombier/service-chauffage.png' }
+      ];
+      demoOpeningHours = [
+        { day_of_week: 'Lundi', is_open: 1, open_time: '08:00', close_time: '20:00' },
+        { day_of_week: 'Mardi', is_open: 1, open_time: '08:00', close_time: '20:00' },
+        { day_of_week: 'Mercredi', is_open: 1, open_time: '08:00', close_time: '20:00' },
+        { day_of_week: 'Jeudi', is_open: 1, open_time: '08:00', close_time: '20:00' },
+        { day_of_week: 'Vendredi', is_open: 1, open_time: '08:00', close_time: '20:00' },
+        { day_of_week: 'Samedi', is_open: 1, open_time: '08:00', close_time: '20:00' },
+        { day_of_week: 'Dimanche', is_open: 0, open_time: '09:00', close_time: '18:00' }
+      ];
+      isLandingOnly = false;
+    }
+
     return NextResponse.json(
       {
         template: {

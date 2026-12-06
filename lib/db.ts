@@ -540,6 +540,32 @@ function seedInitialData(db: DatabaseSync) {
       ]
     },
     {
+      id: 'tpl-aqua-pro-plombier',
+      name: 'AQUA PRO — Plomberie & Chauffage',
+      slug: 'aqua-pro-plomberie-chauffage',
+      headline: 'L’univers de l’artisan plombier-chauffagiste : dépannage d’urgence, installation sanitaire, chauffe-eau et chauffage.',
+      description: 'Site vitrine professionnel conçu pour les artisans plombiers et chauffagistes. Identité marine & azur percutante, mise en avant claire des 4 pôles d’intervention, garanties transparentes, avis clients et demande de devis en ligne.',
+      price: 199.00,
+      category_id: 'metiers-artisanat',
+      sub_category_id: 'plombiers',
+      type: 'SERVICE_SHOWCASE',
+      thumbnail_url: '/images/plombier/hero-faucet.png',
+      features_json: JSON.stringify([
+        'Hero split marine avec vague d’eau azur et double CTA Appel / Devis',
+        'Grille 4 pôles Plomberie, Sanitaire, Chauffe-eau & Chauffage',
+        'Bandeau d’engagements artisan & section confiance avec check-list',
+        'Avis clients vérifiés et bannière d’urgence téléphonique',
+        'Site multi-pages complet éditable compartiment par compartiment'
+      ]),
+      screenshots: [
+        { page_name: 'Landing Page Principale', image_url: '/images/plombier/hero-faucet.png', sort_order: 1 },
+        { page_name: 'Dépannage & Canalisations', image_url: '/images/plombier/service-depannage.png', sort_order: 2 },
+        { page_name: 'Installation Sanitaire', image_url: '/images/plombier/service-sanitaire.png', sort_order: 3 },
+        { page_name: 'Chauffe-eau & Chauffage', image_url: '/images/plombier/service-chauffe-eau.png', sort_order: 4 },
+        { page_name: 'Rénovation Salle de Bain', image_url: '/images/plombier/about-bathroom.png', sort_order: 5 }
+      ]
+    },
+    {
       id: 'tpl-juris-lex',
       name: 'JUSTICIA — Droit & Conseil',
       slug: 'justicia-droit-conseil',
@@ -805,6 +831,9 @@ function seedInitialData(db: DatabaseSync) {
       insertBlueprint.run(`bp-${t.id}-${p.slug || 'home'}`, t.id, p.slug, p.title, p.is_home, p.sort_order, JSON.stringify(p.sections));
     }
   }
+
+  // Ensure second artisan theme site (AQUA PRO — Plomberie & Chauffage) is provisioned cleanly even on existing DBs
+  syncBojejeaPlumberSite(db);
 
   // 4. Provision a Demo Site Instance for demo@helpot.com so user can immediately test!
   const demoSiteId = 'site-demo-menuiserie';
@@ -1219,6 +1248,187 @@ export function syncBojejeaSalonSite(db: DatabaseSync, targetUserId?: string) {
   }
 }
 
+// Resilient non-destructive synchronizer for the AQUA PRO Plomberie & Chauffage artisan site
+export function syncBojejeaPlumberSite(db: DatabaseSync, targetUserId?: string) {
+  try {
+    let effectiveUserId = targetUserId;
+    if (!effectiveUserId) {
+      const u = db.prepare("SELECT id FROM users WHERE LOWER(email) = 'bojejea@gmail.com' LIMIT 1").get() as { id: string } | undefined;
+      effectiveUserId = u?.id || 'user-bojejea-1';
+    }
+
+    const orderIdAqua = 'ord-bojejea-aquapro-paid';
+    const orderItemIdAqua = 'item-bojejea-aquapro-paid';
+    const aquaSiteId = 'site-bojejea-aquapro';
+
+    db.prepare(`
+      INSERT OR IGNORE INTO orders (
+        id, user_id, total_amount, currency, status, payment_gateway, payment_intent_id, promo_code
+      ) VALUES (?, ?, 199.00, 'EUR', 'PAID', 'stripe_paid_checkout', 'pi_bojejea_aquapro_confirmed', 'OFFICIAL')
+    `).run(orderIdAqua, effectiveUserId);
+
+    db.prepare(`
+      INSERT OR IGNORE INTO order_items (id, order_id, template_id, unit_price)
+      VALUES (?, ?, 'tpl-aqua-pro-plombier', 199.00)
+    `).run(orderItemIdAqua, orderIdAqua);
+
+    const compInfo = JSON.stringify({
+      companyName: 'AQUA PRO',
+      brandName: 'AQUA PRO',
+      subtitle: 'PLOMBERIE & CHAUFFAGE',
+      phone: '06 12 34 56 78',
+      email: 'contact@aquapro.fr',
+      address: '12 Rue des Artisans, 75000 Paris',
+      facebookUrl: 'https://facebook.com',
+      instagramUrl: 'https://instagram.com',
+      youtubeUrl: 'https://youtube.com',
+      onboardingCompleted: true
+    });
+
+    const existingAqua = db.prepare("SELECT id FROM site_instances WHERE id = ?").get(aquaSiteId) as any;
+    if (!existingAqua) {
+      db.prepare(`
+        INSERT INTO site_instances (
+          id, user_id, template_id, order_item_id, name, subdomain_slug, status, type,
+          global_theme_json, seo_meta_json, company_info_json
+        ) VALUES (
+          ?, ?, 'tpl-aqua-pro-plombier', ?, 'AQUA PRO — Plomberie & Chauffage', 'aqua-pro-plomberie', 'PUBLISHED', 'SERVICE_SHOWCASE',
+          ?, ?, ?
+        )
+      `).run(
+        aquaSiteId,
+        effectiveUserId,
+        orderItemIdAqua,
+        JSON.stringify({
+          primaryColor: '#008bd2',
+          secondaryColor: '#052c52',
+          accentColor: '#f29100',
+          buttonColor: '#f29100',
+          buttonTextColor: '#ffffff',
+          fontFamily: 'Montserrat',
+          bodyFont: 'Inter',
+          buttonStyle: 'rounded-full',
+          borderRadius: '12px',
+          currency: 'EUR',
+          languages: ['fr'],
+          timezone: 'Europe/Paris',
+          dashboardLayout: 'studio'
+        }),
+        JSON.stringify({
+          title: 'AQUA PRO — Plomberie & Chauffage | Votre artisan plombier de confiance',
+          description: 'Dépannage plomberie urgent, installation sanitaire, chauffe-eau et chauffage. Devis gratuit au 06 12 34 56 78.'
+        }),
+        compInfo
+      );
+    } else {
+      db.prepare("UPDATE site_instances SET user_id = ? WHERE id = ?").run(effectiveUserId, aquaSiteId);
+    }
+
+    const existingSecCount = db.prepare("SELECT count(*) as count FROM site_sections WHERE site_id = ?").get(aquaSiteId) as any;
+    if (!existingSecCount || existingSecCount.count === 0) {
+      const plumberPages = buildPlumberArtisanPages({
+        templateId: 'tpl-aqua-pro-plombier',
+        brandName: 'AQUA PRO',
+        subtitle: 'PLOMBERIE & CHAUFFAGE',
+        phone: '06 12 34 56 78',
+        email: 'contact@aquapro.fr',
+        address: '12 Rue des Artisans, 75000 Paris',
+        primaryColor: '#008bd2'
+      });
+
+      let pIdx = 0;
+      for (const bpPage of plumberPages) {
+        const pageId = `page-${aquaSiteId}-${bpPage.slug || 'home'}`;
+        db.prepare(`
+          INSERT OR IGNORE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+          VALUES (?, ?, ?, ?, ?, ?, 1)
+        `).run(pageId, aquaSiteId, bpPage.slug, bpPage.title, bpPage.is_home, pIdx++);
+
+        let secOrder = 0;
+        for (const s of bpPage.sections) {
+          db.prepare(`
+            INSERT OR IGNORE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(
+            `sec-${pageId}-${secOrder}`,
+            pageId,
+            aquaSiteId,
+            s.type,
+            s.name,
+            secOrder,
+            0,
+            JSON.stringify(s.settings),
+            JSON.stringify(s.styles)
+          );
+          secOrder++;
+        }
+      }
+    }
+
+    // Seed plumber services non-destructively
+    const insSrv = db.prepare(`
+      INSERT OR IGNORE INTO site_services (id, site_id, title, description, icon, price_starting_at, duration, category_name, duration_minutes, is_featured, image_url)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const s of getDemoServicesForTemplate('tpl-aqua-pro-plombier')) {
+      insSrv.run(
+        `srv-aquapro-${s.id.replace(/[^a-z0-9]/gi, '')}`,
+        aquaSiteId,
+        s.title,
+        s.description,
+        s.icon,
+        s.price_starting_at,
+        s.duration,
+        s.category_name,
+        s.duration_minutes || 60,
+        s.is_featured ?? 1,
+        s.image_url || ''
+      );
+    }
+
+    // Seed verified reviews non-destructively
+    db.prepare(`
+      INSERT OR IGNORE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+      VALUES
+      ('rev-aquapro-1', ?, 'Sophie Martin', 5, 'Intervention rapide et travail impeccable. Je recommande vivement !', 'Il y a 2 jours', 'Dépannage plomberie', 1),
+      ('rev-aquapro-2', ?, 'Thomas Dubois', 5, 'Très professionnel, prix raisonnable et conseils au top.', 'Il y a 1 semaine', 'Installation sanitaire', 1),
+      ('rev-aquapro-3', ?, 'Isabelle Bernard', 5, 'Un vrai professionnel, à l’écoute et très efficace.', 'Il y a 2 semaines', 'Chauffe-eau', 1)
+    `).run(aquaSiteId, aquaSiteId, aquaSiteId);
+
+    // Seed gallery items non-destructively
+    db.prepare(`
+      INSERT OR IGNORE INTO site_gallery_items (id, site_id, title, category, image_url, sort_order)
+      VALUES
+      ('gal-aquapro-1', ?, 'Rénovation salle de bain contemporaine', 'Sanitaire', '/images/plombier/about-bathroom.png', 1),
+      ('gal-aquapro-2', ?, 'Remplacement robinetterie chrome', 'Dépannage', '/images/plombier/hero-faucet.png', 2),
+      ('gal-aquapro-3', ?, 'Installation chauffe-eau haute capacité', 'Chauffe-eau', '/images/plombier/service-chauffe-eau.png', 3),
+      ('gal-aquapro-4', ?, 'Pose radiateur colonne basse consommation', 'Chauffage', '/images/plombier/service-chauffage.png', 4)
+    `).run(aquaSiteId, aquaSiteId, aquaSiteId, aquaSiteId);
+
+    // Seed opening hours (Lundi - Samedi 08:00 - 20:00)
+    const plumberHours = [
+      { day: 'Lundi', open: '08:00', close: '20:00', is_open: 1, order: 1 },
+      { day: 'Mardi', open: '08:00', close: '20:00', is_open: 1, order: 2 },
+      { day: 'Mercredi', open: '08:00', close: '20:00', is_open: 1, order: 3 },
+      { day: 'Jeudi', open: '08:00', close: '20:00', is_open: 1, order: 4 },
+      { day: 'Vendredi', open: '08:00', close: '20:00', is_open: 1, order: 5 },
+      { day: 'Samedi', open: '08:00', close: '20:00', is_open: 1, order: 6 },
+      { day: 'Dimanche', open: '09:00', close: '18:00', is_open: 0, order: 7 }
+    ];
+    for (const h of plumberHours) {
+      db.prepare(`
+        INSERT OR IGNORE INTO site_opening_hours (id, site_id, day_of_week, is_open, open_time, close_time, sort_order)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(`hour-${aquaSiteId}-${h.day}`, aquaSiteId, h.day, h.is_open, h.open, h.close, h.order);
+    }
+
+    return true;
+  } catch (err) {
+    console.warn('syncBojejeaPlumberSite notice:', err);
+    return false;
+  }
+}
+
 // Generate rich standard sections for blueprints (Landing + 3 Annex pages per template)
 function getTemplateBlueprintPages(templateId: string, type: string, templateName: string) {
   const brandName = templateName.split('—')[0].trim();
@@ -1433,6 +1643,15 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
       templateId,
       brandName: brandName || 'L’Atelier BARON',
       primaryColor: '#c5a880'
+    });
+  }
+
+  // 8. AQUA PRO — PLOMBERIE & CHAUFFAGE (Artisan Plombier)
+  if (templateId === 'tpl-aqua-pro-plombier') {
+    return buildPlumberArtisanPages({
+      templateId,
+      brandName: brandName || 'AQUA PRO',
+      primaryColor: '#008bd2'
     });
   }
 
@@ -1735,6 +1954,373 @@ export function buildHairSalonPages(cfg: any) {
           },
           styles: { bgColor: '#f8fafc', paddingTop: '60px', paddingBottom: '80px' }
         },
+        footerSection
+      ]
+    }
+  ];
+}
+
+// Helper builder to generate complete Plumber Artisan pages (AQUA PRO — Plomberie & Chauffage)
+export function buildPlumberArtisanPages(cfg: any) {
+  const brandName = cfg.brandName || 'AQUA PRO';
+  const subtitle = cfg.subtitle || 'PLOMBERIE & CHAUFFAGE';
+  const phone = cfg.phone || '06 12 34 56 78';
+  const email = cfg.email || 'contact@aquapro.fr';
+  const address = cfg.address || '12 Rue des Artisans, 75000 Paris';
+
+  const navLinks = [
+    { label: 'Accueil', url: '/' },
+    { label: 'Services', url: '/services' },
+    { label: 'À propos', url: '/a-propos' },
+    { label: 'Réalisations', url: '/realisations' },
+    { label: 'Avis clients', url: '#avis' },
+    { label: 'Contact', url: '/contact' }
+  ];
+
+  const headerSection = {
+    type: 'header',
+    name: '01. En-tête AQUA PRO',
+    settings: {
+      layoutVariant: 'plumber',
+      showTopBar: false,
+      brandName,
+      subtitle,
+      phone,
+      phoneSubtext: 'Appel gratuit',
+      email,
+      navLinks,
+      ctaButtonText: 'Demander un devis',
+      ctaButtonLink: '/contact'
+    },
+    styles: { bgColor: '#ffffff', textColor: '#052c52', buttonColor: '#f29100', buttonTextColor: '#ffffff' }
+  };
+
+  const footerSection = {
+    type: 'salon_footer',
+    name: '08. Pied de Page 5 Colonnes',
+    settings: {
+      layoutVariant: 'plumber',
+      brandName,
+      subtitle,
+      tagline: 'Votre artisan plombier de confiance.',
+      serviceArea: 'Toute la région',
+      hoursSummary: 'Du lundi au samedi\n8h – 20h',
+      showFooterServices: true,
+      showServiceArea: true,
+      showFooterNav: true,
+      showContact: true,
+      showSocials: true,
+      footerNavTitle: 'Liens rapides',
+      footerLinks: [
+        { label: 'Accueil', url: '/' },
+        { label: 'Services', url: '/services' },
+        { label: 'À propos', url: '/a-propos' },
+        { label: 'Réalisations', url: '/realisations' },
+        { label: 'Contact', url: '/contact' }
+      ],
+      copyright: '© 2026 Aqua Pro. Tous droits réservés.',
+      legalLabel: 'Mentions légales',
+      legalUrl: '#',
+      privacyLabel: 'Politique de confidentialité',
+      privacyUrl: '#',
+      sitemapLabel: 'Plan du site',
+      sitemapUrl: '#',
+      phone,
+      email,
+      address
+    },
+    styles: { bgColor: '#052647', textColor: '#e0f2fe' }
+  };
+
+  const ctaUrgencySection = {
+    type: 'cta_banner',
+    name: '07. Bannière Appel d’Urgence',
+    settings: {
+      layoutVariant: 'plumber',
+      title: 'Besoin d’un plombier rapidement ?',
+      subtitle: 'Contactez-nous dès maintenant pour un devis gratuit.',
+      buttonText: phone,
+      buttonLink: `tel:${phone}`
+    },
+    styles: { bgColor: '#062d54', textColor: '#ffffff', buttonColor: '#f29100', buttonTextColor: '#ffffff' }
+  };
+
+  return [
+    // PAGE 1: ACCUEIL (Landing fidèle à la maquette)
+    {
+      slug: '',
+      title: 'Accueil',
+      is_home: 1,
+      sort_order: 0,
+      sections: [
+        headerSection,
+        {
+          type: 'hero',
+          name: '02. Hero Split Vague Azur',
+          settings: {
+            layoutVariant: 'plumber',
+            titlePrefix: 'Votre confort,',
+            titleAccent: 'notre priorité',
+            subtitle: 'Un artisan plombier à votre service pour tous vos travaux de plomberie, dépannage et installation.',
+            ctaPrimaryText: 'Appeler maintenant',
+            ctaPrimaryLink: `tel:${phone}`,
+            ctaSecondaryText: 'Demander un devis',
+            ctaSecondaryLink: '/contact',
+            bgImageUrl: '/images/plombier/hero-faucet.png',
+            accentColor: '#008bd2'
+          },
+          styles: { bgColor: '#052c52', buttonColor: '#f29100', buttonTextColor: '#ffffff' }
+        },
+        {
+          type: 'services_featured',
+          name: '03. Nos Services de Plomberie',
+          settings: {
+            layoutVariant: 'plumber',
+            tagline: '',
+            heading: 'Nos services de plomberie',
+            description: 'Des solutions sur mesure pour votre maison',
+            maxItems: 4,
+            showPrices: false,
+            showDurations: false,
+            cardClickLink: '/services'
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '56px', paddingBottom: '56px' }
+        },
+        {
+          type: 'features',
+          name: '04. Pourquoi nous choisir ?',
+          settings: {
+            layoutVariant: 'plumber',
+            heading: 'Pourquoi nous choisir ?',
+            description: 'Un service de qualité, pour votre satisfaction.',
+            items: [
+              { icon: 'ShieldCheck', title: 'Travail soigné et professionnel', description: '' },
+              { icon: 'Clock', title: 'Réactivité et ponctualité', description: '' },
+              { icon: 'Euro', title: 'Devis clair et transparent', description: '' },
+              { icon: 'Handshake', title: 'Accompagnement personnalisé', description: '' }
+            ]
+          },
+          styles: { bgColor: '#edf6fc', paddingTop: '44px', paddingBottom: '44px' }
+        },
+        {
+          type: 'presentation',
+          name: '05. Un artisan de confiance',
+          settings: {
+            layoutVariant: 'plumber',
+            tagline: '',
+            heading: 'Un artisan de confiance',
+            description: `Fort de plusieurs années d’expérience, ${brandName} met son savoir-faire à votre service pour tous vos travaux de plomberie et chauffage, en neuf comme en rénovation.`,
+            imageUrl: '/images/plombier/about-bathroom.png',
+            buttonText: 'En savoir plus',
+            buttonLink: '/a-propos',
+            showHighlights: true,
+            highlights: [
+              { icon: 'Check', title: 'Intervention rapide', desc: '' },
+              { icon: 'Check', title: 'Matériel de qualité', desc: '' },
+              { icon: 'Check', title: 'Respect des délais', desc: '' }
+            ]
+          },
+          styles: { bgColor: '#ffffff', buttonColor: '#f29100', buttonTextColor: '#ffffff', paddingTop: '56px', paddingBottom: '56px' }
+        },
+        {
+          type: 'testimonials',
+          name: '06. Ils nous font confiance',
+          settings: {
+            layoutVariant: 'plumber',
+            heading: 'Ils nous font confiance',
+            maxItems: 3,
+            showStars: true,
+            showAvatars: true,
+            items: [
+              { author: 'Sophie Martin', role: 'Propriétaire', comment: 'Intervention rapide et travail impeccable. Je recommande vivement !', rating: 5, avatar_url: '/images/plombier/client-house.png' },
+              { author: 'Thomas Dubois', role: 'Client vérifié', comment: 'Très professionnel, prix raisonnable et conseils au top.', rating: 5, avatar_url: '/images/plombier/client-house.png' },
+              { author: 'Isabelle Bernard', role: 'Cliente vérifiée', comment: 'Un vrai professionnel, à l’écoute et très efficace.', rating: 5, avatar_url: '/images/plombier/client-house.png' }
+            ]
+          },
+          styles: { bgColor: '#f8fafc', paddingTop: '52px', paddingBottom: '52px' }
+        },
+        ctaUrgencySection,
+        footerSection
+      ]
+    },
+
+    // PAGE 2: SERVICES
+    {
+      slug: 'services',
+      title: 'Services',
+      is_home: 0,
+      sort_order: 1,
+      sections: [
+        headerSection,
+        {
+          type: 'hero_simple',
+          name: 'Bannière Services Plomberie',
+          settings: {
+            tagline: 'NOS INTERVENTIONS',
+            title: 'Dépannage, Sanitaire, Chauffe-eau & Chauffage',
+            subtitle: 'Tarifs clairs, intervention rapide 6j/7 et matériel certifié grandes marques pour un confort durable.',
+            ctaPrimaryText: 'Demander un devis gratuit',
+            ctaPrimaryLink: '/contact',
+            bgImageUrl: '/images/plombier/hero-faucet.png',
+            overlayOpacity: 65
+          },
+          styles: { bgColor: '#052c52', textColor: '#ffffff', buttonColor: '#f29100', buttonTextColor: '#ffffff' }
+        },
+        {
+          type: 'services_featured',
+          name: 'Catalogue Détaillé des Services',
+          settings: {
+            layoutVariant: 'plumber',
+            heading: 'Toutes nos prestations',
+            description: 'Chaque intervention fait l’objet d’un diagnostic précis et d’un devis détaillé avant travaux.',
+            maxItems: 0,
+            showPrices: true,
+            showDurations: true,
+            buttonText: 'Demander un devis',
+            buttonLink: '/contact'
+          },
+          styles: { bgColor: '#ffffff', buttonColor: '#f29100', buttonTextColor: '#ffffff' }
+        },
+        ctaUrgencySection,
+        footerSection
+      ]
+    },
+
+    // PAGE 3: À PROPOS
+    {
+      slug: 'a-propos',
+      title: 'À propos',
+      is_home: 0,
+      sort_order: 2,
+      sections: [
+        headerSection,
+        {
+          type: 'hero_simple',
+          name: 'Bannière À Propos',
+          settings: {
+            tagline: 'SAVOIR-FAIRE ARTISANAL',
+            title: `À propos d’${brandName}`,
+            subtitle: 'Une entreprise artisanale à taille humaine engagée pour des installations propres, fiables et durables.',
+            bgImageUrl: '/images/plombier/about-bathroom.png',
+            overlayOpacity: 60
+          },
+          styles: { bgColor: '#052c52', textColor: '#ffffff' }
+        },
+        {
+          type: 'presentation',
+          name: 'Notre Histoire & Engagements',
+          settings: {
+            layoutVariant: 'plumber',
+            heading: 'Un artisan de confiance à votre écoute',
+            description: `Depuis plus de 12 ans, ${brandName} accompagne particuliers et professionnels dans tous leurs projets de plomberie, rénovation de salle de bain et optimisation énergétique.`,
+            imageUrl: '/images/plombier/about-bathroom.png',
+            buttonText: 'Prendre contact',
+            buttonLink: '/contact',
+            showHighlights: true,
+            highlights: [
+              { icon: 'Check', title: 'Garantie décennale & assurance RC Pro', desc: '' },
+              { icon: 'Check', title: 'Pièces d’origine constructeurs certifiées', desc: '' },
+              { icon: 'Check', title: 'Chantier propre et respect des délais', desc: '' }
+            ]
+          },
+          styles: { bgColor: '#ffffff', buttonColor: '#f29100', buttonTextColor: '#ffffff' }
+        },
+        {
+          type: 'features',
+          name: 'Nos Garanties Qualité',
+          settings: {
+            layoutVariant: 'plumber',
+            heading: 'Pourquoi nous choisir ?',
+            description: 'Un service de qualité, pour votre satisfaction.',
+            items: [
+              { icon: 'ShieldCheck', title: 'Travail soigné et professionnel', description: '' },
+              { icon: 'Clock', title: 'Réactivité et ponctualité', description: '' },
+              { icon: 'Euro', title: 'Devis clair et transparent', description: '' },
+              { icon: 'Handshake', title: 'Accompagnement personnalisé', description: '' }
+            ]
+          },
+          styles: { bgColor: '#edf6fc' }
+        },
+        ctaUrgencySection,
+        footerSection
+      ]
+    },
+
+    // PAGE 4: RÉALISATIONS
+    {
+      slug: 'realisations',
+      title: 'Réalisations',
+      is_home: 0,
+      sort_order: 3,
+      sections: [
+        headerSection,
+        {
+          type: 'hero_simple',
+          name: 'Bannière Réalisations',
+          settings: {
+            tagline: 'CHANTIERS RÉCENTS',
+            title: 'Nos Réalisations Plomberie & Chauffage',
+            subtitle: 'Salles de bain clé en main, installations de chauffe-eau et poses de radiateurs haute performance.',
+            bgImageUrl: '/images/plombier/service-sanitaire.png',
+            overlayOpacity: 60
+          },
+          styles: { bgColor: '#052c52', textColor: '#ffffff' }
+        },
+        {
+          type: 'gallery',
+          name: 'Galerie des Chantiers',
+          settings: {
+            tagline: 'AVANT / APRÈS & FINITIONS',
+            heading: 'Exemples d’installations réalisées',
+            description: 'La précision technique et l’esthétique des finitions au service de votre habitat.',
+            columns: 3,
+            items: [
+              { title: 'Rénovation salle de bain contemporaine', category: 'Sanitaire', imageUrl: '/images/plombier/about-bathroom.png' },
+              { title: 'Remplacement robinetterie chrome', category: 'Dépannage', imageUrl: '/images/plombier/hero-faucet.png' },
+              { title: 'Installation chauffe-eau haute capacité', category: 'Chauffe-eau', imageUrl: '/images/plombier/service-chauffe-eau.png' },
+              { title: 'Pose radiateur colonne basse consommation', category: 'Chauffage', imageUrl: '/images/plombier/service-chauffage.png' }
+            ]
+          },
+          styles: { bgColor: '#ffffff', paddingTop: '60px', paddingBottom: '60px' }
+        },
+        ctaUrgencySection,
+        footerSection
+      ]
+    },
+
+    // PAGE 5: CONTACT & DEVIS
+    {
+      slug: 'contact',
+      title: 'Contact',
+      is_home: 0,
+      sort_order: 4,
+      sections: [
+        headerSection,
+        {
+          type: 'hero_simple',
+          name: 'Bannière Contact & Devis',
+          settings: {
+            tagline: 'DEVIS GRATUIT SOUS 24H',
+            title: 'Contactez votre Artisan Plombier',
+            subtitle: `Pour une urgence ou un projet d’installation, appelez le ${phone} ou envoyez votre demande ci-dessous.`,
+            bgImageUrl: '/images/plombier/hero-faucet.png',
+            overlayOpacity: 65
+          },
+          styles: { bgColor: '#052c52', textColor: '#ffffff' }
+        },
+        {
+          type: 'contact_form',
+          name: 'Formulaire de Devis & Contact',
+          settings: {
+            heading: 'Demander un devis gratuit',
+            description: 'Décrivez votre besoin (fuite, remplacement de chauffe-eau, salle de bain, chauffage) pour obtenir un chiffrage rapide et sans engagement.',
+            showPhone: true,
+            showProjectDetails: true,
+            submitButtonText: 'Envoyer ma demande de devis'
+          },
+          styles: { bgColor: '#f8fafc', buttonColor: '#f29100', buttonTextColor: '#ffffff', paddingTop: '56px', paddingBottom: '72px' }
+        },
+        ctaUrgencySection,
         footerSection
       ]
     }
@@ -2306,6 +2892,14 @@ export function getDemoServicesForTemplate(templateId: string): any[] {
       { id: 'srv-1', title: 'Audit Juridique & Conformité Entreprise', description: 'Analyse complète des risques contractuels, sociaux et réglementaires pour dirigeants.', icon: 'ShieldCheck', price_starting_at: 650, duration: '3 à 5 jours' },
       { id: 'srv-2', title: 'Accompagnement Fusions, Cessions & Statuts', description: 'Rédaction d’actes d’avocat, pactes d’associés et opérations de restructuration.', icon: 'Compass', price_starting_at: 1800, duration: 'Sur mesure' },
       { id: 'srv-3', title: 'Consultation Stratégique & Contentieux', description: 'Stratégie de défense précontentieuse et représentation devant les juridictions.', icon: 'Award', price_starting_at: 250, duration: '1 heure' }
+    ];
+  }
+  if (templateId === 'tpl-aqua-pro-plombier') {
+    return [
+      { id: 'srv-plumb-1', title: 'Dépannage plomberie', description: 'Fuites, canalisations et réparations.', icon: 'Wrench', price_starting_at: 79, duration: 'Intervention 1h', category_name: 'Dépannage', duration_minutes: 60, is_featured: 1, image_url: '/images/plombier/service-depannage.png' },
+      { id: 'srv-plumb-2', title: 'Installation sanitaire', description: 'Lavabos, douches et robinetterie.', icon: 'Droplets', price_starting_at: 120, duration: '2h', category_name: 'Sanitaire', duration_minutes: 120, is_featured: 1, image_url: '/images/plombier/service-sanitaire.png' },
+      { id: 'srv-plumb-3', title: 'Chauffe-eau', description: 'Installation et remplacement.', icon: 'Flame', price_starting_at: 290, duration: 'Demi-journée', category_name: 'Eau chaude', duration_minutes: 180, is_featured: 1, image_url: '/images/plombier/service-chauffe-eau.png' },
+      { id: 'srv-plumb-4', title: 'Chauffage', description: 'Entretien et installation.', icon: 'Thermometer', price_starting_at: 110, duration: '1h 30', category_name: 'Chauffage', duration_minutes: 90, is_featured: 1, image_url: '/images/plombier/service-chauffage.png' }
     ];
   }
   if (templateId === 'tpl-zen-spa') {

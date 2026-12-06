@@ -30,7 +30,16 @@ import {
   Send,
   CheckCircle2,
   ShoppingBag,
-  Layers
+  Layers,
+  Wrench,
+  Droplets,
+  Flame,
+  Thermometer,
+  Euro,
+  Handshake,
+  FileText,
+  Home,
+  ChevronDown
 } from 'lucide-react';
 
 interface SectionRendererProps {
@@ -81,10 +90,35 @@ const TikTokIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   </svg>
 );
 
+// AQUA PRO Plumber Emblem SVG (water drop enclosing a house silhouette)
+const AquaProLogo = ({ className = "w-10 h-10" }: { className?: string }) => (
+  <svg viewBox="0 0 100 112" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M50 4C50 4 14 44 14 70C14 91.5 30.1 108 50 108C69.9 108 86 91.5 86 70C86 44 50 4 50 4Z"
+      fill="#052c52"
+    />
+    <path
+      d="M50 4C50 4 36 28 36 52C36 74 52 92 78 96C83.2 88.5 86 79.6 86 70C86 44 50 4 50 4Z"
+      fill="#008bd2"
+    />
+    <path
+      d="M50 18C50 18 22 49 22 70C22 86.2 34.5 99 50 99C65.5 99 78 86.2 78 70C78 49 50 18 50 18Z"
+      fill="#ffffff"
+    />
+    <path d="M29 66L50 48L71 66H64V85H54V72H46V85H36V66H29Z" fill="#052c52" />
+    <path d="M56 50L72 64V67H65L53 56V50H56Z" fill="#f29100" />
+    <rect x="46" y="72" width="8" height="13" rx="1" fill="#ffffff" />
+  </svg>
+);
+
 // Helper to resolve the matching service photo (respects custom uploaded/configured image_url first)
 const getServiceImage = (title: string, customUrl?: string) => {
   if (customUrl && customUrl.trim() !== '') return customUrl;
   const t = (title || '').toLowerCase();
+  if (t.includes('dépannage') || t.includes('depannage') || t.includes('fuite') || t.includes('canalisation')) return '/images/plombier/service-depannage.png';
+  if (t.includes('sanitaire') || t.includes('lavabo') || t.includes('douche') || t.includes('robinet')) return '/images/plombier/service-sanitaire.png';
+  if (t.includes('chauffe-eau') || t.includes('chauffe eau') || t.includes('ballon') || t.includes('chaudi')) return '/images/plombier/service-chauffe-eau.png';
+  if (t.includes('chauffage') || t.includes('radiateur')) return '/images/plombier/service-chauffage.png';
   if (t.includes('femme')) return '/images/services/coupe-femme.png';
   if (t.includes('homme')) return '/images/services/coupe-homme.png';
   if (t.includes('enfant')) return '/images/services/coupe-enfant.png';
@@ -166,6 +200,22 @@ export default function SectionRenderer({
         return <Scissors className={className} />;
       case 'clock':
         return <Clock className={className} />;
+      case 'wrench':
+        return <Wrench className={className} />;
+      case 'droplets':
+        return <Droplets className={className} />;
+      case 'flame':
+        return <Flame className={className} />;
+      case 'thermometer':
+        return <Thermometer className={className} />;
+      case 'euro':
+        return <Euro className={className} />;
+      case 'handshake':
+        return <Handshake className={className} />;
+      case 'home':
+        return <Home className={className} />;
+      case 'filetext':
+        return <FileText className={className} />;
       default:
         return <Sparkles className={className} />;
     }
@@ -272,8 +322,53 @@ export default function SectionRenderer({
   // État aperçu lightbox pour la mosaïque galerie
   const [previewGalleryItem, setPreviewGalleryItem] = useState<any>(null);
 
-  // Exact 6 services from mockup with local folder photos
-  const servicesList = (siteData?.services && siteData.services.length > 0) ? siteData.services : [
+  // Fallback services tailored to layoutVariant ('plumber' vs 'classic')
+  const servicesList = (siteData?.services && siteData.services.length > 0)
+    ? siteData.services
+    : settings.layoutVariant === 'plumber'
+      ? [
+          {
+            id: 'srv-plumb-1',
+            title: 'Dépannage plomberie',
+            icon: 'Wrench',
+            price_starting_at: 79,
+            duration: 'Intervention 1h',
+            category_name: 'Dépannage',
+            description: 'Fuites, canalisations et réparations.',
+            image_url: '/images/plombier/service-depannage.png'
+          },
+          {
+            id: 'srv-plumb-2',
+            title: 'Installation sanitaire',
+            icon: 'Droplets',
+            price_starting_at: 120,
+            duration: '2h',
+            category_name: 'Sanitaire',
+            description: 'Lavabos, douches et robinetterie.',
+            image_url: '/images/plombier/service-sanitaire.png'
+          },
+          {
+            id: 'srv-plumb-3',
+            title: 'Chauffe-eau',
+            icon: 'Flame',
+            price_starting_at: 290,
+            duration: 'Demi-journée',
+            category_name: 'Eau chaude',
+            description: 'Installation et remplacement.',
+            image_url: '/images/plombier/service-chauffe-eau.png'
+          },
+          {
+            id: 'srv-plumb-4',
+            title: 'Chauffage',
+            icon: 'Thermometer',
+            price_starting_at: 110,
+            duration: '1h 30',
+            category_name: 'Chauffage',
+            description: 'Entretien et installation.',
+            image_url: '/images/plombier/service-chauffage.png'
+          }
+        ]
+      : [
     {
       id: 'srv-1',
       title: 'Coupe Femme',
@@ -386,7 +481,36 @@ export default function SectionRenderer({
   const publishedReviews = (siteData?.reviews && siteData.reviews.length > 0)
     ? siteData.reviews.filter((r: any) => r.is_published !== 0)
     : [];
-  const reviewsItems = publishedReviews.length > 0 ? publishedReviews : (settings.items || [
+  const reviewsItems = publishedReviews.length > 0
+    ? publishedReviews
+    : (settings.items || (settings.layoutVariant === 'plumber'
+      ? [
+          {
+            author: 'Sophie Martin',
+            author_name: 'Sophie Martin',
+            role: 'Propriétaire',
+            comment: 'Intervention rapide et travail impeccable. Je recommande vivement !',
+            rating: 5,
+            avatar_url: '/images/plombier/client-house.png'
+          },
+          {
+            author: 'Thomas Dubois',
+            author_name: 'Thomas Dubois',
+            role: 'Client vérifié',
+            comment: 'Très professionnel, prix raisonnable et conseils au top.',
+            rating: 5,
+            avatar_url: '/images/plombier/client-house.png'
+          },
+          {
+            author: 'Isabelle Bernard',
+            author_name: 'Isabelle Bernard',
+            role: 'Cliente vérifiée',
+            comment: 'Un vrai professionnel, à l’écoute et très efficace.',
+            rating: 5,
+            avatar_url: '/images/plombier/client-house.png'
+          }
+        ]
+      : [
     {
       author: 'Marie D.',
       author_name: 'Marie D.',
@@ -411,7 +535,7 @@ export default function SectionRenderer({
       rating: 5,
       avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80'
     }
-  ]);
+  ]));
 
   // Helpers for time conversion & slot calculations
   const timeToMins = (t: string) => {
@@ -1048,6 +1172,17 @@ export default function SectionRenderer({
     const rawUrl = url.trim();
     const cleanUrl = rawUrl.toLowerCase();
 
+    if (cleanUrl.startsWith('tel:') || cleanUrl.startsWith('mailto:')) {
+      if (isEditor) {
+        if (e) e.preventDefault();
+        return;
+      }
+      if (!e && typeof window !== 'undefined') {
+        window.location.href = rawUrl;
+      }
+      return;
+    }
+
     if (cleanUrl === '#reservation' || cleanUrl === '/reservation') {
       if (e) e.preventDefault();
       const hasInlineBooking = typeof document !== 'undefined' && Boolean(document.getElementById('reservation-flow'));
@@ -1124,6 +1259,8 @@ export default function SectionRenderer({
         '/soins': 'prestations',
         '/prestations': 'prestations',
         '/services': 'prestations',
+        '/a-propos': 'a-propos',
+        '/realisations': 'galerie',
         '/equipe': 'equipe',
         '/galerie': 'galerie',
         '/avis': 'avis',
@@ -1254,6 +1391,204 @@ export default function SectionRenderer({
           setIsMobileMenuOpen(false);
           handleLinkAction(null, ctaLinkVal);
         };
+
+        if (settings.layoutVariant === 'plumber') {
+          const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
+          const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
+          const phoneSubtextVal = settings.phoneSubtext !== undefined ? settings.phoneSubtext : 'Appel gratuit';
+          const words = (brandNameVal || '').trim().split(/\s+/).filter(Boolean);
+          const firstWord = words[0] || '';
+          const restWords = words.slice(1).join(' ');
+
+          return (
+            <header className="w-full font-sans relative z-30 bg-white" style={bodyFontStyle}>
+              {showTopBar && (
+                <div className="bg-[#052c52] text-sky-100 border-b border-white/10 py-1.5 px-4 sm:px-8 text-[11px] sm:text-xs">
+                  <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-4 min-w-0">
+                      {hasPhone && (
+                        <a href={`tel:${phoneVal}`} className="flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate">
+                          <Phone className="w-3.5 h-3.5 text-[#f29100] shrink-0" />
+                          <span>{phoneVal}</span>
+                        </a>
+                      )}
+                      {hasEmail && (
+                        <a href={`mailto:${emailVal}`} className="hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate">
+                          <Mail className="w-3.5 h-3.5 text-[#f29100] shrink-0" />
+                          <span>{emailVal}</span>
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-sky-200/80 shrink-0">
+                      {fbUrl && fbUrl.trim() !== '' && <a href={fbUrl} target="_blank" rel="noreferrer" className="hover:text-white"><Facebook className="w-3.5 h-3.5" /></a>}
+                      {igUrl && igUrl.trim() !== '' && <a href={igUrl} target="_blank" rel="noreferrer" className="hover:text-white"><Instagram className="w-3.5 h-3.5" /></a>}
+                      {ytUrl && ytUrl.trim() !== '' && <a href={ytUrl} target="_blank" rel="noreferrer" className="hover:text-white"><Youtube className="w-3.5 h-3.5" /></a>}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-white border-b border-slate-100 shadow-xs">
+                <div className={vp(
+                  'max-w-7xl mx-auto px-3.5 min-h-[68px] py-2 flex items-center justify-between gap-2',
+                  'max-w-7xl mx-auto px-5 min-h-[76px] py-2 flex items-center justify-between gap-4',
+                  'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[72px] lg:min-h-[82px] py-2 flex items-center justify-between gap-4'
+                )}>
+                  <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+                    {logoUrl && logoUrl.trim() !== '' ? (
+                      <img
+                        src={logoUrl}
+                        alt={brandNameVal || 'Logo'}
+                        className={headerLogoClass}
+                        onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                      />
+                    ) : !hideDefaultIcon ? (
+                      <AquaProLogo className={headerIconClass} />
+                    ) : null}
+
+                    {(hasBrandName || hasSubtitle) && (
+                      <div className="min-w-0">
+                        {hasBrandName && (
+                          <span
+                            className={vp(
+                              'text-base font-black tracking-tight leading-none block truncate uppercase',
+                              'text-lg font-black tracking-tight leading-none block truncate uppercase',
+                              'text-base sm:text-xl font-black tracking-tight leading-none block truncate uppercase'
+                            )}
+                            style={headingFontStyle}
+                          >
+                            <span style={{ color: '#052c52' }}>{firstWord}</span>
+                            {restWords && <span style={{ color: '#f29100' }}> {restWords}</span>}
+                          </span>
+                        )}
+                        {hasSubtitle && (
+                          <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.14em] uppercase text-[#052c52]/80 block mt-0.5 truncate">
+                            {subtitleVal}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <nav className={vp(
+                    'hidden',
+                    'hidden',
+                    'hidden lg:flex items-center space-x-5 xl:space-x-6 text-[13px] font-semibold text-[#052c52]'
+                  )}>
+                    {navItems.map((link: any, idx: number) => (
+                      <a
+                        key={idx}
+                        href={link.url}
+                        onClick={(e) => handleNavClick(e, link.url)}
+                        className={`inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap py-1 ${
+                          idx === 0
+                            ? 'text-[#052c52] font-bold border-b-2 border-[#f29100]'
+                            : 'text-slate-700 hover:text-[#008bd2]'
+                        }`}
+                      >
+                        <span>{link.label}</span>
+                        {(link.label || '').toLowerCase().includes('service') && (
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                        )}
+                      </a>
+                    ))}
+                  </nav>
+
+                  <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                    {hasPhone && (
+                      <a
+                        href={`tel:${phoneVal}`}
+                        className={vp(
+                          'hidden',
+                          'flex items-center gap-2 text-left hover:opacity-85 transition-opacity',
+                          'hidden md:flex items-center gap-2 text-left hover:opacity-85 transition-opacity'
+                        )}
+                      >
+                        <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[#052c52] shrink-0">
+                          <Phone className="w-4 h-4" />
+                        </div>
+                        <div className="leading-tight">
+                          <div className="text-xs xl:text-sm font-extrabold text-[#052c52] whitespace-nowrap">{phoneVal}</div>
+                          {phoneSubtextVal && (
+                            <div className="text-[10px] font-medium text-slate-500 whitespace-nowrap">{phoneSubtextVal}</div>
+                          )}
+                        </div>
+                      </a>
+                    )}
+
+                    {hasCta && (
+                      <button
+                        type="button"
+                        onClick={handleCtaClick}
+                        className={vp(
+                          'px-3 py-1.5 text-[11px] font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap',
+                          'px-4 py-2 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95 flex items-center gap-1.5 cursor-pointer whitespace-nowrap',
+                          'px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold shadow-md transition-all hover:brightness-105 active:scale-95 flex items-center gap-2 cursor-pointer whitespace-nowrap'
+                        )}
+                        style={{
+                          backgroundColor: plumberBtnBg,
+                          color: plumberBtnText,
+                          borderRadius: btnRadius === '9999px' ? '9999px' : '12px'
+                        }}
+                      >
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                        <span>{ctaTextVal}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsMobileMenuOpen((prev) => !prev);
+                      }}
+                      aria-label="Ouvrir le menu de navigation"
+                      className={vp(
+                        'w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[#052c52] flex items-center justify-center cursor-pointer',
+                        'w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[#052c52] flex items-center justify-center cursor-pointer',
+                        'lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[#052c52] flex items-center justify-center cursor-pointer'
+                      )}
+                    >
+                      {isMobileMenuOpen ? <X className="w-4 h-4 sm:w-5 sm:h-5" /> : <Menu className="w-4 h-4 sm:w-5 sm:h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {isMobileMenuOpen && (
+                  <div className={vp(
+                    'bg-white border-t border-slate-100 px-4 py-4 space-y-3 shadow-lg',
+                    'bg-white border-t border-slate-100 px-6 py-5 space-y-4 shadow-lg',
+                    'lg:hidden bg-white border-t border-slate-100 px-4 sm:px-6 py-4 space-y-3 shadow-lg'
+                  )}>
+                    <nav className="flex flex-col sm:grid sm:grid-cols-3 gap-1.5">
+                      {navItems.map((link: any, idx: number) => (
+                        <a
+                          key={idx}
+                          href={link.url}
+                          onClick={(e) => handleNavClick(e, link.url)}
+                          className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
+                            idx === 0 ? 'bg-sky-50 text-[#052c52] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          {link.label}
+                        </a>
+                      ))}
+                    </nav>
+                    {hasPhone && (
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                        <a href={`tel:${phoneVal}`} className="flex items-center gap-1.5 font-bold text-[#052c52]">
+                          <Phone className="w-3.5 h-3.5 text-[#008bd2]" />
+                          <span>{phoneVal}</span>
+                        </a>
+                        {phoneSubtextVal && <span className="text-[11px] text-slate-400">{phoneSubtextVal}</span>}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </header>
+          );
+        }
 
         return (
           <header className="w-full font-sans relative z-30" style={bodyFontStyle}>
@@ -1503,6 +1838,136 @@ export default function SectionRenderer({
           02. HERO / GRANDE BANNIÈRE SPLIT 2 COLONNES AVEC SLIDER MULTI-SLIDES
           ========================================================================= */}
       {section.type === 'hero' && (() => {
+        if (settings.layoutVariant === 'plumber') {
+          const heroTitlePrefix = settings.titlePrefix !== undefined ? settings.titlePrefix : (settings.title || 'Votre confort,');
+          const heroTitleAccent = settings.titleAccent !== undefined ? settings.titleAccent : 'notre priorité';
+          const heroSubtitle = settings.subtitle !== undefined
+            ? settings.subtitle
+            : 'Un artisan plombier à votre service pour tous vos travaux de plomberie, dépannage et installation.';
+          const cta1Text = settings.ctaPrimaryText !== undefined ? settings.ctaPrimaryText : 'Appeler maintenant';
+          const cta1Link = settings.ctaPrimaryLink || `tel:${siteData?.companyInfo?.phone || '0612345678'}`;
+          const cta2Text = settings.ctaSecondaryText !== undefined ? settings.ctaSecondaryText : 'Demander un devis';
+          const cta2Link = settings.ctaSecondaryLink || '/contact';
+          const heroPhoto = settings.bgImageUrl || settings.slide1BgImageUrl || settings.slide1ImageUrl || '/images/plombier/hero-faucet.png';
+          const navyBg = styles.bgColor || secondaryColor || '#052c52';
+          const waveAccent = settings.accentColor || primaryColor || '#008bd2';
+          const primaryBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
+          const primaryBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
+
+          return (
+            <section
+              className="relative overflow-hidden"
+              style={{ backgroundColor: navyBg, ...bodyFontStyle }}
+            >
+              {!isSimMobile && heroPhoto && (
+                <div className="hidden md:block absolute inset-y-0 right-0 w-[62%] pointer-events-none">
+                  <img
+                    src={heroPhoto}
+                    alt={`${heroTitlePrefix} ${heroTitleAccent}`}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <svg
+                    viewBox="0 0 260 600"
+                    preserveAspectRatio="none"
+                    className="absolute inset-y-0 -left-1 h-full w-48 lg:w-64 pointer-events-none"
+                  >
+                    <path d="M0 0 H170 C105 160, 215 380, 125 600 H0 Z" fill={navyBg} />
+                    <path
+                      d="M170 0 C105 160, 215 380, 125 600 H155 C242 380, 132 160, 198 0 Z"
+                      fill={waveAccent}
+                      fillOpacity="0.82"
+                    />
+                    <path
+                      d="M198 0 C132 160, 242 380, 155 600 H172 C258 380, 148 160, 215 0 Z"
+                      fill="#38bdf8"
+                      fillOpacity="0.45"
+                    />
+                  </svg>
+                </div>
+              )}
+
+              <div className={vp(
+                'max-w-7xl mx-auto px-4 py-10 relative z-10',
+                'max-w-7xl mx-auto px-6 py-14 relative z-10',
+                'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 lg:py-20 relative z-10'
+              )}>
+                <div className={vp('w-full space-y-5', 'w-[58%] space-y-5', 'w-full md:w-[56%] lg:w-[52%] space-y-5 sm:space-y-6')}>
+                  {(heroTitlePrefix || heroTitleAccent) && (
+                    <h1
+                      className={vp(
+                        'text-3xl font-black tracking-tight leading-[1.08]',
+                        'text-4xl font-black tracking-tight leading-[1.08]',
+                        'text-3xl sm:text-4xl lg:text-[52px] font-black tracking-tight leading-[1.08]'
+                      )}
+                      style={headingFontStyle}
+                    >
+                      {heroTitlePrefix && <span className="text-white block">{heroTitlePrefix}</span>}
+                      {heroTitleAccent && <span className="text-[#f59e0b] block">{heroTitleAccent}</span>}
+                    </h1>
+                  )}
+
+                  {heroSubtitle && heroSubtitle.trim() !== '' && (
+                    <p
+                      className={vp(
+                        'text-sm text-sky-100/90 leading-relaxed max-w-md',
+                        'text-sm text-sky-100/90 leading-relaxed max-w-md',
+                        'text-sm sm:text-base lg:text-lg text-sky-100/90 leading-relaxed max-w-lg'
+                      )}
+                      style={styles.textColor ? { color: styles.textColor } : undefined}
+                    >
+                      {heroSubtitle}
+                    </p>
+                  )}
+
+                  {(cta1Text || cta2Text) && (
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      {cta1Text && cta1Text.trim() !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => handleLinkAction(null, cta1Link)}
+                          className="px-5 sm:px-6 py-3 rounded-full text-xs sm:text-sm font-bold shadow-lg transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                          style={{
+                            backgroundColor: primaryBtnBg,
+                            color: primaryBtnText
+                          }}
+                        >
+                          <Phone className="w-4 h-4 shrink-0" />
+                          <span>{cta1Text}</span>
+                        </button>
+                      )}
+
+                      {cta2Text && cta2Text.trim() !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => handleLinkAction(null, cta2Link)}
+                          className="px-5 sm:px-6 py-3 rounded-full text-xs sm:text-sm font-bold border-2 border-white/80 text-white hover:bg-white/10 transition-all active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span>{cta2Text}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {heroPhoto && (
+                <div className={vp('w-full h-52 relative', 'hidden', 'md:hidden w-full h-56 relative')}>
+                  <img
+                    src={heroPhoto}
+                    alt={`${heroTitlePrefix} ${heroTitleAccent}`}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <div
+                    className="absolute inset-x-0 top-0 h-8 pointer-events-none"
+                    style={{ background: `linear-gradient(to bottom, ${navyBg}, transparent)` }}
+                  />
+                </div>
+              )}
+            </section>
+          );
+        }
+
         // Option d'activer ou non les deux slides (par défaut true)
         const isCarouselEnabled = settings.enableCarousel !== false;
 
@@ -1786,6 +2251,123 @@ export default function SectionRenderer({
           03. NOS PRESTATIONS — GRILLE ADAPTATIVE MOBILE (2) / TABLETTE (3) / DESKTOP (6)
           ========================================================================= */}
       {section.type === 'services_featured' && (() => {
+        if (settings.layoutVariant === 'plumber') {
+          const maxPlumberServices = Number(settings.maxItems) === 0 ? servicesList.length : (Number(settings.maxItems) || 4);
+          const displayedPlumberServices = servicesList.slice(0, maxPlumberServices);
+          const showPricesPlumber = settings.showPrices === true;
+          const showDurationsPlumber = settings.showDurations === true;
+          const cardLink = settings.cardClickLink || '/contact';
+          const fallbackIcons = ['Wrench', 'Droplets', 'Flame', 'Thermometer'];
+          const medallionBg = primaryColor || '#008bd2';
+          const ctaText = settings.buttonText !== undefined ? settings.buttonText : '';
+          const ctaLink = settings.buttonLink || '/services';
+
+          return (
+            <section
+              id="prestations"
+              className={vp('py-10 bg-white', 'py-12 bg-white', 'py-12 sm:py-16 bg-white')}
+              style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+            >
+              <div className={vp('max-w-7xl mx-auto px-4 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8')}>
+                <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-1.5`}>
+                  {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                    <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: medallionBg }}>
+                      {settings.tagline}
+                    </div>
+                  )}
+                  <h2
+                    className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-extrabold text-[#052c52] tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-3`}
+                    style={headingFontStyle}
+                  >
+                    <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
+                    <span>{settings.heading || 'Nos services de plomberie'}</span>
+                    <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
+                  </h2>
+                  {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                      {settings.description || 'Des solutions sur mesure pour votre maison'}
+                    </p>
+                  )}
+                </div>
+
+                <div className={vp(
+                  'grid grid-cols-1 gap-4',
+                  'grid grid-cols-2 gap-5',
+                  'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
+                )}>
+                  {displayedPlumberServices.map((srv: any, idx: number) => (
+                    <div
+                      key={srv.id || idx}
+                      onClick={() => handleLinkAction(null, cardLink)}
+                      className="group bg-white border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col cursor-pointer"
+                      style={{ borderRadius: cardRadius === '9999px' ? '20px' : '16px' }}
+                    >
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                        <img
+                          src={getServiceImage(srv.title, srv.image_url)}
+                          alt={srv.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+
+                      <div className="relative flex justify-center -mt-6 z-10">
+                        <div
+                          className="w-12 h-12 rounded-full border-4 border-white shadow-md flex items-center justify-center text-white transition-transform group-hover:scale-110"
+                          style={{ backgroundColor: medallionBg }}
+                        >
+                          {renderIconByName(srv.icon || fallbackIcons[idx % fallbackIcons.length], 'w-5 h-5 text-white')}
+                        </div>
+                      </div>
+
+                      <div className="px-4 pt-2.5 pb-5 text-center flex-1 flex flex-col justify-between space-y-1.5">
+                        <div>
+                          <h3 className="text-sm sm:text-base font-extrabold text-[#052c52] group-hover:text-[#008bd2] transition-colors">
+                            {srv.title}
+                          </h3>
+                          {srv.description && (
+                            <p className="text-xs text-slate-600 leading-snug mt-1">
+                              {srv.description}
+                            </p>
+                          )}
+                        </div>
+                        {(showPricesPlumber || showDurationsPlumber) && (
+                          <div className="pt-2 text-[11px] font-semibold text-[#052c52]/80 flex items-center justify-center gap-1.5 flex-wrap">
+                            {showPricesPlumber && (srv.price_starting_at || srv.price) && (
+                              <span className="px-2 py-0.5 rounded-full bg-sky-50 text-[#008bd2] font-bold">
+                                dès {srv.price_starting_at || srv.price} {currencySymbol}
+                              </span>
+                            )}
+                            {showDurationsPlumber && srv.duration && (
+                              <span className="text-slate-400">• {srv.duration}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {Boolean(ctaText && ctaText.trim() !== '') && (
+                  <div className={`flex ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} pt-1`}>
+                    <button
+                      type="button"
+                      onClick={() => handleLinkAction(null, ctaLink)}
+                      className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-sm transition-all hover:brightness-105 inline-flex items-center gap-2 cursor-pointer"
+                      style={{
+                        backgroundColor: section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100',
+                        color: section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff'
+                      }}
+                    >
+                      <span>{ctaText}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        }
+
         const maxServices = Number(settings.maxItems) === 0 ? servicesList.length : (Number(settings.maxItems) || 6);
         const showPrices = settings.showPrices !== false;
         const showDurations = settings.showDurations === true;
@@ -1901,6 +2483,122 @@ export default function SectionRenderer({
         const highlightsMode = settings.highlightsMode || 'rotating';
         const showHighlights = settings.showHighlights !== false && presentationHighlights.length > 0;
         const safeActiveIdx = activeHighlightIndex % Math.max(1, presentationHighlights.length);
+
+        if (settings.layoutVariant === 'plumber') {
+          const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
+          const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
+          const plumberChecklist = Array.isArray(settings.highlights) && settings.highlights.length > 0
+            ? settings.highlights
+            : [
+                { icon: 'Check', title: 'Intervention rapide' },
+                { icon: 'Check', title: 'Matériel de qualité' },
+                { icon: 'Check', title: 'Respect des délais' }
+              ];
+
+          return (
+            <section
+              id="a-propos"
+              className={vp('py-10 bg-white relative overflow-hidden', 'py-12 bg-white relative overflow-hidden', 'py-12 sm:py-16 bg-white relative overflow-hidden')}
+              style={{ backgroundColor: styles.bgColor || '#ffffff', ...sectionPaddingStyle }}
+            >
+              <svg
+                viewBox="0 0 360 180"
+                className="hidden md:block absolute bottom-0 right-0 w-72 lg:w-96 text-[#008bd2]/15 pointer-events-none"
+                fill="currentColor"
+              >
+                <path d="M360 180H35C110 140 165 95 235 95C290 95 320 50 360 15V180Z" />
+                <circle cx="195" cy="70" r="8" fillOpacity="0.45" />
+                <circle cx="245" cy="42" r="5" fillOpacity="0.45" />
+                <circle cx="155" cy="115" r="4" fillOpacity="0.45" />
+              </svg>
+
+              <div className={vp('max-w-7xl mx-auto px-4 relative z-10', 'max-w-7xl mx-auto px-6 relative z-10', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10')}>
+                <div className={vp(
+                  'grid grid-cols-1 gap-6 items-center',
+                  'grid grid-cols-12 gap-7 items-center',
+                  'grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center'
+                )}>
+                  {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
+                    <div className={vp('w-full', 'col-span-6', 'md:col-span-6')}>
+                      <div
+                        className="overflow-hidden shadow-lg aspect-[16/10] border border-slate-200/80"
+                        style={{ borderRadius: cardRadius === '9999px' ? '20px' : '16px' }}
+                      >
+                        <img
+                          src={settings.imageUrl}
+                          alt={settings.heading || 'Un artisan de confiance'}
+                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim())
+                    ? vp('w-full', 'col-span-6', 'md:col-span-6')
+                    : vp('w-full', 'col-span-12', 'md:col-span-12 lg:col-span-8 lg:col-start-3')
+                  } space-y-4 ${settings.alignment ? alignTextClass : 'text-left'}`}>
+                    {Boolean(settings.tagline && settings.tagline.trim()) && (
+                      <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor || '#008bd2' }}>
+                        {settings.tagline}
+                      </div>
+                    )}
+
+                    {Boolean(settings.heading && settings.heading.trim()) && (
+                      <h2
+                        className={`${vp('text-2xl', 'text-3xl', 'text-2xl sm:text-3xl')} font-extrabold text-[#052c52] tracking-tight leading-snug`}
+                        style={headingFontStyle}
+                      >
+                        {settings.heading}
+                      </h2>
+                    )}
+
+                    {Boolean(resolvedDescription && resolvedDescription.trim()) && (
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                        {resolvedDescription}
+                      </p>
+                    )}
+
+                    {settings.showHighlights !== false && plumberChecklist.length > 0 && (
+                      <ul className="space-y-2.5 pt-1">
+                        {plumberChecklist.map((item: any, idx: number) => (
+                          <li key={idx} className="flex items-center gap-3">
+                            <span
+                              className="w-5 h-5 rounded-full flex items-center justify-center text-white shrink-0"
+                              style={{ backgroundColor: plumberBtnBg }}
+                            >
+                              <Check className="w-3 h-3 stroke-[3]" />
+                            </span>
+                            <span className="text-xs sm:text-sm font-bold text-[#052c52]">
+                              {item.title}
+                              {item.desc ? <span className="font-normal text-slate-500"> — {item.desc}</span> : null}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {Boolean((settings.buttonText || settings.ctaPrimaryText) && (settings.buttonText || settings.ctaPrimaryText).trim()) && (
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          onClick={() => handleLinkAction(null, settings.buttonLink || settings.ctaPrimaryLink || '/a-propos')}
+                          className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-md transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 cursor-pointer"
+                          style={{
+                            backgroundColor: plumberBtnBg,
+                            color: plumberBtnText
+                          }}
+                        >
+                          <span>{settings.buttonText || settings.ctaPrimaryText}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        }
 
         return (
           <section
@@ -2442,6 +3140,71 @@ export default function SectionRenderer({
         const showStars = settings.showStars !== false;
         const showAvatars = settings.showAvatars !== false;
 
+        if (settings.layoutVariant === 'plumber') {
+          return (
+            <section
+              id="avis"
+              className={vp('py-10 bg-[#f8fafc]', 'py-12 bg-[#f8fafc]', 'py-12 sm:py-16 bg-[#f8fafc]')}
+              style={{ backgroundColor: styles.bgColor || '#f8fafc', ...sectionPaddingStyle }}
+            >
+              <div className={vp('max-w-7xl mx-auto px-4 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8')}>
+                <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-1.5`}>
+                  <h2
+                    className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-extrabold text-[#052c52] tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-3`}
+                    style={headingFontStyle}
+                  >
+                    <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
+                    <span>{settings.heading || 'Ils nous font confiance'}</span>
+                    <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
+                  </h2>
+                  {Boolean(settings.description && settings.description.trim() !== '') && (
+                    <p className="text-xs sm:text-sm text-slate-500">{settings.description}</p>
+                  )}
+                </div>
+
+                <div className={vp(
+                  'grid grid-cols-1 gap-4',
+                  'grid grid-cols-2 gap-4',
+                  'grid grid-cols-1 md:grid-cols-3 gap-5'
+                )}>
+                  {displayedReviews.map((rev: any, idx: number) => (
+                    <div
+                      key={rev.id || idx}
+                      className="bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-5 flex items-center gap-4 text-left"
+                      style={{ borderRadius: cardRadius === '9999px' ? '20px' : '16px' }}
+                    >
+                      {showAvatars && (
+                        <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 border-2 border-slate-100 shadow-xs">
+                          <img
+                            src={rev.avatar_url || '/images/plombier/client-house.png'}
+                            alt={rev.author_name || rev.author}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="text-sm font-extrabold text-[#052c52] truncate">
+                          {rev.author_name || rev.author}
+                        </div>
+                        {showStars && (
+                          <div className="flex items-center gap-0.5 text-[#f29100]">
+                            {[...Array(rev.rating || 5)].map((_, i) => (
+                              <Star key={i} className="w-3.5 h-3.5 fill-[#f29100] text-[#f29100]" />
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-xs text-slate-600 italic leading-relaxed">
+                          &ldquo;{rev.comment || rev.content}&rdquo;
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        }
+
         return (
           <section
             id="avis"
@@ -2512,15 +3275,91 @@ export default function SectionRenderer({
       {/* =========================================================================
           08. CALL TO ACTION / BANNIÈRE SOMBRE PRE-FOOTER
           ========================================================================= */}
-      {section.type === 'cta_banner' && (
-        <section
-          className={vp(
-            'relative overflow-hidden text-white py-10',
-            'relative overflow-hidden text-white py-12',
-            'relative overflow-hidden text-white py-10 sm:py-14 lg:py-16'
-          )}
-          style={{ backgroundColor: styles.bgColor || secondaryColor || '#121214', ...sectionPaddingStyle }}
-        >
+      {section.type === 'cta_banner' && (() => {
+        if (settings.layoutVariant === 'plumber') {
+          const navyBg = styles.bgColor || secondaryColor || '#062d54';
+          const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
+          const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
+          const ctaPhone = siteData?.companyInfo?.phone || '06 12 34 56 78';
+          const ctaLabel = settings.buttonText || settings.ctaPrimaryText || ctaPhone;
+          const ctaHref = settings.buttonLink || settings.ctaPrimaryLink || `tel:${ctaPhone}`;
+
+          return (
+            <section className="py-6 sm:py-8 bg-white px-4 sm:px-6 lg:px-8" style={sectionPaddingStyle}>
+              <div
+                className="max-w-6xl mx-auto rounded-2xl overflow-hidden relative shadow-xl text-white"
+                style={{ backgroundColor: navyBg }}
+              >
+                {/* Decorative Azure Water Wave Accent */}
+                <svg
+                  viewBox="0 0 600 140"
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 w-full h-full pointer-events-none opacity-35"
+                >
+                  <path
+                    d="M0 140 C160 110, 280 75, 420 90 C500 98, 560 40, 600 20 V140 Z"
+                    fill="#008bd2"
+                  />
+                  <path
+                    d="M360 140 C430 95, 520 75, 600 45 V140 Z"
+                    fill="#38bdf8"
+                    fillOpacity="0.45"
+                  />
+                </svg>
+
+                <div className={vp(
+                  'relative z-10 px-5 py-6 flex flex-col items-center text-center gap-4',
+                  'relative z-10 px-7 py-6 flex flex-row items-center justify-between gap-5',
+                  'relative z-10 px-6 sm:px-10 py-6 sm:py-7 flex flex-col md:flex-row items-center justify-between gap-5 md:gap-8'
+                )}>
+                  <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                      <Home className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="hidden md:block w-px h-11 bg-white/30 shrink-0" />
+                    <div className="text-center md:text-left min-w-0 space-y-0.5">
+                      {Boolean(settings.title && settings.title.trim()) && (
+                        <h2 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-white tracking-tight" style={headingFontStyle}>
+                          {settings.title}
+                        </h2>
+                      )}
+                      {Boolean(settings.subtitle && settings.subtitle.trim()) && (
+                        <p className="text-xs sm:text-sm text-sky-100/90">
+                          {settings.subtitle}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {Boolean(ctaLabel && ctaLabel.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => handleLinkAction(null, ctaHref)}
+                      className="px-6 sm:px-7 py-3 rounded-full text-xs sm:text-sm font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95 inline-flex items-center gap-2 shrink-0 cursor-pointer whitespace-nowrap"
+                      style={{
+                        backgroundColor: plumberBtnBg,
+                        color: plumberBtnText
+                      }}
+                    >
+                      <Phone className="w-4 h-4 shrink-0" />
+                      <span>{ctaLabel}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        return (
+          <section
+            className={vp(
+              'relative overflow-hidden text-white py-10',
+              'relative overflow-hidden text-white py-12',
+              'relative overflow-hidden text-white py-10 sm:py-14 lg:py-16'
+            )}
+            style={{ backgroundColor: styles.bgColor || secondaryColor || '#121214', ...sectionPaddingStyle }}
+          >
           <div className={vp('max-w-7xl mx-auto px-4', 'max-w-7xl mx-auto px-6', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')}>
             <div className={vp(
               'flex flex-col items-center justify-center gap-5',
@@ -2588,7 +3427,8 @@ export default function SectionRenderer({
             </div>
           </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* =========================================================================
           09. FOOTER LUXE SOMBRE DU SALON DE COIFFURE (AVEC MENU DE NAVIGATION)
@@ -2676,6 +3516,202 @@ export default function SectionRenderer({
         const handleFooterNavClick = (e: React.MouseEvent, url: string) => {
           handleLinkAction(e, url);
         };
+
+        if (settings.layoutVariant === 'plumber') {
+          const footerBg = styles.bgColor || '#052647';
+          const taglineVal = settings.tagline !== undefined ? settings.tagline : 'Votre artisan plombier de confiance.';
+          const serviceAreaVal = settings.serviceArea !== undefined ? settings.serviceArea : 'Toute la région';
+          const hoursSummaryVal = settings.hoursSummary !== undefined ? settings.hoursSummary : 'Du lundi au samedi\n8h – 20h';
+          const showFooterServices = settings.showFooterServices !== false;
+          const showServiceArea = settings.showServiceArea !== false;
+          const sitemapLabel = settings.sitemapLabel !== undefined ? settings.sitemapLabel : 'Plan du site';
+          const sitemapUrl = settings.sitemapUrl || '#';
+          const words = (brandNameVal || '').trim().split(/\s+/).filter(Boolean);
+          const firstWord = words[0] || '';
+          const restWords = words.slice(1).join(' ');
+
+          return (
+            <footer
+              id="contact"
+              className="text-sky-100/90 text-xs"
+              style={{ backgroundColor: footerBg, ...bodyFontStyle }}
+            >
+              <div className={vp(
+                'max-w-7xl mx-auto px-4 pt-10 pb-6 space-y-8',
+                'max-w-7xl mx-auto px-6 pt-12 pb-6 space-y-8',
+                'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6 space-y-10'
+              )}>
+                <div className={vp(
+                  'grid grid-cols-1 gap-7 text-left items-start',
+                  'grid grid-cols-2 gap-8 text-left items-start',
+                  'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-7 sm:gap-8 text-left items-start'
+                )}>
+                  {/* Col 1: Brand + Tagline + Socials */}
+                  <div className={vp('space-y-3', 'space-y-3', 'lg:col-span-3 space-y-3')}>
+                    <div className="flex items-center gap-2.5">
+                      {logoUrl && logoUrl.trim() !== '' ? (
+                        <img
+                          src={logoUrl}
+                          alt={brandNameVal || 'Logo'}
+                          className={footerLogoClass}
+                          onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                        />
+                      ) : !hideDefaultIcon ? (
+                        <AquaProLogo className={footerIconClass} />
+                      ) : null}
+                      {(hasBrandName || hasSubtitle) && (
+                        <div>
+                          {hasBrandName && (
+                            <span className="text-lg font-black tracking-tight block uppercase" style={headingFontStyle}>
+                              <span className="text-[#008bd2]">{firstWord}</span>
+                              {restWords && <span className="text-[#f29100]"> {restWords}</span>}
+                            </span>
+                          )}
+                          {hasSubtitle && (
+                            <span className="text-[9px] font-bold tracking-[0.14em] uppercase text-white/90 block -mt-0.5">
+                              {subtitleVal}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {taglineVal && taglineVal.trim() !== '' && (
+                      <p className="text-[11px] italic text-sky-100/80 leading-relaxed">
+                        {taglineVal}
+                      </p>
+                    )}
+
+                    {showSocials && (fbUrl || igUrl || ytUrl) && (
+                      <div className="flex items-center gap-2 pt-1">
+                        {fbUrl && fbUrl.trim() !== '' && (
+                          <a href={fbUrl} target="_blank" rel="noreferrer" className="w-7 h-7 rounded-full bg-white text-[#052647] hover:bg-[#008bd2] hover:text-white flex items-center justify-center transition-colors">
+                            <Facebook className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        {igUrl && igUrl.trim() !== '' && (
+                          <a href={igUrl} target="_blank" rel="noreferrer" className="w-7 h-7 rounded-full bg-white text-[#052647] hover:bg-[#008bd2] hover:text-white flex items-center justify-center transition-colors">
+                            <Instagram className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        {ytUrl && ytUrl.trim() !== '' && (
+                          <a href={ytUrl} target="_blank" rel="noreferrer" className="w-7 h-7 rounded-full bg-white text-[#052647] hover:bg-[#008bd2] hover:text-white flex items-center justify-center transition-colors">
+                            <Youtube className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Col 2: Liens rapides */}
+                  {showFooterNav && footerLinks.length > 0 && (
+                    <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-2 space-y-2.5')}>
+                      <h4 className="text-xs font-bold text-white">
+                        {settings.footerNavTitle || 'Liens rapides'}
+                      </h4>
+                      <ul className="space-y-1.5 text-[12px] text-sky-100/80">
+                        {footerLinks.map((link: any, idx: number) => (
+                          <li key={idx}>
+                            <a
+                              href={link.url || '#'}
+                              onClick={(e) => handleFooterNavClick(e, link.url)}
+                              className="hover:text-amber-300 transition-colors cursor-pointer"
+                            >
+                              {link.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Col 3: Nos prestations */}
+                  {showFooterServices && (
+                    <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-2 space-y-2.5')}>
+                      <h4 className="text-xs font-bold text-white">Nos prestations</h4>
+                      <ul className="space-y-1.5 text-[12px] text-sky-100/80">
+                        {servicesList.slice(0, 6).map((srv: any, idx: number) => (
+                          <li key={srv.id || idx} className="flex items-center gap-1.5">
+                            <Check className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                            <a
+                              href="#prestations"
+                              onClick={(e) => handleFooterNavClick(e, '/services')}
+                              className="hover:text-white transition-colors truncate cursor-pointer"
+                            >
+                              {srv.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Col 4: Zone d'intervention */}
+                  {showServiceArea && (
+                    <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-2 space-y-2.5')}>
+                      <h4 className="text-xs font-bold text-white">Zone d&apos;intervention</h4>
+                      <div className="space-y-2 text-[12px] text-sky-100/80">
+                        {serviceAreaVal && (
+                          <div className="flex items-start gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
+                            <span>{serviceAreaVal}</span>
+                          </div>
+                        )}
+                        {hoursSummaryVal && (
+                          <div className="flex items-start gap-2">
+                            <Clock className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
+                            <span className="whitespace-pre-line">{hoursSummaryVal}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Col 5: Contact */}
+                  {showContact && (hasPhone || hasEmail || hasAddress) && (
+                    <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-3 space-y-2.5')}>
+                      <h4 className="text-xs font-bold text-white">Contact</h4>
+                      <div className="space-y-2 text-[12px] text-sky-100/85">
+                        {hasPhone && (
+                          <div className="flex items-center gap-2">
+                            <Phone className="w-3.5 h-3.5 text-white shrink-0" />
+                            <a href={`tel:${phoneVal}`} className="hover:text-amber-300 transition-colors font-semibold">{phoneVal}</a>
+                          </div>
+                        )}
+                        {hasEmail && (
+                          <div className="flex items-center gap-2">
+                            <Mail className="w-3.5 h-3.5 text-white shrink-0" />
+                            <a href={`mailto:${emailVal}`} className="hover:text-amber-300 transition-colors truncate">{emailVal}</a>
+                          </div>
+                        )}
+                        {hasAddress && (
+                          <div className="flex items-start gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
+                            <span>{addressVal}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom bar */}
+                <div className="pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-sky-200/70">
+                  <div>{copyrightVal}</div>
+                  {(legalLabel || privacyLabel || sitemapLabel) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {legalLabel && <a href={legalUrl} className="hover:text-white transition-colors">{legalLabel}</a>}
+                      {legalLabel && privacyLabel && <span className="text-white/30">|</span>}
+                      {privacyLabel && <a href={privacyUrl} className="hover:text-white transition-colors">{privacyLabel}</a>}
+                      {(legalLabel || privacyLabel) && sitemapLabel && <span className="text-white/30">|</span>}
+                      {sitemapLabel && <a href={sitemapUrl} className="hover:text-white transition-colors">{sitemapLabel}</a>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </footer>
+          );
+        }
 
         return (
           <footer
@@ -2948,11 +3984,78 @@ export default function SectionRenderer({
       {section.type === 'features' && (() => {
         const featuresList = Array.isArray(settings.items) && settings.items.length > 0
           ? settings.items
-          : [
-              { icon: 'ShieldCheck', title: 'Qualité Certifiée', description: 'Un savoir-faire d’excellence et des produits sélectionnés.' },
-              { icon: 'Sparkles', title: 'Accueil Personnalisé', description: 'Un diagnostic complet adapté à votre style et vos envies.' },
-              { icon: 'Award', title: 'Satisfaction Garantie', description: 'Des finitions soignées pour un résultat à la hauteur.' }
-            ];
+          : settings.layoutVariant === 'plumber'
+            ? [
+                { icon: 'ShieldCheck', title: 'Travail soigné et professionnel', description: '' },
+                { icon: 'Clock', title: 'Réactivité et ponctualité', description: '' },
+                { icon: 'Euro', title: 'Devis clair et transparent', description: '' },
+                { icon: 'Handshake', title: 'Accompagnement personnalisé', description: '' }
+              ]
+            : [
+                { icon: 'ShieldCheck', title: 'Qualité Certifiée', description: 'Un savoir-faire d’excellence et des produits sélectionnés.' },
+                { icon: 'Sparkles', title: 'Accueil Personnalisé', description: 'Un diagnostic complet adapté à votre style et vos envies.' },
+                { icon: 'Award', title: 'Satisfaction Garantie', description: 'Des finitions soignées pour un résultat à la hauteur.' }
+              ];
+
+        if (settings.layoutVariant === 'plumber') {
+          const bandBg = styles.bgColor || '#edf6fc';
+          const iconHex = primaryColor || '#008bd2';
+          return (
+            <section
+              className={vp('py-8 px-4', 'py-10 px-6', 'py-10 sm:py-12 px-4 sm:px-6 lg:px-8')}
+              style={{ backgroundColor: bandBg, ...sectionPaddingStyle }}
+            >
+              <div className="max-w-7xl mx-auto">
+                <div className={vp(
+                  'grid grid-cols-1 gap-6 items-center',
+                  'grid grid-cols-12 gap-6 items-center',
+                  'grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center'
+                )}>
+                  {/* Left Title Column */}
+                  <div className={vp('text-center space-y-1', 'col-span-12 space-y-1 text-left', 'lg:col-span-4 space-y-1.5 text-center lg:text-left')}>
+                    {Boolean(settings.tagline && settings.tagline.trim() !== '') && (
+                      <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: iconHex }}>
+                        {settings.tagline}
+                      </div>
+                    )}
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#052c52] tracking-tight" style={headingFontStyle}>
+                      {settings.heading || 'Pourquoi nous choisir ?'}
+                    </h2>
+                    {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
+                      <p className="text-xs sm:text-sm text-slate-600 font-medium leading-snug">
+                        {settings.description || 'Un service de qualité, pour votre satisfaction.'}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Right Horizontal Pillars */}
+                  <div className={vp(
+                    'grid grid-cols-2 gap-4',
+                    'col-span-12 grid grid-cols-4 divide-x divide-sky-200/80',
+                    'lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x divide-sky-200/90'
+                  )}>
+                    {featuresList.map((feat: any, idx: number) => (
+                      <div key={idx} className="flex flex-col items-center text-center px-3 py-1 space-y-2">
+                        <div
+                          className="w-11 h-11 rounded-full flex items-center justify-center text-white shadow-xs"
+                          style={{ backgroundColor: iconHex }}
+                        >
+                          {renderIconByName(feat.icon, 'w-5 h-5 text-white')}
+                        </div>
+                        <div className="text-xs sm:text-[13px] font-bold text-[#052c52] leading-snug">
+                          {feat.title}
+                        </div>
+                        {Boolean(feat.description && feat.description.trim() !== '') && (
+                          <p className="text-[11px] text-slate-500 leading-tight">{feat.description}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        }
 
         return (
           <section

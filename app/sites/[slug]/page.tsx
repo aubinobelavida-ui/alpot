@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getDb, syncBojejeaSalonSite, buildHairSalonPages } from '@/lib/db';
+import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite, buildHairSalonPages, buildPlumberArtisanPages } from '@/lib/db';
 import { hydrateSiteFromCloud } from '@/lib/cloud-sync';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import Link from 'next/link';
@@ -149,6 +149,21 @@ export default async function PublicPublishedSitePage({
         `).get(slug, slug) as any;
       } catch (e) {
         console.warn('syncBojejeaSalonSite fallback error:', e);
+      }
+    }
+
+    if (!site && (slug.toLowerCase().includes('aqua') || slug.toLowerCase().includes('plombier'))) {
+      try {
+        syncBojejeaPlumberSite(db);
+        site = db.prepare(`
+          SELECT * FROM site_instances
+          WHERE id = 'site-bojejea-aquapro'
+             OR LOWER(subdomain_slug) = 'aqua-pro-plomberie'
+             OR LOWER(subdomain_slug) = LOWER(?)
+             OR id = ?
+        `).get(slug, slug) as any;
+      } catch (e) {
+        console.warn('syncBojejeaPlumberSite fallback error:', e);
       }
     }
   }
@@ -346,11 +361,22 @@ export default async function PublicPublishedSitePage({
   // Resilient fallback if neither snapshot nor DB sections exist yet
   if (formattedSections.length === 0) {
     try {
-      const blueprintPages = buildHairSalonPages({
-        templateId: site?.template_id || 'tpl-luxe-barber',
-        brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'BENIE COIFFURE',
-        primaryColor: globalTheme?.primaryColor || '#c5a880'
-      });
+      const isPlumberSite = site?.template_id === 'tpl-aqua-pro-plombier';
+      const blueprintPages = isPlumberSite
+        ? buildPlumberArtisanPages({
+            templateId: 'tpl-aqua-pro-plombier',
+            brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'AQUA PRO',
+            subtitle: companyInfo?.subtitle || 'PLOMBERIE & CHAUFFAGE',
+            phone: companyInfo?.phone || '06 12 34 56 78',
+            email: companyInfo?.email || 'contact@aquapro.fr',
+            address: companyInfo?.address || '12 Rue des Artisans, 75000 Paris',
+            primaryColor: globalTheme?.primaryColor || '#008bd2'
+          })
+        : buildHairSalonPages({
+            templateId: site?.template_id || 'tpl-luxe-barber',
+            brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'BENIE COIFFURE',
+            primaryColor: globalTheme?.primaryColor || '#c5a880'
+          });
       if (blueprintPages.length > 0 && blueprintPages[0].sections) {
         formattedSections = blueprintPages[0].sections.map((s: any, idx: number) => ({
           id: `fb-sec-${idx}`,

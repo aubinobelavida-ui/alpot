@@ -2465,6 +2465,31 @@ function VisualEditorContent() {
                               {/* DÉDIÉ 01. EN-TÊTE & NAVIGATION : LOGO, NOM COMMERCIAL, MENUS, BOUTON, TOP BAR */}
                               {selectedSection.type === 'header' ? (
                                 <div className="space-y-4">
+                                  {/* Style d'en-tête */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’en-tête</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Classique' },
+                                        { id: 'plumber', label: 'Artisan Plombier' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
                                   {/* Section 1 : Logo & Identité Visuelle */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                                     <div className="flex items-center justify-between border-b border-stone-200 pb-2">
@@ -2585,6 +2610,21 @@ function VisualEditorContent() {
                                         className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
                                       />
                                     </div>
+
+                                    {selectedSection.settings?.layoutVariant === 'plumber' && (
+                                      <div>
+                                        <label className="block text-[11px] font-bold text-stone-700 mb-1">
+                                          Sous-texte téléphone
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.phoneSubtext !== undefined ? selectedSection.settings.phoneSubtext : 'Appel gratuit'}
+                                          onChange={(e) => updateSelectedSetting('phoneSubtext', e.target.value)}
+                                          placeholder="Ex: Appel gratuit"
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
+                                        />
+                                      </div>
+                                    )}
                                   </div>
 
                                   {/* Section 2 : Menus de navigation de l'En-tête */}
@@ -2689,6 +2729,129 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'hero' ? (
                                 <div className="space-y-4">
+                                  {/* Style de bannière Hero */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style de bannière</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Classique Carrousel' },
+                                        { id: 'plumber', label: 'Artisan Split Vague' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
+                                  {selectedSection.settings?.layoutVariant === 'plumber' ? (
+                                    <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
+                                      <div className="border-b border-stone-200 pb-2">
+                                        <span className="text-xs font-bold text-stone-900">Bannière Artisan Split Vague</span>
+                                      </div>
+
+                                      <div>
+                                        <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre ligne 1 (blanc)</label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.titlePrefix !== undefined ? selectedSection.settings.titlePrefix : (selectedSection.settings?.title || '')}
+                                          onChange={(e) => updateSelectedSetting('titlePrefix', e.target.value)}
+                                          placeholder="Ex: Votre confort,"
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-semibold text-stone-900"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre ligne 2 (accent ambré)</label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.titleAccent !== undefined ? selectedSection.settings.titleAccent : ''}
+                                          onChange={(e) => updateSelectedSetting('titleAccent', e.target.value)}
+                                          placeholder="Ex: notre priorité"
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 font-bold text-amber-600"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label className="block text-[11px] font-bold text-stone-700 mb-1">Sous-titre</label>
+                                        <textarea
+                                          rows={3}
+                                          value={selectedSection.settings?.subtitle !== undefined ? selectedSection.settings.subtitle : ''}
+                                          onChange={(e) => updateSelectedSetting('subtitle', e.target.value)}
+                                          placeholder="Décrivez votre savoir-faire..."
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs leading-relaxed outline-none focus:border-amber-500 text-stone-700 resize-y"
+                                        />
+                                      </div>
+
+                                      <ButtonLinkControl
+                                        label="Bouton Principal (Appeler)"
+                                        pages={pages}
+                                        buttonText={selectedSection.settings?.ctaPrimaryText !== undefined ? selectedSection.settings.ctaPrimaryText : 'Appeler maintenant'}
+                                        buttonLink={selectedSection.settings?.ctaPrimaryLink !== undefined ? selectedSection.settings.ctaPrimaryLink : 'tel:0612345678'}
+                                        onTextChange={(t) => updateSelectedSetting('ctaPrimaryText', t)}
+                                        onLinkChange={(l) => updateSelectedSetting('ctaPrimaryLink', l)}
+                                      />
+
+                                      <ButtonLinkControl
+                                        label="Bouton Secondaire (Devis)"
+                                        pages={pages}
+                                        buttonText={selectedSection.settings?.ctaSecondaryText !== undefined ? selectedSection.settings.ctaSecondaryText : 'Demander un devis'}
+                                        buttonLink={selectedSection.settings?.ctaSecondaryLink !== undefined ? selectedSection.settings.ctaSecondaryLink : '/contact'}
+                                        onTextChange={(t) => updateSelectedSetting('ctaSecondaryText', t)}
+                                        onLinkChange={(l) => updateSelectedSetting('ctaSecondaryLink', l)}
+                                      />
+
+                                      <ImageFrameControl
+                                        label="Photo de droite (Robinet / Chantier)"
+                                        value={selectedSection.settings?.bgImageUrl || selectedSection.settings?.slide1BgImageUrl || selectedSection.settings?.slide1ImageUrl || '/images/plombier/hero-faucet.png'}
+                                        onChange={(url) => updateSelectedSettings({ bgImageUrl: url, slide1BgImageUrl: url }, true)}
+                                        aspectRatio="video"
+                                        quickOptions={[
+                                          { label: 'Robinet Chrome', url: '/images/plombier/hero-faucet.png' },
+                                          { label: 'Salle de Bain', url: '/images/plombier/about-bathroom.png' },
+                                          { label: 'Sanitaire', url: '/images/plombier/service-sanitaire.png' }
+                                        ]}
+                                      />
+
+                                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stone-200/80">
+                                        <div>
+                                          <span className="text-[10px] font-bold text-stone-600 block mb-1">Fond Marine</span>
+                                          <div className="flex items-center gap-1.5">
+                                            <input
+                                              type="color"
+                                              value={selectedSection.styles?.bgColor || '#052c52'}
+                                              onChange={(e) => updateSelectedStyle('bgColor', e.target.value)}
+                                              className="w-6 h-6 rounded-lg cursor-pointer border border-stone-300"
+                                            />
+                                            <span className="font-mono text-[10px] text-stone-600">{selectedSection.styles?.bgColor || '#052c52'}</span>
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <span className="text-[10px] font-bold text-stone-600 block mb-1">Vague Azur</span>
+                                          <div className="flex items-center gap-1.5">
+                                            <input
+                                              type="color"
+                                              value={selectedSection.settings?.accentColor || '#008bd2'}
+                                              onChange={(e) => updateSelectedSetting('accentColor', e.target.value)}
+                                              className="w-6 h-6 rounded-lg cursor-pointer border border-stone-300"
+                                            />
+                                            <span className="font-mono text-[10px] text-stone-600">{selectedSection.settings?.accentColor || '#008bd2'}</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                  <>
                                   {/* Option Carrousel épurée : Case à cocher + Badge Activé/Désactivé */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl flex items-center justify-between">
                                     <label
@@ -3003,6 +3166,8 @@ function VisualEditorContent() {
                                       </div>
                                     </div>
                                   )}
+                                  </>
+                                  )}
                                 </div>
                               ) : selectedSection.type === 'gallery' ? (
                                 <div className="space-y-4">
@@ -3169,6 +3334,80 @@ function VisualEditorContent() {
                                 </div>
                               ) : (selectedSection.type === 'salon_footer' || selectedSection.type === 'footer') ? (
                                 <div className="space-y-4">
+                                  {/* Style de pied de page */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style de pied de page</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Classique' },
+                                        { id: 'plumber', label: 'Artisan 5 Colonnes' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                    {selectedSection.settings?.layoutVariant === 'plumber' && (
+                                      <div className="space-y-2.5 pt-2 border-t border-stone-200">
+                                        <div>
+                                          <label className="block text-[10px] font-bold text-stone-600 mb-1">Slogan court italique</label>
+                                          <input
+                                            type="text"
+                                            value={selectedSection.settings?.tagline !== undefined ? selectedSection.settings.tagline : 'Votre artisan plombier de confiance.'}
+                                            onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                            className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-bold text-stone-600 mb-1">Zone d’intervention</label>
+                                          <input
+                                            type="text"
+                                            value={selectedSection.settings?.serviceArea !== undefined ? selectedSection.settings.serviceArea : 'Toute la région'}
+                                            onChange={(e) => updateSelectedSetting('serviceArea', e.target.value)}
+                                            className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-bold text-stone-600 mb-1">Horaires affichés</label>
+                                          <textarea
+                                            rows={2}
+                                            value={selectedSection.settings?.hoursSummary !== undefined ? selectedSection.settings.hoursSummary : 'Du lundi au samedi\n8h – 20h'}
+                                            onChange={(e) => updateSelectedSetting('hoursSummary', e.target.value)}
+                                            className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 resize-y"
+                                          />
+                                        </div>
+                                        <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                          <span>Afficher la colonne Nos prestations</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedSection.settings?.showFooterServices !== false}
+                                            onChange={(e) => updateSelectedSetting('showFooterServices', e.target.checked)}
+                                            className="w-4 h-4 accent-amber-600 cursor-pointer"
+                                          />
+                                        </label>
+                                        <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                          <span>Afficher Zone d’intervention</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedSection.settings?.showServiceArea !== false}
+                                            onChange={(e) => updateSelectedSetting('showServiceArea', e.target.checked)}
+                                            className="w-4 h-4 accent-amber-600 cursor-pointer"
+                                          />
+                                        </label>
+                                      </div>
+                                    )}
+                                  </div>
+
                                   {/* Bloc 1 : Identité & Coordonnées globales */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
                                     <div className="flex items-center justify-between border-b border-stone-200 pb-2">
@@ -3403,9 +3642,34 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'presentation' ? (
                                 <div className="space-y-4">
+                                  {/* Style de mise en page */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style de mise en page</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Classique' },
+                                        { id: 'plumber', label: 'Artisan Confiance' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
-                                      <span className="text-xs font-bold text-stone-900">Présentation du salon</span>
+                                      <span className="text-xs font-bold text-stone-900">Présentation / À propos</span>
                                     </div>
                                     <div>
                                       <label className="block text-[11px] font-bold text-stone-700 mb-1">Sur-titre</label>
@@ -3451,9 +3715,10 @@ function VisualEditorContent() {
                                       onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
                                       aspectRatio="video"
                                       quickOptions={[
+                                        { label: 'Salle de Bain Luxe', url: '/images/plombier/about-bathroom.png' },
+                                        { label: 'Robinet Chrome', url: '/images/plombier/hero-faucet.png' },
                                         { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
-                                        { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
-                                        { label: 'Slide 1', url: '/images/slides/slide-1.png' }
+                                        { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' }
                                       ]}
                                     />
                                   </div>
@@ -3517,6 +3782,7 @@ function VisualEditorContent() {
                                                   }}
                                                   className="bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[10px] font-semibold outline-none"
                                                 >
+                                                  <option value="Check">Coche ✓</option>
                                                   <option value="Diamond">Diamant</option>
                                                   <option value="Heart">Cœur</option>
                                                   <option value="Smile">Sourire</option>
@@ -3685,6 +3951,31 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'services_featured' ? (
                                 <div className="space-y-4">
+                                  {/* Style d'affichage */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’affichage</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Salon 6 col.' },
+                                        { id: 'plumber', label: 'Artisan 4 col. Photo + Icône' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Présentation des prestations</span>
@@ -3718,14 +4009,14 @@ function VisualEditorContent() {
                                     </div>
                                     <div>
                                       <label className="block text-[10px] font-bold text-stone-600 mb-1">Prestations affichées</label>
-                                      <div className="grid grid-cols-4 gap-1.5">
-                                        {[{ v: 3, l: '3' }, { v: 6, l: '6' }, { v: 9, l: '9' }, { v: 0, l: 'Toutes' }].map((o) => (
+                                      <div className="grid grid-cols-5 gap-1.5">
+                                        {[{ v: 3, l: '3' }, { v: 4, l: '4' }, { v: 6, l: '6' }, { v: 9, l: '9' }, { v: 0, l: 'Toutes' }].map((o) => (
                                           <button
                                             key={o.v}
                                             type="button"
                                             onClick={() => updateSelectedSetting('maxItems', o.v)}
                                             className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
-                                              (selectedSection.settings?.maxItems ?? 6) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
+                                              (selectedSection.settings?.maxItems ?? (selectedSection.settings?.layoutVariant === 'plumber' ? 4 : 6)) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
                                             }`}
                                           >
                                             {o.l}
@@ -3737,11 +4028,25 @@ function VisualEditorContent() {
                                       <span>Afficher les tarifs</span>
                                       <input
                                         type="checkbox"
-                                        checked={selectedSection.settings?.showPrices !== false}
+                                        checked={selectedSection.settings?.layoutVariant === 'plumber'
+                                          ? selectedSection.settings?.showPrices === true
+                                          : selectedSection.settings?.showPrices !== false}
                                         onChange={(e) => updateSelectedSetting('showPrices', e.target.checked)}
                                         className="w-4 h-4 accent-amber-600"
                                       />
                                     </label>
+                                    {selectedSection.settings?.layoutVariant === 'plumber' && (
+                                      <div>
+                                        <label className="block text-[10px] font-bold text-stone-600 mb-1">Lien au clic d’une carte</label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.cardClickLink !== undefined ? selectedSection.settings.cardClickLink : '/contact'}
+                                          onChange={(e) => updateSelectedSetting('cardClickLink', e.target.value)}
+                                          placeholder="/contact ou /services"
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-mono outline-none focus:border-amber-500"
+                                        />
+                                      </div>
+                                    )}
                                     <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
                                       <span>Afficher les durées</span>
                                       <input
@@ -3773,6 +4078,31 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'testimonials' ? (
                                 <div className="space-y-4">
+                                  {/* Style d'affichage */}
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’affichage</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Classique' },
+                                        { id: 'plumber', label: 'Cartes Artisan' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Présentation des témoignages</span>
@@ -3838,8 +4168,28 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'cta_banner' ? (
                                 <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
-                                  <div className="border-b border-stone-200 pb-2">
+                                  <div className="border-b border-stone-200 pb-2 flex items-center justify-between">
                                     <span className="text-xs font-bold text-stone-900">Bannière Appel à l’Action</span>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-1.5">
+                                    {[
+                                      { id: 'classic', label: 'Pleine largeur' },
+                                      { id: 'plumber', label: 'Bannière Arrondie Artisan' }
+                                    ].map((v) => {
+                                      const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                      return (
+                                        <button
+                                          key={v.id}
+                                          type="button"
+                                          onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                          className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                            isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                          }`}
+                                        >
+                                          {v.label}
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                   <div>
                                     <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre</label>
@@ -3956,6 +4306,29 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'features' ? (
                                 <div className="space-y-3">
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’affichage</span>
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      {[
+                                        { id: 'classic', label: 'Grille cartes' },
+                                        { id: 'plumber', label: 'Bandeau Horizontal Artisan' }
+                                      ].map((v) => {
+                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
+                                        return (
+                                          <button
+                                            key={v.id}
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
+                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                            }`}
+                                          >
+                                            {v.label}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
                                     <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Points Clés & Valeurs</span>
                                     <input
@@ -3999,6 +4372,13 @@ function VisualEditorContent() {
                                                   className="bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[10px] font-semibold"
                                                 >
                                                   <option value="ShieldCheck">Garantie</option>
+                                                  <option value="Clock">Réactivité / Horloge</option>
+                                                  <option value="Euro">Devis clair €</option>
+                                                  <option value="Handshake">Accompagnement</option>
+                                                  <option value="Wrench">Dépannage</option>
+                                                  <option value="Droplets">Sanitaire / Eau</option>
+                                                  <option value="Flame">Chauffe-eau</option>
+                                                  <option value="Thermometer">Chauffage</option>
                                                   <option value="Sparkles">Étoiles</option>
                                                   <option value="Award">Trophée</option>
                                                   <option value="Compass">Boussole</option>
@@ -4559,6 +4939,61 @@ function VisualEditorContent() {
                             </div>
                           </div>
 
+                          {/* Préréglages de palette */}
+                          <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
+                            <span className="text-[11px] font-bold text-stone-800 block">Préréglages de palette</span>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updatedTheme = {
+                                    ...site?.globalTheme,
+                                    primaryColor: '#008bd2',
+                                    secondaryColor: '#052c52',
+                                    buttonColor: '#f29100',
+                                    buttonTextColor: '#ffffff',
+                                    fontFamily: 'Montserrat',
+                                    bodyFont: 'Inter'
+                                  };
+                                  setSite({ ...site, globalTheme: updatedTheme });
+                                  saveSiteData(updatedTheme);
+                                }}
+                                className="p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-all cursor-pointer"
+                              >
+                                <div className="flex items-center gap-1.5 mb-1">
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#052c52]" />
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#008bd2]" />
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#f29100]" />
+                                </div>
+                                <div className="text-[10px] font-bold text-slate-900">AQUA PRO Plomberie</div>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updatedTheme = {
+                                    ...site?.globalTheme,
+                                    primaryColor: '#c5a880',
+                                    secondaryColor: '#121214',
+                                    buttonColor: '#c5a880',
+                                    buttonTextColor: '#1c1917',
+                                    fontFamily: 'Playfair Display',
+                                    bodyFont: 'Inter'
+                                  };
+                                  setSite({ ...site, globalTheme: updatedTheme });
+                                  saveSiteData(updatedTheme);
+                                }}
+                                className="p-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-left transition-all cursor-pointer"
+                              >
+                                <div className="flex items-center gap-1.5 mb-1">
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#121214]" />
+                                  <span className="w-2.5 h-2.5 rounded-full bg-[#c5a880]" />
+                                </div>
+                                <div className="text-[10px] font-bold text-slate-900">HairStudio Luxe</div>
+                              </button>
+                            </div>
+                          </div>
+
                           {/* Typography Font Picker */}
                           <div>
                             <label className="block font-bold text-slate-700 mb-1">Police de Titre</label>
@@ -4572,6 +5007,7 @@ function VisualEditorContent() {
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
                             >
                               <option value="Playfair Display">Playfair Display (Élégant & Salon)</option>
+                              <option value="Montserrat">Montserrat (Artisan & Moderne)</option>
                               <option value="Inter">Inter (Moderne & Sobre)</option>
                               <option value="Outfit">Outfit (Contemporain)</option>
                               <option value="Cormorant Garamond">Cormorant Garamond (Prestige)</option>

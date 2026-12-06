@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb, syncBojejeaSalonSite } from '@/lib/db';
+import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 
 // GET: List all sites owned by the authenticated user
@@ -15,6 +15,7 @@ export async function GET() {
     // Auto-heal / synchronize ownership for the user
     if (user.email.toLowerCase() === 'bojejea@gmail.com') {
       syncBojejeaSalonSite(db, user.id);
+      syncBojejeaPlumberSite(db, user.id);
     }
 
     let query = `
@@ -31,18 +32,18 @@ export async function GET() {
           UPDATE site_instances 
           SET user_id = ? 
           WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?))
-             OR (LOWER(?) = 'bojejea@gmail.com' AND id = 'site-bojejea-baron')
+             OR (LOWER(?) = 'bojejea@gmail.com' AND id IN ('site-bojejea-baron', 'site-bojejea-aquapro'))
         `).run(user.id, user.email, user.email);
 
         db.prepare(`
           UPDATE orders 
           SET user_id = ? 
           WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?))
-             OR (LOWER(?) = 'bojejea@gmail.com' AND id = 'ord-bojejea-baron-paid')
+             OR (LOWER(?) = 'bojejea@gmail.com' AND id IN ('ord-bojejea-baron-paid', 'ord-bojejea-aquapro-paid'))
         `).run(user.id, user.email, user.email);
       } catch {}
 
-      query += ` WHERE (s.user_id = ? OR s.user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?)) OR (LOWER(?) = 'bojejea@gmail.com' AND s.id = 'site-bojejea-baron'))`;
+      query += ` WHERE (s.user_id = ? OR s.user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?)) OR (LOWER(?) = 'bojejea@gmail.com' AND s.id IN ('site-bojejea-baron', 'site-bojejea-aquapro')))`;
       params.push(user.id, user.email, user.email);
     }
 
