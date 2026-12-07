@@ -1422,6 +1422,42 @@ export function syncBojejeaPlumberSite(db: DatabaseSync, targetUserId?: string) 
       `).run(`hour-${aquaSiteId}-${h.day}`, aquaSiteId, h.day, h.is_open, h.open, h.close, h.order);
     }
 
+    // Seed 3 plumber technicians non-destructively (only if site has no team members yet or by fixed IDs)
+    db.prepare(`
+      INSERT OR IGNORE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
+      VALUES
+      ('team-aquapro-1', ?, 'Marc Lefèvre', 'Plombier-Chauffagiste Senior', '15 ans d’expérience en dépannage d’urgence, recherche de fuite non destructive et chauffe-eau.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dépannage urgence", "Recherche de fuite", "Chauffe-eau"]', 1, 1),
+      ('team-aquapro-2', ?, 'Karim Benali', 'Spécialiste Sanitaire & Rénovation', 'Expert en création de salles de bain contemporaines, robinetterie et raccordements cuivre/PER.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Salles de bain", "Robinetterie", "Douches à l''italienne"]', 1, 2),
+      ('team-aquapro-3', ?, 'Lucas Morel', 'Technicien Chauffage & PAC', 'Spécialiste entretien chaudières, désembouage, purge de radiateurs et régulation thermique.', 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=500&q=80', '["Radiateurs", "Chaudières", "Entretien annuel"]', 1, 3)
+    `).run(aquaSiteId, aquaSiteId, aquaSiteId);
+
+    // Seed sample interventions & quote requests non-destructively
+    const now = new Date();
+    const fmtDate = (offsetDays: number) => {
+      const d = new Date(now);
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().slice(0, 10);
+    };
+    const todayDate = fmtDate(0);
+    const tomorrowDate = fmtDate(1);
+
+    db.prepare(`
+      INSERT OR IGNORE INTO site_bookings (
+        id, site_id, service_id, service_title, team_member_id, team_member_name,
+        client_name, client_email, client_phone, booking_date, booking_time, duration_minutes,
+        total_price, currency, status, notes
+      ) VALUES
+      ('bk-aquapro-1', ?, 'srv-aquapro-srvplumb1', 'Dépannage plomberie', 'team-aquapro-1', 'Marc Lefèvre', 'Sophie Martin', 'sophie.martin@gmail.com', '06 45 12 89 34', ?, '09:30', 60, 145.00, 'EUR', 'CONFIRMED', 'Fuite sous évier cuisine, digicode 45B'),
+      ('bk-aquapro-2', ?, 'srv-aquapro-srvplumb2', 'Installation sanitaire', 'team-aquapro-2', 'Karim Benali', 'Thomas Dubois', 'thomas.dubois@outlook.fr', '06 78 21 04 56', ?, '11:30', 120, 380.00, 'EUR', 'COMPLETED', 'Pose colonne de douche thermostatique + mitigeur'),
+      ('bk-aquapro-3', ?, 'srv-aquapro-srvplumb3', 'Chauffe-eau', 'team-aquapro-1', 'Marc Lefèvre', 'Isabelle Bernard', 'i.bernard@orange.fr', '06 11 98 44 20', ?, '14:30', 180, 520.00, 'EUR', 'PENDING', 'Demande de devis : remplacement ballon 200L'),
+      ('bk-aquapro-4', ?, 'srv-aquapro-srvplumb4', 'Chauffage', 'team-aquapro-3', 'Lucas Morel', 'Patrick Moreau', 'p.moreau@free.fr', '06 32 54 76 90', ?, '16:00', 90, 210.00, 'EUR', 'CONFIRMED', 'Purge et équilibrage 6 radiateurs')
+    `).run(
+      aquaSiteId, todayDate,
+      aquaSiteId, todayDate,
+      aquaSiteId, todayDate,
+      aquaSiteId, tomorrowDate
+    );
+
     return true;
   } catch (err) {
     console.warn('syncBojejeaPlumberSite notice:', err);

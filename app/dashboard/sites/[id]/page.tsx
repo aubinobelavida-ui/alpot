@@ -55,12 +55,13 @@ import {
   SlidersHorizontal,
   Globe,
   ShieldAlert,
-  FileDown
+  FileDown,
+  Wrench
 } from 'lucide-react';
 import StudioProDashboard, { PrefilledBookingOpts } from '@/components/dashboard/StudioProDashboard';
 
 // Comprehensive Theme Presets for the entire Client Space
-type DashboardThemeKey = 'gold-black' | 'champagne-rose' | 'emerald-gold' | 'sapphire-gold' | 'cognac-amber';
+type DashboardThemeKey = 'gold-black' | 'champagne-rose' | 'emerald-gold' | 'sapphire-gold' | 'cognac-amber' | 'aqua-pro';
 
 interface DashboardTheme {
   id: DashboardThemeKey;
@@ -177,6 +178,25 @@ const DASHBOARD_THEMES: Record<DashboardThemeKey, DashboardTheme> = {
     taglineColor: '#ffe4e6',
     buttonBg: 'linear-gradient(135deg, #e11d48, #be185d)',
     buttonText: '#ffffff'
+  },
+  'aqua-pro': {
+    id: 'aqua-pro',
+    name: 'AQUA PRO (Marine & Azur)',
+    badge: 'Artisan Pro',
+    sidebarBg: '#052c52',
+    mainBg: '#f4f8fc',
+    headerBg: '#ffffff',
+    headerBorder: 'rgba(0, 139, 210, 0.25)',
+    cardBg: '#ffffff',
+    cardBorder: 'rgba(0, 139, 210, 0.18)',
+    accent: '#008bd2',
+    accentLight: '#eef6fc',
+    accentHover: '#0275b3',
+    accentBorder: 'rgba(0, 139, 210, 0.35)',
+    accentText: '#052c52',
+    taglineColor: '#bae6fd',
+    buttonBg: 'linear-gradient(135deg, #f29100, #ea580c)',
+    buttonText: '#ffffff'
   }
 };
 
@@ -184,6 +204,10 @@ const DASHBOARD_THEMES: Record<DashboardThemeKey, DashboardTheme> = {
 const getServiceImage = (title: string, fallbackUrl?: string) => {
   if (fallbackUrl && fallbackUrl.trim() !== '') return fallbackUrl;
   const t = (title || '').toLowerCase();
+  if (t.includes('dépannage') || t.includes('depannage') || t.includes('fuite') || t.includes('canalisation')) return '/images/plombier/service-depannage.png';
+  if (t.includes('sanitaire') || t.includes('lavabo') || t.includes('douche') || t.includes('robinet')) return '/images/plombier/service-sanitaire.png';
+  if (t.includes('chauffe-eau') || t.includes('chauffe eau') || t.includes('ballon') || t.includes('chaudi')) return '/images/plombier/service-chauffe-eau.png';
+  if (t.includes('chauffage') || t.includes('radiateur')) return '/images/plombier/service-chauffage.png';
   if (t.includes('femme')) return '/images/services/coupe-femme.png';
   if (t.includes('homme')) return '/images/services/coupe-homme.png';
   if (t.includes('enfant')) return '/images/services/coupe-enfant.png';
@@ -201,6 +225,32 @@ const PRESET_SERVICE_PHOTOS = [
   { label: 'Coiffure de Mariée', url: '/images/services/coiffure-de-mariee.png' },
   { label: 'Coupe Enfant', url: '/images/services/coupe-enfant.png' },
 ];
+
+const PLUMBER_SERVICE_PHOTOS = [
+  { label: 'Dépannage plomberie', url: '/images/plombier/service-depannage.png' },
+  { label: 'Installation sanitaire', url: '/images/plombier/service-sanitaire.png' },
+  { label: 'Chauffe-eau', url: '/images/plombier/service-chauffe-eau.png' },
+  { label: 'Chauffage & Radiateur', url: '/images/plombier/service-chauffage.png' },
+  { label: 'Salle de bain luxe', url: '/images/plombier/about-bathroom.png' },
+  { label: 'Robinetterie chrome', url: '/images/plombier/hero-faucet.png' },
+];
+
+const PLUMBER_BANNER_IMAGES = [
+  { title: 'Robinetterie Chrome & Eau Vive', url: '/images/plombier/hero-faucet.png' },
+  { title: 'Rénovation Salle de Bain Contemporaine', url: '/images/plombier/about-bathroom.png' },
+  { title: 'Dépannage & Tuyauterie Chrome', url: '/images/plombier/service-depannage.png' },
+  { title: 'Installation Sanitaire Design', url: '/images/plombier/service-sanitaire.png' },
+  { title: 'Chauffe-eau & Confort Thermique', url: '/images/plombier/service-chauffe-eau.png' },
+];
+
+const PLUMBER_LOGO_PRESETS = [
+  { label: 'Robinet Chrome AQUA PRO', url: '/images/plombier/hero-faucet.png' },
+  { label: 'Salle de Bain Prestige', url: '/images/plombier/about-bathroom.png' },
+  { label: 'Sanitaire Moderne', url: '/images/plombier/service-sanitaire.png' },
+];
+
+const PLUMBER_SERVICE_CATEGORIES = ['Dépannage', 'Sanitaire', 'Eau chaude', 'Chauffage', 'Rénovation', 'Urgence 24/7'];
+const PLUMBER_GALLERY_CATEGORIES = ['Dépannage', 'Sanitaire', 'Chauffe-eau', 'Chauffage', 'Rénovation', 'Réalisations'];
 
 const PRESET_TEAM_AVATARS = [
   { label: 'Sophie Martin (Styliste)', url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80' },
@@ -304,16 +354,26 @@ export default function ClientDashboardPage() {
     } : {})
   };
 
+  const isPlumber = site?.template_id === 'tpl-aqua-pro-plombier';
   const isStudio = dashboardLayout === 'studio';
   const modalTheme = isStudio
-    ? {
-        ...currentTheme,
-        accent: '#ff5722',
-        accentLight: '#fff1ec',
-        accentBorder: '#e2e8f0',
-        buttonBg: customButtonColor || '#ff5722',
-        buttonText: customButtonColor ? (customButtonTextColor || '#ffffff') : '#ffffff',
-      }
+    ? (isPlumber
+        ? {
+            ...currentTheme,
+            accent: '#008bd2',
+            accentLight: '#eef6fc',
+            accentBorder: '#e2e8f0',
+            buttonBg: customButtonColor || '#f29100',
+            buttonText: customButtonColor ? (customButtonTextColor || '#ffffff') : '#ffffff',
+          }
+        : {
+            ...currentTheme,
+            accent: '#ff5722',
+            accentLight: '#fff1ec',
+            accentBorder: '#e2e8f0',
+            buttonBg: customButtonColor || '#ff5722',
+            buttonText: customButtonColor ? (customButtonTextColor || '#ffffff') : '#ffffff',
+          })
     : currentTheme;
 
   // Salon identity data
@@ -467,13 +527,15 @@ export default function ClientDashboardPage() {
   const [customBannerUrl, setCustomBannerUrl] = useState('');
 
   // Sample gallery images for quick selection
-  const sampleBannerImages = [
-    { title: 'Slide 1 — Modèle Blonde & Salon', url: '/images/slides/slide-1.png' },
-    { title: 'Slide 2 — Modèle Brunette Épurée', url: '/images/slides/slide-2.png' },
-    { title: 'Salon Lumineux & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=80' },
-    { title: 'Atelier Chic & Fauteuils Cuir', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1200&q=80' },
-    { title: 'Ambiance Soins & Bien-être', url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80' }
-  ];
+  const sampleBannerImages = isPlumber
+    ? PLUMBER_BANNER_IMAGES
+    : [
+        { title: 'Slide 1 — Modèle Blonde & Salon', url: '/images/slides/slide-1.png' },
+        { title: 'Slide 2 — Modèle Brunette Épurée', url: '/images/slides/slide-2.png' },
+        { title: 'Salon Lumineux & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=80' },
+        { title: 'Atelier Chic & Fauteuils Cuir', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1200&q=80' },
+        { title: 'Ambiance Soins & Bien-être', url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80' }
+      ];
 
   // Toast notification helper
   const triggerToast = (msg: string) => {
@@ -519,6 +581,12 @@ export default function ClientDashboardPage() {
 
         const s = data.site;
         setSite(s);
+        const siteIsPlumber = s?.template_id === 'tpl-aqua-pro-plombier';
+        if (siteIsPlumber) {
+          setNewServiceCategory('Dépannage');
+          setNewMemberRole('Plombier-Chauffagiste');
+          setNewGalleryPhoto((prev) => ({ ...prev, category: 'Sanitaire' }));
+        }
         // Server / DB layout, theme & button color are authoritative across sessions & devices
         if (s.globalTheme?.dashboardLayout === 'classic' || s.globalTheme?.dashboardLayout === 'studio') {
           setDashboardLayout(s.globalTheme.dashboardLayout);
@@ -528,6 +596,8 @@ export default function ClientDashboardPage() {
           const dbThemeKey = s.globalTheme.dashboardTheme as DashboardThemeKey;
           setCurrentThemeKey(dbThemeKey);
           localStorage.setItem(`helpot_theme_${siteId}`, dbThemeKey);
+        } else if (siteIsPlumber && !savedTheme) {
+          setCurrentThemeKey('aqua-pro');
         }
         if (s.globalTheme?.buttonColor !== undefined) {
           if (s.globalTheme.buttonColor) {
@@ -792,7 +862,103 @@ export default function ClientDashboardPage() {
     channel: string;
     description: string;
     body: string;
-  }> = {
+  }> = isPlumber
+    ? {
+        bookingConfirmation: {
+          title: "Confirmation d'intervention / devis",
+          subject: `Confirmation de votre demande • ${brandName}`,
+          timing: "Instantané dès la demande ou planification",
+          target: "Client",
+          channel: "E-mail & SMS",
+          description: "Confirme immédiatement au client la date, l'heure et le technicien prévu.",
+          body: `Bonjour {NOM_CLIENT},
+
+Votre intervention avec ${brandName} est bien confirmée !
+
+📅 Date : {DATE}
+⏰ Heure : {HEURE}
+🔧 Service : {PRESTATION}
+👷 Technicien : {COIFFEUR}
+📍 Entreprise : ${address}
+
+Pour toute précision d'accès ou urgence, contactez-nous directement par téléphone.
+
+Cordialement,
+L'équipe ${brandName}
+📞 ${phone}`
+        },
+        reminder24h: {
+          title: "Rappel automatique 24h avant",
+          subject: `Rappel passage technicien demain • ${brandName}`,
+          timing: "24h avant l'intervention prévue",
+          target: "Client",
+          channel: "E-mail & SMS",
+          description: "Rappelle le créneau d'intervention au client la veille du passage.",
+          body: `Bonjour {NOM_CLIENT},
+
+Nous vous rappelons le passage de notre technicien ${brandName} demain :
+
+⏰ Créneau : {HEURE}
+🔧 Service : {PRESTATION}
+📍 Adresse : ${address}
+
+En cas d'empêchement, merci de nous prévenir au ${phone}.
+
+À demain,
+${brandName}`
+        },
+        teamAlert: {
+          title: "Alerte nouvelle intervention (Technicien)",
+          subject: `Nouvelle fiche d'intervention : {NOM_CLIENT}`,
+          timing: "Instantané dès qu'une mission est assignée",
+          target: "Plombier / Technicien",
+          channel: "Notification & E-mail",
+          description: "Avertit directement le technicien assigné à la demande client.",
+          body: `Bonjour {MEMBRE_EQUIPE},
+
+Une nouvelle intervention vient d'être planifiée sur votre planning ${brandName} :
+
+👤 Client : {NOM_CLIENT} ({TELEPHONE_CLIENT})
+📅 Date : {DATE} à {HEURE}
+🔧 Prestation : {PRESTATION}
+
+Consultez les détails et remarques d'accès dans votre espace pro.`
+        },
+        postReview: {
+          title: "Demande d'avis 5 étoiles (Post-chantier)",
+          subject: `Votre avis sur notre intervention • ${brandName} ⭐`,
+          timing: "2 heures après la fin de l'intervention",
+          target: "Client",
+          channel: "E-mail",
+          description: "Collecte des avis clients vérifiés pour renforcer la réputation locale.",
+          body: `Bonjour {NOM_CLIENT},
+
+Merci d'avoir fait confiance à ${brandName} pour vos travaux de plomberie et chauffage !
+
+Vous êtes satisfait de notre passage ? Laissez-nous un avis en 30 secondes :
+
+⭐ Donner mon avis : https://alpot.vercel.app/sites/${site?.subdomain_slug || 'aqua-pro-plomberie'}#avis
+
+Merci pour votre confiance !
+${brandName}`
+        },
+        cancellationAlert: {
+          title: "Notification d'annulation ou report",
+          subject: `Modification de votre intervention • ${brandName}`,
+          timing: "Instantané en cas d'annulation ou de report",
+          target: "Client & Technicien",
+          channel: "E-mail & SMS",
+          description: "Informe le client et le technicien lors d'un report de créneau.",
+          body: `Bonjour {NOM_CLIENT},
+
+Votre intervention « {PRESTATION} » du {DATE} à {HEURE} avec ${brandName} a été mise à jour.
+
+Pour replanifier rapidement un passage, appelez-nous au ${phone}.
+
+L'équipe ${brandName}`
+        }
+      }
+    : {
     bookingConfirmation: {
       title: "Confirmation immédiate de réservation",
       subject: `Confirmation de rendez-vous • ${brandName}`,
@@ -1535,7 +1701,7 @@ ${brandName}`
       >
         <div
           className={`w-12 h-12 border-4 border-t-transparent rounded-full animate-spin ${
-            isStudio ? 'border-[#ff5722]' : 'border-[#d4af37]'
+            isStudio ? (isPlumber ? 'border-[#008bd2]' : 'border-[#ff5722]') : 'border-[#d4af37]'
           }`}
         />
         <p className={`mt-4 text-sm font-serif ${isStudio ? 'text-slate-600' : 'text-slate-300'}`}>
@@ -1548,7 +1714,7 @@ ${brandName}`
   return (
     <div
       className="min-h-screen flex text-slate-900 font-sans transition-colors duration-300"
-      style={{ backgroundColor: isStudio ? '#f4f5f8' : currentTheme.mainBg }}
+      style={{ backgroundColor: isStudio ? (isPlumber ? '#f4f8fc' : '#f4f5f8') : currentTheme.mainBg }}
     >
 
       {/* Toast Notification */}
@@ -1556,12 +1722,12 @@ ${brandName}`
         <div
           className={`fixed bottom-6 right-6 z-50 border px-5 py-3 rounded-2xl flex items-center gap-3 animate-fade-in backdrop-blur-md ${
             isStudio
-              ? 'bg-white border-orange-200 text-slate-900 shadow-xl'
+              ? (isPlumber ? 'bg-white border-sky-200 text-slate-900 shadow-xl' : 'bg-white border-orange-200 text-slate-900 shadow-xl')
               : 'bg-[#161920] text-white shadow-2xl'
           }`}
-          style={{ borderColor: isStudio ? '#fed7aa' : currentTheme.accent }}
+          style={{ borderColor: isStudio ? (isPlumber ? '#bae6fd' : '#fed7aa') : currentTheme.accent }}
         >
-          <CheckCircle2 className="w-5 h-5" style={{ color: isStudio ? '#ff5722' : currentTheme.accent }} />
+          <CheckCircle2 className="w-5 h-5" style={{ color: isStudio ? (isPlumber ? '#008bd2' : '#ff5722') : currentTheme.accent }} />
           <span className="text-xs font-semibold">{showNotificationToast}</span>
         </div>
       )}
@@ -1845,7 +2011,7 @@ ${brandName}`
                   {currentUser?.fullName || brandName}
                 </div>
                 <div className="text-[10px]" style={{ color: currentTheme.accent }}>
-                  Propriétaire du salon
+                  {isPlumber ? 'Artisan / Dirigeant' : 'Propriétaire du salon'}
                 </div>
               </div>
             </div>
@@ -2634,7 +2800,7 @@ ${brandName}`
                     type="text"
                     value={bookingSearch}
                     onChange={(e) => setBookingSearch(e.target.value)}
-                    placeholder="Rechercher par client, prestation ou coiffeur..."
+                    placeholder={isPlumber ? 'Rechercher par client, service ou technicien...' : 'Rechercher par client, prestation ou coiffeur...'}
                     className="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-stone-400"
                   />
                 </div>
@@ -3014,16 +3180,18 @@ ${brandName}`
                   </button>
                   <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
                     <Users className="w-7 h-7" style={{ color: currentTheme.accent }} />
-                    <span>Membres de l'Équipe</span>
+                    <span>{isPlumber ? 'Équipe & Techniciens' : "Membres de l'Équipe"}</span>
                     <span
                       className="text-xs px-3 py-1 rounded-full font-sans font-bold"
                       style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
                     >
-                      {teamMembers.length} collaborateurs
+                      {teamMembers.length} {isPlumber ? 'techniciens' : 'collaborateurs'}
                     </span>
                   </h1>
                   <p className="text-xs text-slate-500 mt-1">
-                    Gérez vos coiffeurs, barbiers et coloristes, définissez leur statut et mettez à jour leurs photos.
+                    {isPlumber
+                      ? 'Gérez vos plombiers-chauffagistes, définissez leur statut et mettez à jour leurs profils.'
+                      : 'Gérez vos coiffeurs, barbiers et coloristes, définissez leur statut et mettez à jour leurs photos.'}
                   </p>
                 </div>
 
@@ -3133,7 +3301,9 @@ ${brandName}`
                       <div>
                         <h3 className="text-base font-bold text-slate-900">Aucun membre dans l'équipe</h3>
                         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                          Ajoutez les coiffeurs et stylistes de votre salon pour leur attribuer des réservations.
+                          {isPlumber
+                            ? 'Ajoutez les plombiers et chauffagistes de votre entreprise pour leur attribuer des interventions.'
+                            : 'Ajoutez les coiffeurs et stylistes de votre salon pour leur attribuer des réservations.'}
                         </p>
                       </div>
                       <button
@@ -3276,7 +3446,7 @@ ${brandName}`
                   </button>
                   <h1 className="text-2xl font-serif font-black text-slate-900 flex items-center gap-3">
                     <ImageIcon className="w-7 h-7" style={{ color: currentTheme.accent }} />
-                    <span>Galerie Photos & Vitrine du Salon</span>
+                    <span>{isPlumber ? 'Galerie Chantiers & Réalisations' : 'Galerie Photos & Vitrine du Salon'}</span>
                     <span
                       className="text-xs px-3 py-1 rounded-full font-sans font-bold"
                       style={{ backgroundColor: currentTheme.accentLight, color: currentTheme.accentText }}
@@ -3285,7 +3455,9 @@ ${brandName}`
                     </span>
                   </h1>
                   <p className="text-xs text-slate-500 mt-1">
-                    Définissez et ordonnez les réalisations de votre salon. Les 6 premières photos constituent la mosaïque vitrine de votre site public.
+                    {isPlumber
+                      ? 'Ajoutez et ordonnez vos chantiers de plomberie, sanitaire et chauffage affichés sur votre site.'
+                      : 'Définissez et ordonnez les réalisations de votre salon. Les 6 premières photos constituent la mosaïque vitrine de votre site public.'}
                   </p>
                 </div>
 
@@ -3342,7 +3514,7 @@ ${brandName}`
                 </div>
 
                 <Link
-                  href={`/sites/${site?.subdomain_slug || 'benie-coiffure'}#galerie`}
+                  href={`/sites/${site?.subdomain_slug || (isPlumber ? 'aqua-pro-plomberie' : 'benie-coiffure')}#${isPlumber ? 'realisations' : 'galerie'}`}
                   target="_blank"
                   className="px-4 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-slate-800 font-bold text-xs flex items-center gap-1.5 shrink-0 shadow-xs transition-colors"
                 >
@@ -3370,7 +3542,7 @@ ${brandName}`
 
                 {/* Category Pills */}
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                  {['Toutes', 'Coupe Femme', 'Coupe Homme', 'Coloration & Balayage', 'Chignon & Mariage', 'Soins & Barbe', 'Réalisations'].map((cat) => (
+                  {['Toutes', ...(isPlumber ? PLUMBER_GALLERY_CATEGORIES : ['Coupe Femme', 'Coupe Homme', 'Coloration & Balayage', 'Chignon & Mariage', 'Soins & Barbe', 'Réalisations'])].map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setGallerySelectedCategory(cat)}
@@ -3831,7 +4003,7 @@ ${brandName}`
         </>
       )}
 
-      <div className={isStudio ? 'studio-pro-modals' : ''}>
+      <div className={isStudio ? (isPlumber ? 'studio-pro-modals studio-pro-plumber' : 'studio-pro-modals') : ''}>
       {/* ======================================================== */}
       {/* 7. MODAL: CAMERA / BANNER IMAGE CHANGER                  */}
       {/* ======================================================== */}
@@ -3862,7 +4034,7 @@ ${brandName}`
                   }`}
                 style={cameraTab === 'gallery' ? { background: modalTheme.buttonBg, color: modalTheme.buttonText } : {}}
               >
-                Galerie du salon
+                {isPlumber ? 'Galerie chantiers' : 'Galerie du salon'}
               </button>
               <button
                 onClick={() => setCameraTab('upload')}
@@ -4104,16 +4276,16 @@ ${brandName}`
               <div className="grid grid-cols-6 gap-2">
                 {[
                   { name: 'Orange Studio Pro', bg: '#FF5722', text: '#ffffff' },
+                  { name: 'Bleu Azur AQUA PRO', bg: '#008BD2', text: '#ffffff' },
+                  { name: 'Orange Artisan', bg: '#F29100', text: '#ffffff' },
+                  { name: 'Marine Profond', bg: '#052C52', text: '#ffffff' },
                   { name: 'Menthe Studio', bg: '#00B894', text: '#ffffff' },
                   { name: 'Or Prestige', bg: '#D4AF37', text: '#1A1814' },
                   { name: 'Ambre & Cuir', bg: '#B45309', text: '#ffffff' },
-                  { name: 'Chocolat Intense', bg: '#78350F', text: '#ffffff' },
                   { name: 'Rose Poudré', bg: '#BE185D', text: '#ffffff' },
-                  { name: 'Framboise Dorée', bg: '#9D174D', text: '#ffffff' },
                   { name: 'Émeraude Impériale', bg: '#059669', text: '#ffffff' },
                   { name: 'Saphir Nocturne', bg: '#1D4ED8', text: '#ffffff' },
                   { name: 'Noir Onyx', bg: '#0F172A', text: '#ffffff' },
-                  { name: 'Terracotta Chic', bg: '#C2410C', text: '#ffffff' },
                   { name: 'Violet Impérial', bg: '#7C3AED', text: '#ffffff' }
                 ].map((btn, idx) => {
                   const isSelected = (customButtonColor === btn.bg) || (!customButtonColor && modalTheme.buttonBg === btn.bg);
@@ -4191,7 +4363,9 @@ ${brandName}`
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <Store className="w-5 h-5" style={{ color: modalTheme.accent }} />
-                <h3 className="text-base font-bold text-white">Identité & Coordonnées du Salon</h3>
+                <h3 className="text-base font-bold text-white">
+                  {isPlumber ? 'Identité & Coordonnées de l’Entreprise' : 'Identité & Coordonnées du Salon'}
+                </h3>
               </div>
               <button
                 onClick={() => setShowSettingsModal(false)}
@@ -4203,7 +4377,9 @@ ${brandName}`
 
             <form onSubmit={handleSaveCompanySettings} className="space-y-4">
               <div>
-                <label className="block text-xs text-slate-300 mb-1">Nom de la boutique / salon</label>
+                <label className="block text-xs text-slate-300 mb-1">
+                  {isPlumber ? 'Nom commercial de l’entreprise' : 'Nom de la boutique / salon'}
+                </label>
                 <input
                   type="text"
                   required
@@ -4244,7 +4420,9 @@ ${brandName}`
                 </div>
 
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs text-slate-300 font-medium">Logo officiel du salon</label>
+                  <label className="block text-xs text-slate-300 font-medium">
+                    {isPlumber ? 'Logo officiel de l’entreprise' : 'Logo officiel du salon'}
+                  </label>
                   {/* Selector tabs between PC upload, Gallery and Presets */}
                   <div className="flex items-center gap-1 bg-[#0e1014] p-0.5 rounded-lg border border-white/10 text-[10px]">
                     <button
@@ -4401,7 +4579,7 @@ ${brandName}`
                   <div className="p-3 bg-[#0e1014] border border-white/10 rounded-2xl space-y-2">
                     <span className="text-[11px] text-slate-300 font-medium block">Choisissez un style prédéfini :</span>
                     <div className="grid grid-cols-3 gap-2">
-                      {PRESET_SALON_LOGOS.map((p, idx) => (
+                      {(isPlumber ? PLUMBER_LOGO_PRESETS : PRESET_SALON_LOGOS).map((p, idx) => (
                         <button
                           key={idx}
                           type="button"
@@ -4505,7 +4683,9 @@ ${brandName}`
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5" style={{ color: modalTheme.accent }} />
-                <h3 className="text-base font-bold text-white">Ajouter un membre à l'équipe</h3>
+                <h3 className="text-base font-bold text-white">
+                  {isPlumber ? 'Ajouter un technicien / plombier' : "Ajouter un membre à l'équipe"}
+                </h3>
               </div>
               <button
                 onClick={() => setShowAddMemberModal(false)}
@@ -4517,13 +4697,15 @@ ${brandName}`
 
             <form onSubmit={handleAddTeamMember} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1">Prénom & Nom du collaborateur *</label>
+                <label className="block text-slate-300 mb-1">
+                  {isPlumber ? 'Prénom & Nom du technicien *' : 'Prénom & Nom du collaborateur *'}
+                </label>
                 <input
                   type="text"
                   required
                   value={newMemberName}
                   onChange={(e) => setNewMemberName(e.target.value)}
-                  placeholder="Ex: Lucas Mercier"
+                  placeholder={isPlumber ? 'Ex: Marc Lefèvre' : 'Ex: Lucas Mercier'}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
@@ -4534,7 +4716,7 @@ ${brandName}`
                   type="text"
                   value={newMemberRole}
                   onChange={(e) => setNewMemberRole(e.target.value)}
-                  placeholder="Ex: Coiffeur & Visagiste, Coloriste Expert..."
+                  placeholder={isPlumber ? 'Ex: Plombier-Chauffagiste, Spécialiste Sanitaire...' : 'Ex: Coiffeur & Visagiste, Coloriste Expert...'}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
@@ -4632,7 +4814,9 @@ ${brandName}`
                 <div key={srv.id} className="p-3 bg-[#0e1014] rounded-xl border border-white/10 flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <span className="text-xs font-bold text-white block truncate">{srv.title}</span>
-                    <span className="text-[10px] text-slate-400 block truncate">{srv.description || 'Prestation coiffure'}</span>
+                    <span className="text-[10px] text-slate-400 block truncate">
+                      {srv.description || (isPlumber ? 'Service plomberie & chauffage' : 'Prestation coiffure')}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <input
@@ -4691,7 +4875,9 @@ ${brandName}`
                   <ImageIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Galerie Photos du Salon</h3>
+                  <h3 className="text-base font-bold text-white">
+                    {isPlumber ? 'Galerie Chantiers & Réalisations' : 'Galerie Photos du Salon'}
+                  </h3>
                   <p className="text-xs text-slate-400">
                     {galleryItems.length} photo{galleryItems.length > 1 ? 's' : ''} publiée{galleryItems.length > 1 ? 's' : ''} sur votre vitrine
                   </p>
@@ -4720,10 +4906,12 @@ ${brandName}`
 
                     {/* Intitulé */}
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-300 mb-1">Titre de la coupe / soin</label>
+                      <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                        {isPlumber ? 'Titre du chantier / intervention' : 'Titre de la coupe / soin'}
+                      </label>
                       <input
                         type="text"
-                        placeholder="Ex: Balayage Miel & Wavy"
+                        placeholder={isPlumber ? 'Ex: Rénovation salle de bain complète' : 'Ex: Balayage Miel & Wavy'}
                         value={newGalleryPhoto.title}
                         onChange={(e) => setNewGalleryPhoto(prev => ({ ...prev, title: e.target.value }))}
                         className="w-full px-3 py-2 bg-[#15181f] border border-white/15 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
@@ -4738,12 +4926,12 @@ ${brandName}`
                         onChange={(e) => setNewGalleryPhoto(prev => ({ ...prev, category: e.target.value }))}
                         className="w-full px-3 py-2 bg-[#15181f] border border-white/15 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
                       >
-                        <option value="Réalisations">Réalisations</option>
-                        <option value="Coupe Femme">Coupe Femme</option>
-                        <option value="Coupe Homme">Coupe Homme</option>
-                        <option value="Coloration & Balayage">Coloration & Balayage</option>
-                        <option value="Chignon & Mariage">Chignon & Mariage</option>
-                        <option value="Soins & Barbe">Soins & Barbe</option>
+                        {(isPlumber
+                          ? PLUMBER_GALLERY_CATEGORIES
+                          : ['Réalisations', 'Coupe Femme', 'Coupe Homme', 'Coloration & Balayage', 'Chignon & Mariage', 'Soins & Barbe']
+                        ).map((cat) => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -4950,12 +5138,12 @@ ${brandName}`
                   onChange={(e) => setEditingGalleryItem(prev => prev ? { ...prev, category: e.target.value } : null)}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 >
-                  <option value="Coupe Femme">Coupe Femme</option>
-                  <option value="Coupe Homme">Coupe Homme</option>
-                  <option value="Coloration & Balayage">Coloration & Balayage</option>
-                  <option value="Chignon & Mariage">Chignon & Mariage</option>
-                  <option value="Soins & Barbe">Soins & Barbe</option>
-                  <option value="Réalisations">Réalisations</option>
+                  {(isPlumber
+                    ? PLUMBER_GALLERY_CATEGORIES
+                    : ['Coupe Femme', 'Coupe Homme', 'Coloration & Balayage', 'Chignon & Mariage', 'Soins & Barbe', 'Réalisations']
+                  ).map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
                 </select>
               </div>
 
@@ -4999,7 +5187,7 @@ ${brandName}`
                   <Headphones className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Centre d’Assistance Salon</h3>
+                  <h3 className="text-base font-bold text-white">{isPlumber ? 'Centre d’Assistance Artisan' : 'Centre d’Assistance Salon'}</h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span className="text-[11px] text-emerald-400 font-semibold">Conseillers en ligne (temps de réponse &lt; 3 min)</span>
@@ -5034,7 +5222,9 @@ ${brandName}`
                     <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
                     <h4 className="text-xs font-bold text-white">Message bien reçu !</h4>
                     <p className="text-[11px] text-emerald-300">
-                      Votre demande a été attribuée à un expert salon. Vous recevrez une réponse dans votre espace et par e-mail.
+                      {isPlumber
+                        ? 'Votre demande a été attribuée à un conseiller artisan. Vous recevrez une réponse dans votre espace et par e-mail.'
+                        : 'Votre demande a été attribuée à un expert salon. Vous recevrez une réponse dans votre espace et par e-mail.'}
                     </p>
                     <button
                       type="button"
@@ -5053,9 +5243,9 @@ ${brandName}`
                         onChange={(e) => setSupportCategory(e.target.value)}
                         className="w-full px-3 py-2 bg-[#15181f] border border-white/15 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
                       >
-                        <option value="Question générale">Question générale sur mon salon</option>
+                        <option value="Question générale">{isPlumber ? 'Question générale sur mon entreprise' : 'Question générale sur mon salon'}</option>
                         <option value="Personnalisation vitrine">Personnalisation du site & des couleurs</option>
-                        <option value="Gestion des tarifs & équipe">Gestion des tarifs, prestations ou équipe</option>
+                        <option value="Gestion des tarifs & équipe">{isPlumber ? 'Gestion des tarifs, interventions ou techniciens' : 'Gestion des tarifs, prestations ou équipe'}</option>
                         <option value="Problème technique">Signaler un problème technique</option>
                       </select>
                     </div>
@@ -5212,8 +5402,8 @@ ${brandName}`
                   <CalendarPlus className="w-5 h-5" style={{ color: modalTheme.accent }} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white">Nouveau Rendez-vous</h3>
-                  <p className="text-[11px] text-slate-400">Enregistrer un créneau dans votre agenda</p>
+                  <h3 className="text-sm font-bold text-white">{isPlumber ? 'Nouvelle Intervention / Devis' : 'Nouveau Rendez-vous'}</h3>
+                  <p className="text-[11px] text-slate-400">{isPlumber ? 'Planifier un créneau d’intervention client' : 'Enregistrer un créneau dans votre agenda'}</p>
                 </div>
               </div>
               <button
@@ -5265,7 +5455,7 @@ ${brandName}`
 
               {/* Prestation */}
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Prestation choisie</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Type d’intervention' : 'Prestation choisie'}</label>
                 <select
                   value={newBookingService || (services[0]?.title || '')}
                   onChange={(e) => {
@@ -5288,7 +5478,7 @@ ${brandName}`
 
               {/* Coiffeur / Collaborateur */}
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Coiffeur / Styliste assigné</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Technicien / Plombier assigné' : 'Coiffeur / Styliste assigné'}</label>
                 <select
                   value={newBookingStylist || (teamMembers[0]?.name || '')}
                   onChange={(e) => setNewBookingStylist(e.target.value)}
@@ -5328,7 +5518,7 @@ ${brandName}`
 
               {/* Price */}
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Tarif estimé (€)</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Montant / Devis estimé (€)' : 'Tarif estimé (€)'}</label>
                 <input
                   type="number"
                   min="0"
@@ -5340,12 +5530,12 @@ ${brandName}`
 
               {/* Notes */}
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Remarques ou instructions</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Adresse, accès ou diagnostic' : 'Remarques ou instructions'}</label>
                 <textarea
                   rows={2}
                   value={newBookingNotes}
                   onChange={(e) => setNewBookingNotes(e.target.value)}
-                  placeholder="Ex: Cheveux épais, première visite..."
+                  placeholder={isPlumber ? 'Ex: Fuite sous évier cuisine, digicode 45B, 3e étage...' : 'Ex: Cheveux épais, première visite...'}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400 resize-none"
                 />
               </div>
@@ -5375,7 +5565,7 @@ ${brandName}`
                 ) : (
                   <>
                     <Check className="w-4 h-4" />
-                    <span>Confirmer le rendez-vous</span>
+                    <span>{isPlumber ? 'Planifier l’intervention' : 'Confirmer le rendez-vous'}</span>
                   </>
                 )}
               </button>
@@ -5395,8 +5585,8 @@ ${brandName}`
           >
             <div className="flex items-center justify-between pb-3 border-b border-white/10 sticky top-0 bg-[#15181f] z-10">
               <div className="flex items-center gap-2">
-                <Scissors className="w-5 h-5" style={{ color: modalTheme.accent }} />
-                <h3 className="text-base font-bold text-white">Ajouter une prestation au catalogue</h3>
+                {isPlumber ? <Wrench className="w-5 h-5" style={{ color: modalTheme.accent }} /> : <Scissors className="w-5 h-5" style={{ color: modalTheme.accent }} />}
+                <h3 className="text-base font-bold text-white">{isPlumber ? 'Ajouter une intervention au catalogue' : 'Ajouter une prestation au catalogue'}</h3>
               </div>
               <button
                 onClick={() => setShowAddServiceModal(false)}
@@ -5479,7 +5669,7 @@ ${brandName}`
                     <div className="pt-1">
                       <span className="text-[10px] text-slate-400 block mb-1">Ou choisir parmi nos photos modèles :</span>
                       <div className="flex flex-wrap gap-1.5">
-                        {PRESET_SERVICE_PHOTOS.map((p, idx) => (
+                        {(isPlumber ? PLUMBER_SERVICE_PHOTOS : PRESET_SERVICE_PHOTOS).map((p, idx) => (
                           <button
                             key={idx}
                             type="button"
@@ -5496,13 +5686,13 @@ ${brandName}`
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Nom de la prestation *</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Nom de l’intervention *' : 'Nom de la prestation *'}</label>
                 <input
                   type="text"
                   required
                   value={newServiceTitle}
                   onChange={(e) => setNewServiceTitle(e.target.value)}
-                  placeholder="Ex: Balayage Californien & Soin Olaplex"
+                  placeholder={isPlumber ? 'Ex: Recherche & Réparation de Fuite' : 'Ex: Balayage Californien & Soin Olaplex'}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
@@ -5515,11 +5705,15 @@ ${brandName}`
                     onChange={(e) => setNewServiceCategory(e.target.value)}
                     className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   >
-                    <option value="Coupe Femme">Coupe Femme</option>
-                    <option value="Coupe Homme">Coupe Homme</option>
-                    <option value="Coloration & Mèches">Coloration & Mèches</option>
-                    <option value="Soins & Traitements">Soins & Traitements</option>
-                    <option value="Coiffage & Événements">Coiffage & Événements</option>
+                    {(isPlumber ? PLUMBER_SERVICE_CATEGORIES : [
+                      'Coupe Femme',
+                      'Coupe Homme',
+                      'Coloration & Mèches',
+                      'Soins & Traitements',
+                      'Coiffage & Événements',
+                    ]).map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -5648,7 +5842,7 @@ ${brandName}`
                 <div className="pt-2">
                   <span className="text-[10px] text-slate-400 block mb-1">Ou appliquer un modèle haute définition :</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {PRESET_SERVICE_PHOTOS.map((p, idx) => (
+                    {(isPlumber ? PLUMBER_SERVICE_PHOTOS : PRESET_SERVICE_PHOTOS).map((p, idx) => (
                       <button
                         key={idx}
                         type="button"
@@ -5663,7 +5857,7 @@ ${brandName}`
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Nom de la prestation *</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Nom de l’intervention *' : 'Nom de la prestation *'}</label>
                 <input
                   type="text"
                   required
@@ -5677,17 +5871,21 @@ ${brandName}`
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">Catégorie</label>
                   <select
-                    value={editingService.category_name || 'Coupe Femme'}
+                    value={editingService.category_name || (isPlumber ? 'Dépannage & Urgence' : 'Coupe Femme')}
                     onChange={(e) => setEditingService((prev: any) => ({ ...prev, category_name: e.target.value }))}
                     className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                   >
-                    <option value="Coupe Femme">Coupe Femme</option>
-                    <option value="Coupe Homme">Coupe Homme</option>
-                    <option value="Coloration & Mèches">Coloration & Mèches</option>
-                    <option value="Soins & Traitements">Soins & Traitements</option>
-                    <option value="Coiffage & Événements">Coiffage & Événements</option>
-                    <option value="Mariage">Mariage</option>
-                    <option value="Enfant">Enfant</option>
+                    {(isPlumber ? PLUMBER_SERVICE_CATEGORIES : [
+                      'Coupe Femme',
+                      'Coupe Homme',
+                      'Coloration & Mèches',
+                      'Soins & Traitements',
+                      'Coiffage & Événements',
+                      'Mariage',
+                      'Enfant',
+                    ]).map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -5867,12 +6065,12 @@ ${brandName}`
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Spécialité / Fonction dans le salon</label>
+                <label className="block text-slate-300 font-semibold mb-1">{isPlumber ? 'Spécialité / Qualification technique' : 'Spécialité / Fonction dans le salon'}</label>
                 <input
                   type="text"
                   value={editingMember.role || ''}
                   onChange={(e) => setEditingMember((prev: any) => ({ ...prev, role: e.target.value }))}
-                  placeholder="Ex: Coloriste Expert, Maître Barbier..."
+                  placeholder={isPlumber ? 'Ex: Plombier Chauffagiste, Expert Sanitaire...' : 'Ex: Coloriste Expert, Maître Barbier...'}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 />
               </div>
@@ -5884,7 +6082,7 @@ ${brandName}`
                   onChange={(e) => setEditingMember((prev: any) => ({ ...prev, is_active: Number(e.target.value) }))}
                   className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
                 >
-                  <option value={1}>Actif (Disponible pour les rendez-vous en ligne)</option>
+                  <option value={1}>{isPlumber ? 'Actif (Disponible pour les interventions)' : 'Actif (Disponible pour les rendez-vous en ligne)'}</option>
                   <option value={0}>En pause / Absent (Non réservable)</option>
                 </select>
               </div>
@@ -6051,7 +6249,7 @@ ${brandName}`
                 <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-slate-300 flex items-start gap-2.5">
                   <Headphones className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                   <div className="text-[11px] leading-relaxed">
-                    <strong className="text-white">Assistance gratuite incluse dans votre formule salon :</strong> Vous n'avez pas le temps ou vous souhaitez confier la liaison DNS à un technicien ? Transmettez-nous les informations et notre équipe technique finalise la configuration.
+                    <strong className="text-white">{isPlumber ? 'Assistance gratuite incluse dans votre formule artisan :' : 'Assistance gratuite incluse dans votre formule salon :'}</strong> Vous n&apos;avez pas le temps ou vous souhaitez confier la liaison DNS à un technicien ? Transmettez-nous les informations et notre équipe technique finalise la configuration.
                   </div>
                 </div>
 
@@ -6077,7 +6275,7 @@ ${brandName}`
                       <input
                         type="text"
                         required
-                        placeholder="ex: benie-coiffure.fr"
+                        placeholder={isPlumber ? 'ex: aqua-pro-plomberie.fr' : 'ex: benie-coiffure.fr'}
                         value={customDomainInput}
                         onChange={(e) => setCustomDomainInput(e.target.value)}
                         className="w-full px-3.5 py-2.5 bg-[#0e1014] border border-white/15 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"

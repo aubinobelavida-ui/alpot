@@ -41,7 +41,8 @@ import {
   SlidersHorizontal,
   TrendingUp,
   Layers,
-  Tag
+  Tag,
+  Wrench
 } from 'lucide-react';
 
 export type StudioNavSection =
@@ -238,6 +239,14 @@ export default function StudioProDashboard({
   onLogout,
   triggerToast
 }: StudioProDashboardProps) {
+  const isPlumber = site?.template_id === 'tpl-aqua-pro-plombier';
+  const ServiceIcon = isPlumber ? Wrench : Scissors;
+  const brandAccent = isPlumber ? '#008bd2' : '#ff5722';
+  const ctaBg = isPlumber ? '#f29100' : '#ff5722';
+  const softAccentBg = isPlumber ? '#eef6fc' : '#fff1ec';
+  const secondaryCtaBg = isPlumber ? '#052c52' : '#27272a';
+  const defaultSlug = isPlumber ? 'aqua-pro-plomberie' : 'benie-coiffure';
+
   const todayIso = useMemo(() => toIsoDate(new Date()), []);
   const [activeNav, setActiveNav] = useState<StudioNavSection>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -294,12 +303,17 @@ export default function StudioProDashboard({
     const base =
       teamMembers.length > 0
         ? teamMembers
-        : [{ id: 'default-staff', name: 'Équipe Salon', role: 'Coiffure', is_active: 1 }];
+        : [{
+            id: 'default-staff',
+            name: isPlumber ? 'Équipe Technique' : 'Équipe Salon',
+            role: isPlumber ? 'Plomberie & Chauffage' : 'Coiffure',
+            is_active: 1
+          }];
     return base.map((m, idx) => ({
       ...m,
       color: STAFF_PALETTE[idx % STAFF_PALETTE.length]
     }));
-  }, [teamMembers]);
+  }, [teamMembers, isPlumber]);
 
   const displayedStaffColumns = useMemo(() => {
     if (selectedStaffFilter === 'ALL') return staffWithColors;
@@ -597,7 +611,7 @@ export default function StudioProDashboard({
 
   // CSV export for Payments
   const handleExportPaymentsCsv = () => {
-    const headers = ['Date', 'Heure', 'Client', 'Prestation', 'Coiffeur', 'Montant (EUR)', 'Statut'];
+    const headers = ['Date', 'Heure', 'Client', isPlumber ? 'Service' : 'Prestation', isPlumber ? 'Technicien' : 'Coiffeur', 'Montant (EUR)', 'Statut'];
     const rows = bookings.map((b) => [
       b.booking_date || '',
       b.booking_time || '',
@@ -612,7 +626,7 @@ export default function StudioProDashboard({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `revenus-${site?.subdomain_slug || 'salon'}.csv`;
+    a.download = `${isPlumber ? 'facturation' : 'revenus'}-${site?.subdomain_slug || (isPlumber ? 'aquapro' : 'salon')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     triggerToast('Export CSV téléchargé !');
@@ -709,7 +723,7 @@ export default function StudioProDashboard({
           <div>
             <h3 className="text-sm sm:text-base font-bold text-slate-900">Planning du jour</h3>
             <p className="text-[11px] text-slate-400">
-              {formatFrenchLongDate(selectedDate)} · Cliquez sur un créneau libre pour réserver
+              {formatFrenchLongDate(selectedDate)} · {isPlumber ? 'Interventions & dépannages par technicien' : 'Cliquez sur un créneau libre pour réserver'}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -783,14 +797,17 @@ export default function StudioProDashboard({
 
         {/* Empty-day quick jump hint (non-blocking) */}
         {dayScheduleBookings.length === 0 && nearestBookingDate && (
-          <div className="mb-3 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="text-amber-900 font-medium">
-              Aucun rendez-vous programmé pour le {formatFrenchLongDate(selectedDate)}.
+          <div className={`mb-3 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[11px] ${isPlumber ? 'bg-sky-50/80 border-sky-200/80' : 'bg-amber-50/80 border-amber-200/80'}`}>
+            <span className={`font-medium ${isPlumber ? 'text-sky-900' : 'text-amber-900'}`}>
+              {isPlumber
+                ? `Aucune intervention programmée pour le ${formatFrenchLongDate(selectedDate)}.`
+                : `Aucun rendez-vous programmé pour le ${formatFrenchLongDate(selectedDate)}.`}
             </span>
             <button
               type="button"
               onClick={() => setSelectedDate(nearestBookingDate)}
-              className="px-2.5 py-1 rounded-lg bg-[#ff5722] hover:bg-[#e64a19] text-white font-bold text-[10px] cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-lg text-white font-bold text-[10px] cursor-pointer shadow-2xs hover:brightness-95"
+              style={{ backgroundColor: ctaBg }}
             >
               Voir le {formatFrenchLongDate(nearestBookingDate)} →
             </button>
@@ -869,19 +886,19 @@ export default function StudioProDashboard({
                           }}
                           className={`p-1 border-l border-slate-100 transition-colors ${
                             slotBookings.length === 0
-                              ? 'hover:bg-orange-50/40 cursor-pointer group'
+                              ? (isPlumber ? 'hover:bg-sky-50/60 cursor-pointer group' : 'hover:bg-orange-50/40 cursor-pointer group')
                               : ''
                           }`}
                           title={
                             slotBookings.length === 0
-                              ? `Ajouter un RDV avec ${st.name} à ${hourStr}`
+                              ? `${isPlumber ? 'Planifier une intervention' : 'Ajouter un RDV'} avec ${st.name} à ${hourStr}`
                               : undefined
                           }
                         >
                           {slotBookings.length === 0 ? (
                             <div className="h-full min-h-[36px] rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                              <span className="text-[10px] font-semibold text-[#ff5722] flex items-center gap-0.5">
-                                <Plus className="w-3 h-3" /> Réserver
+                              <span className="text-[10px] font-semibold flex items-center gap-0.5" style={{ color: brandAccent }}>
+                                <Plus className="w-3 h-3" /> {isPlumber ? 'Planifier' : 'Réserver'}
                               </span>
                             </div>
                           ) : (
@@ -938,18 +955,18 @@ export default function StudioProDashboard({
     badge?: number;
   }> = [
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-    { id: 'calendar', label: 'Calendrier', icon: Calendar },
+    { id: 'calendar', label: isPlumber ? 'Planning' : 'Calendrier', icon: Calendar },
     {
       id: 'bookings',
-      label: 'Rendez-vous',
+      label: isPlumber ? 'Interventions & Devis' : 'Rendez-vous',
       icon: CalendarDays,
       badge: activeBookings.length
     },
-    { id: 'payments', label: 'Paiements & CA', icon: CreditCard },
+    { id: 'payments', label: isPlumber ? 'Facturation' : 'Paiements & CA', icon: CreditCard },
     { id: 'customers', label: 'Clients', icon: Users, badge: allCustomers.length },
-    { id: 'services', label: 'Prestations', icon: Scissors },
-    { id: 'team', label: 'Équipe', icon: Sparkles },
-    { id: 'gallery', label: 'Galerie', icon: ImageIcon }
+    { id: 'services', label: isPlumber ? 'Services' : 'Prestations', icon: ServiceIcon },
+    { id: 'team', label: isPlumber ? 'Techniciens' : 'Équipe', icon: Sparkles },
+    { id: 'gallery', label: isPlumber ? 'Chantiers' : 'Galerie', icon: ImageIcon }
   ];
 
   const activePoint =
@@ -983,7 +1000,7 @@ export default function StudioProDashboard({
                 />
               ) : null}
               <div className="min-w-0">
-                <span className="text-base font-black tracking-tight text-[#ff5722] uppercase block truncate">
+                <span className="text-base font-black tracking-tight uppercase block truncate" style={{ color: isPlumber ? '#052c52' : brandAccent }}>
                   {brandName}
                 </span>
                 {subtitle && (
@@ -1017,15 +1034,17 @@ export default function StudioProDashboard({
                   }}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-[#fff1ec] text-[#ff5722] font-bold shadow-2xs border-r-[3px] border-[#ff5722]'
+                      ? 'font-bold shadow-2xs border-r-[3px]'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
+                  style={isActive ? { backgroundColor: softAccentBg, color: brandAccent, borderColor: brandAccent } : undefined}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        isActive ? 'text-[#ff5722]' : 'text-slate-400'
+                        isActive ? '' : 'text-slate-400'
                       }`}
+                      style={isActive ? { color: brandAccent } : undefined}
                     />
                     <span className="truncate">{item.label}</span>
                   </div>
@@ -1033,9 +1052,10 @@ export default function StudioProDashboard({
                     <span
                       className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                         isActive
-                          ? 'bg-[#ff5722] text-white'
+                          ? 'text-white'
                           : 'bg-slate-100 text-slate-600'
                       }`}
+                      style={isActive ? { backgroundColor: brandAccent } : undefined}
                     >
                       {item.badge}
                     </span>
@@ -1082,25 +1102,27 @@ export default function StudioProDashboard({
           <button
             type="button"
             onClick={() => onOpenBookingDrawer({ date: selectedDate })}
-            className="w-full py-2.5 px-3 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 px-3 rounded-xl text-white font-bold text-xs shadow-sm transition-all hover:brightness-95 flex items-center justify-center gap-1.5 cursor-pointer"
+            style={{ backgroundColor: ctaBg }}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Ajouter un client</span>
+            <span>{isPlumber ? 'Nouvelle intervention' : 'Ajouter un client'}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenAddMemberModal}
-            className="w-full py-2.5 px-3 rounded-xl bg-[#27272a] hover:bg-[#18181b] text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 px-3 rounded-xl text-white font-bold text-xs shadow-sm transition-all hover:brightness-95 flex items-center justify-center gap-1.5 cursor-pointer"
+            style={{ backgroundColor: secondaryCtaBg }}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Ajouter un coiffeur</span>
+            <span>{isPlumber ? 'Ajouter un technicien' : 'Ajouter un coiffeur'}</span>
           </button>
 
           <Link
-            href={`/sites/${site?.subdomain_slug || 'benie-coiffure'}`}
+            href={`/sites/${site?.subdomain_slug || defaultSlug}`}
             target="_blank"
-            className="w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-[#ff5722] hover:bg-orange-50/50 flex items-center justify-center gap-1.5 transition-colors"
+            className={`w-full py-1.5 px-3 rounded-lg text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1.5 transition-colors ${isPlumber ? 'hover:text-[#008bd2] hover:bg-sky-50/70' : 'hover:text-[#ff5722] hover:bg-orange-50/50'}`}
           >
             <ExternalLink className="w-3 h-3" />
             <span>Voir le site en ligne</span>
@@ -1132,14 +1154,14 @@ export default function StudioProDashboard({
               <Menu className="w-4 h-4" />
             </button>
 
-            {/* Select Salon Pill */}
+            {/* Select Site Pill */}
             <Link
-              href={`/sites/${site?.subdomain_slug || 'benie-coiffure'}`}
+              href={`/sites/${site?.subdomain_slug || defaultSlug}`}
               target="_blank"
               className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700"
               title="Ouvrir le site public"
             >
-              <Scissors className="w-3.5 h-3.5 text-[#ff5722]" />
+              <ServiceIcon className="w-3.5 h-3.5" style={{ color: brandAccent }} />
               <span className="max-w-[140px] truncate">{brandName}</span>
               <ExternalLink className="w-3 h-3 text-slate-400" />
             </Link>
@@ -1152,7 +1174,7 @@ export default function StudioProDashboard({
                 className="appearance-none bg-white border border-slate-200 hover:border-slate-300 rounded-xl pl-3 pr-7 py-1.5 text-xs font-semibold text-slate-700 outline-none cursor-pointer"
               >
                 <option value="ALL">
-                  Équipe en service ({teamMembers.length})
+                  {isPlumber ? `Tous les techniciens (${teamMembers.length})` : `Équipe en service (${teamMembers.length})`}
                 </option>
                 {teamMembers.map((tm) => (
                   <option key={tm.id} value={tm.id}>
@@ -1178,9 +1200,10 @@ export default function StudioProDashboard({
                 onClick={() => setSelectedDate(todayIso)}
                 className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                   selectedDate === todayIso
-                    ? 'border-orange-300 bg-[#fff1ec] text-[#ff5722]'
+                    ? 'font-bold'
                     : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                 }`}
+                style={selectedDate === todayIso ? { borderColor: brandAccent, backgroundColor: softAccentBg, color: brandAccent } : undefined}
               >
                 Aujourd’hui
               </button>
@@ -1231,7 +1254,8 @@ export default function StudioProDashboard({
               </button>
               <button
                 type="button"
-                className="px-2.5 py-1 rounded-lg font-bold bg-white text-[#ff5722] shadow-2xs"
+                className="px-2.5 py-1 rounded-lg font-bold bg-white shadow-2xs"
+                style={{ color: brandAccent }}
               >
                 Studio Pro
               </button>
@@ -1250,14 +1274,14 @@ export default function StudioProDashboard({
               type="button"
               onClick={() => {
                 setActiveNav('bookings');
-                triggerToast(`${activeBookings.length} rendez-vous actifs`);
+                triggerToast(`${activeBookings.length} ${isPlumber ? 'interventions actives' : 'rendez-vous actifs'}`);
               }}
               className="relative w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer"
-              title="Voir les rendez-vous"
+              title={isPlumber ? 'Voir les interventions' : 'Voir les rendez-vous'}
             >
               <Bell className="w-3.5 h-3.5" />
               {activeBookings.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ff5722] text-white text-[9px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-white text-[9px] font-bold flex items-center justify-center" style={{ backgroundColor: brandAccent }}>
                   {activeBookings.length}
                 </span>
               )}
@@ -1288,7 +1312,7 @@ export default function StudioProDashboard({
                   className="w-8 h-8 rounded-full object-cover border border-slate-200"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-[#ff5722] text-white font-bold text-xs flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full text-white font-bold text-xs flex items-center justify-center" style={{ backgroundColor: ctaBg }}>
                   {ownerName.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -1326,11 +1350,13 @@ export default function StudioProDashboard({
 
                   {/* 4 Vibrant Gradient KPI Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    {/* Card 1: Orange — Total Clients */}
+                    {/* Card 1: Gradient — Total Clients */}
                     <button
                       type="button"
                       onClick={() => setActiveNav('customers')}
-                      className="relative overflow-hidden rounded-2xl p-4 text-left text-white bg-gradient-to-br from-[#ff5722] to-[#ff7849] shadow-sm hover:shadow-md transition-all cursor-pointer group"
+                      className={`relative overflow-hidden rounded-2xl p-4 text-left text-white bg-gradient-to-br shadow-sm hover:shadow-md transition-all cursor-pointer group ${
+                        isPlumber ? 'from-[#052c52] to-[#008bd2]' : 'from-[#ff5722] to-[#ff7849]'
+                      }`}
                     >
                       <svg
                         viewBox="0 0 120 80"
@@ -1380,11 +1406,11 @@ export default function StudioProDashboard({
                         {periodBookings.length}
                       </div>
                       <div className="text-[11px] font-medium text-white/90 mt-1.5">
-                        Total Rendez-vous
+                        {isPlumber ? 'Interventions & Devis' : 'Total Rendez-vous'}
                       </div>
                     </button>
 
-                    {/* Card 3: Blue — Prestations */}
+                    {/* Card 3: Blue — Prestations / Services */}
                     <button
                       type="button"
                       onClick={() => setActiveNav('services')}
@@ -1401,7 +1427,7 @@ export default function StudioProDashboard({
                       </svg>
                       <div className="flex items-center justify-between mb-3">
                         <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center">
-                          <Scissors className="w-4 h-4 text-white" />
+                          <ServiceIcon className="w-4 h-4 text-white" />
                         </div>
                         <MoreHorizontal className="w-4 h-4 text-white/80" />
                       </div>
@@ -1409,7 +1435,7 @@ export default function StudioProDashboard({
                         {services.length}
                       </div>
                       <div className="text-[11px] font-medium text-white/90 mt-1.5">
-                        Prestations · ~{avgServicePrice} €
+                        {isPlumber ? 'Services Plomberie' : 'Prestations'} · ~{avgServicePrice} €
                       </div>
                     </button>
 
@@ -1463,11 +1489,11 @@ export default function StudioProDashboard({
                         <MoreHorizontal className="w-4 h-4 text-slate-400" />
                       </div>
 
-                      {/* Tabs: Rendez-vous | Prestations | Revenus */}
+                      {/* Tabs */}
                       <div className="flex items-center gap-4 border-b border-slate-100 text-xs">
                         {[
-                          { id: 'appointments', label: 'Rendez-vous' },
-                          { id: 'services', label: 'Prestations' },
+                          { id: 'appointments', label: isPlumber ? 'Interventions' : 'Rendez-vous' },
+                          { id: 'services', label: isPlumber ? 'Services' : 'Prestations' },
                           { id: 'revenue', label: 'Revenus' }
                         ].map((t) => {
                           const isActive = statTab === t.id;
@@ -1478,9 +1504,10 @@ export default function StudioProDashboard({
                               onClick={() => setStatTab(t.id as any)}
                               className={`pb-2 font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
                                 isActive
-                                  ? 'border-[#ff5722] text-slate-900 font-bold'
+                                  ? 'text-slate-900 font-bold'
                                   : 'border-transparent text-slate-400 hover:text-slate-700'
                               }`}
+                              style={isActive ? { borderColor: brandAccent } : undefined}
                             >
                               {t.label}
                             </button>
@@ -1496,8 +1523,8 @@ export default function StudioProDashboard({
                         >
                           <defs>
                             <linearGradient id="studioLineFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#ff5722" stopOpacity="0.22" />
-                              <stop offset="100%" stopColor="#ff5722" stopOpacity="0.01" />
+                              <stop offset="0%" stopColor={brandAccent} stopOpacity="0.22" />
+                              <stop offset="100%" stopColor={brandAccent} stopOpacity="0.01" />
                             </linearGradient>
                           </defs>
 
@@ -1509,13 +1536,13 @@ export default function StudioProDashboard({
                             <path
                               d={lineChartData.linePath}
                               fill="none"
-                              stroke="#ff5722"
+                              stroke={brandAccent}
                               strokeWidth="2.5"
                               strokeLinecap="round"
                             />
                           )}
 
-                          {/* Active dashed vertical guide + floating orange badge */}
+                          {/* Active dashed vertical guide + floating badge */}
                           {activePoint && (
                             <>
                               <line
@@ -1531,7 +1558,7 @@ export default function StudioProDashboard({
                                 cx={activePoint.x}
                                 cy={Math.max(22, activePoint.y - 22)}
                                 r="19"
-                                fill="#ff5722"
+                                fill={brandAccent}
                                 className="drop-shadow-sm"
                               />
                               <text
@@ -1550,15 +1577,15 @@ export default function StudioProDashboard({
                                 x={activePoint.x}
                                 y={Math.max(22, activePoint.y - 14)}
                                 textAnchor="middle"
-                                fill="#ffe4d6"
+                                fill={isPlumber ? '#e0f2fe' : '#ffe4d6'}
                                 fontSize="6.8"
                                 fontWeight="600"
                               >
                                 {statTab === 'revenue'
                                   ? 'CA'
                                   : statTab === 'services'
-                                    ? 'Soins'
-                                    : 'RDV'}
+                                    ? (isPlumber ? 'Services' : 'Soins')
+                                    : (isPlumber ? 'Interv.' : 'RDV')}
                               </text>
                             </>
                           )}
@@ -1578,7 +1605,7 @@ export default function StudioProDashboard({
                                   cy={pt.y}
                                   r={isSel ? 5 : 3.5}
                                   fill="#ffffff"
-                                  stroke="#ff5722"
+                                  stroke={brandAccent}
                                   strokeWidth={isSel ? 2.5 : 1.5}
                                 />
                                 <text
@@ -1612,7 +1639,8 @@ export default function StudioProDashboard({
                         <button
                           type="button"
                           onClick={() => setActiveNav('payments')}
-                          className="text-[11px] font-bold text-[#ff5722] hover:underline cursor-pointer"
+                          className="text-[11px] font-bold hover:underline cursor-pointer"
+                          style={{ color: brandAccent }}
                         >
                           Détails
                         </button>
@@ -1621,7 +1649,7 @@ export default function StudioProDashboard({
                       {/* Legend matching screenshot */}
                       <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-500 font-medium">
                         <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-xs bg-[#ff5722]" /> &lt; 500 €
+                          <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: brandAccent }} /> &lt; 500 €
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <span className="w-2 h-2 rounded-xs bg-[#2563eb]" /> 500–1500 €
@@ -1651,7 +1679,7 @@ export default function StudioProDashboard({
                                 ? '#00b894'
                                 : m.confirmedRev >= 500
                                   ? '#2563eb'
-                                  : '#ff5722';
+                                  : brandAccent;
 
                             return (
                               <div
@@ -1663,7 +1691,7 @@ export default function StudioProDashboard({
                               >
                                 {hoveredRevMonthIdx === idx && (
                                   <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold shadow-md">
-                                    {m.confirmedRev} € ({m.appointments} RDV)
+                                    {m.confirmedRev} € ({m.appointments} {isPlumber ? 'interv.' : 'RDV'})
                                   </div>
                                 )}
                                 <div className="flex items-end gap-1 h-[108px]">
@@ -1700,12 +1728,13 @@ export default function StudioProDashboard({
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                      Prochains rendez-vous
+                      {isPlumber ? 'Prochaines interventions' : 'Prochains rendez-vous'}
                     </h3>
                     <button
                       type="button"
                       onClick={() => setActiveNav('bookings')}
-                      className="text-[11px] font-bold text-[#ff5722] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold hover:underline cursor-pointer"
+                      style={{ color: brandAccent }}
                     >
                       Tout voir
                     </button>
@@ -1748,9 +1777,10 @@ export default function StudioProDashboard({
                           onClick={() => setSelectedDate(day.iso)}
                           className={`py-2 px-1 rounded-xl flex flex-col items-center gap-1 transition-all cursor-pointer ${
                             isSel
-                              ? 'bg-[#ff5722] text-white shadow-sm'
+                              ? 'text-white shadow-sm'
                               : 'hover:bg-slate-50 text-slate-700'
                           }`}
+                          style={isSel ? { backgroundColor: brandAccent } : undefined}
                         >
                           <span
                             className={`text-[10px] font-medium ${
@@ -1765,9 +1795,10 @@ export default function StudioProDashboard({
                               day.count > 0
                                 ? isSel
                                   ? 'bg-white'
-                                  : 'bg-[#ff5722]'
+                                  : ''
                                 : 'bg-transparent'
                             }`}
+                            style={day.count > 0 && !isSel ? { backgroundColor: brandAccent } : undefined}
                           />
                         </button>
                       );
@@ -1781,14 +1812,15 @@ export default function StudioProDashboard({
                       <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
                         <CalendarDays className="w-7 h-7 text-slate-300 mx-auto" />
                         <p className="text-xs text-slate-500">
-                          Aucun rendez-vous prévu pour le moment.
+                          {isPlumber ? 'Aucune intervention prévue pour le moment.' : 'Aucun rendez-vous prévu pour le moment.'}
                         </p>
                         <button
                           type="button"
                           onClick={() => onOpenBookingDrawer({ date: selectedDate })}
-                          className="px-3 py-1.5 rounded-lg bg-[#ff5722] text-white text-[11px] font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg text-white text-[11px] font-bold cursor-pointer hover:brightness-95"
+                          style={{ backgroundColor: ctaBg }}
                         >
-                          + Planifier un RDV
+                          + {isPlumber ? 'Planifier une intervention' : 'Planifier un RDV'}
                         </button>
                       </div>
                     ) : (
@@ -1951,23 +1983,29 @@ export default function StudioProDashboard({
                   <button
                     type="button"
                     onClick={() => onOpenBookingDrawer({ date: selectedDate })}
-                    className="w-full py-2.5 rounded-xl border border-dashed border-orange-300 bg-[#fff8f5] hover:bg-[#fff1ec] text-[#ff5722] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className={`w-full py-2.5 rounded-xl border border-dashed text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                      isPlumber
+                        ? 'border-sky-300 bg-sky-50/70 hover:bg-sky-100/70 text-[#008bd2]'
+                        : 'border-orange-300 bg-[#fff8f5] hover:bg-[#fff1ec] text-[#ff5722]'
+                    }`}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Nouveau rendez-vous ce jour</span>
+                    <span>{isPlumber ? 'Nouvelle intervention ce jour' : 'Nouveau rendez-vous ce jour'}</span>
                   </button>
                 </div>
 
                 {/* Compact Quick Config Links (matching owner utilities) */}
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 space-y-2.5">
-                  <div className="text-xs font-bold text-slate-900">Actions rapides du salon</div>
+                  <div className="text-xs font-bold text-slate-900">
+                    {isPlumber ? 'Actions rapides de l’entreprise' : 'Actions rapides du salon'}
+                  </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <button
                       type="button"
                       onClick={onOpenCameraModal}
                       className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-left flex items-center gap-1.5 cursor-pointer"
                     >
-                      <ImageIcon className="w-3.5 h-3.5 text-[#ff5722]" />
+                      <ImageIcon className="w-3.5 h-3.5" style={{ color: brandAccent }} />
                       <span className="truncate">Bannière site</span>
                     </button>
                     <button
@@ -2007,18 +2045,23 @@ export default function StudioProDashboard({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Calendrier & Planning complet</h2>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    {isPlumber ? 'Planning complet & Interventions' : 'Calendrier & Planning complet'}
+                  </h2>
                   <p className="text-xs text-slate-500">
-                    Vue horaire multi-coiffeurs — cliquez sur un créneau libre pour créer un rendez-vous.
+                    {isPlumber
+                      ? 'Vue horaire multi-techniciens — cliquez sur un créneau libre pour planifier une intervention.'
+                      : 'Vue horaire multi-coiffeurs — cliquez sur un créneau libre pour créer un rendez-vous.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenBookingDrawer({ date: selectedDate })}
-                  className="px-4 py-2 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:brightness-95"
+                  style={{ backgroundColor: ctaBg }}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Nouveau rendez-vous</span>
+                  <span>{isPlumber ? 'Nouvelle intervention' : 'Nouveau rendez-vous'}</span>
                 </button>
               </div>
               {renderDayScheduleMatrix(true)}
@@ -2032,18 +2075,23 @@ export default function StudioProDashboard({
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Tous les rendez-vous ({bookings.length})</h2>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    {isPlumber ? `Interventions & Demandes de devis (${bookings.length})` : `Tous les rendez-vous (${bookings.length})`}
+                  </h2>
                   <p className="text-xs text-slate-500">
-                    Filtrez, confirmez ou mettez à jour chaque réservation en un clic.
+                    {isPlumber
+                      ? 'Filtrez, planifiez ou suivez l’avancement de chaque intervention et demande de devis.'
+                      : 'Filtrez, confirmez ou mettez à jour chaque réservation en un clic.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenBookingDrawer({ date: selectedDate })}
-                  className="px-4 py-2 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                  className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto hover:brightness-95"
+                  style={{ backgroundColor: ctaBg }}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Ajouter un rendez-vous</span>
+                  <span>{isPlumber ? 'Ajouter une intervention' : 'Ajouter un rendez-vous'}</span>
                 </button>
               </div>
 
@@ -2054,15 +2102,15 @@ export default function StudioProDashboard({
                     type="text"
                     value={bookingSearch}
                     onChange={(e) => setBookingSearch(e.target.value)}
-                    placeholder="Rechercher client, soin, coiffeur..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-[#ff5722]"
+                    placeholder={isPlumber ? 'Rechercher client, service, technicien...' : 'Rechercher client, soin, coiffeur...'}
+                    className={`w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none ${isPlumber ? 'focus:border-[#008bd2]' : 'focus:border-[#ff5722]'}`}
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs">
                   {[
                     { id: 'ALL', label: 'Tous' },
                     { id: 'CONFIRMED', label: 'Confirmés' },
-                    { id: 'PENDING', label: 'En attente' },
+                    { id: 'PENDING', label: isPlumber ? 'Devis / En attente' : 'En attente' },
                     { id: 'COMPLETED', label: 'Terminés' },
                     { id: 'CANCELLED', label: 'Annulés' }
                   ].map((f) => (
@@ -2072,9 +2120,10 @@ export default function StudioProDashboard({
                       onClick={() => setBookingStatusFilter(f.id as any)}
                       className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
                         bookingStatusFilter === f.id
-                          ? 'bg-[#ff5722] text-white'
+                          ? 'text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
+                      style={bookingStatusFilter === f.id ? { backgroundColor: brandAccent } : undefined}
                     >
                       {f.label}
                     </button>
@@ -2085,7 +2134,7 @@ export default function StudioProDashboard({
               <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-xs">
                 {filteredBookingsList.length === 0 ? (
                   <div className="p-10 text-center text-xs text-slate-500">
-                    Aucun rendez-vous trouvé avec ces critères.
+                    {isPlumber ? 'Aucune intervention trouvée avec ces critères.' : 'Aucun rendez-vous trouvé avec ces critères.'}
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -2093,8 +2142,8 @@ export default function StudioProDashboard({
                       <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase">
                         <tr>
                           <th className="px-4 py-3">Client</th>
-                          <th className="px-4 py-3">Prestation</th>
-                          <th className="px-4 py-3">Coiffeur</th>
+                          <th className="px-4 py-3">{isPlumber ? 'Service / Devis' : 'Prestation'}</th>
+                          <th className="px-4 py-3">{isPlumber ? 'Technicien' : 'Coiffeur'}</th>
                           <th className="px-4 py-3">Date & Heure</th>
                           <th className="px-4 py-3">Montant</th>
                           <th className="px-4 py-3">Statut</th>
@@ -2173,9 +2222,13 @@ export default function StudioProDashboard({
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">Paiements & Chiffre d’affaires</h2>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    {isPlumber ? 'Facturation & Chiffre d’affaires' : 'Paiements & Chiffre d’affaires'}
+                  </h2>
                   <p className="text-xs text-slate-500">
-                    Suivi temps réel calculé sur l’ensemble de vos rendez-vous enregistrés.
+                    {isPlumber
+                      ? 'Suivi temps réel calculé sur l’ensemble de vos interventions et devis.'
+                      : 'Suivi temps réel calculé sur l’ensemble de vos rendez-vous enregistrés.'}
                   </p>
                 </div>
                 <button
@@ -2208,7 +2261,9 @@ export default function StudioProDashboard({
                   </div>
                 </div>
                 <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs">
-                  <div className="text-xs text-slate-500 font-semibold">Rendez-vous annulés</div>
+                  <div className="text-xs text-slate-500 font-semibold">
+                    {isPlumber ? 'Interventions annulées' : 'Rendez-vous annulés'}
+                  </div>
                   <div className="text-2xl font-black text-rose-500 mt-1">
                     {paymentMetrics.cancelledSum.toLocaleString('fr-FR')} €
                   </div>
@@ -2218,10 +2273,12 @@ export default function StudioProDashboard({
               {/* Top Prestations by Revenue */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5 space-y-3">
                 <h3 className="text-sm font-bold text-slate-900">
-                  Répartition du chiffre d’affaires par prestation
+                  {isPlumber ? 'Répartition du chiffre d’affaires par service' : 'Répartition du chiffre d’affaires par prestation'}
                 </h3>
                 {paymentMetrics.topServices.length === 0 ? (
-                  <p className="text-xs text-slate-500">Aucune prestation facturée pour le moment.</p>
+                  <p className="text-xs text-slate-500">
+                    {isPlumber ? 'Aucun service facturé pour le moment.' : 'Aucune prestation facturée pour le moment.'}
+                  </p>
                 ) : (
                   <div className="space-y-2.5">
                     {paymentMetrics.topServices.map((item) => {
@@ -2231,7 +2288,7 @@ export default function StudioProDashboard({
                         <div key={item.title} className="space-y-1">
                           <div className="flex justify-between text-xs font-semibold">
                             <span className="text-slate-800">
-                              {item.title} ({item.count} RDV)
+                              {item.title} ({item.count} {isPlumber ? 'interv.' : 'RDV'})
                             </span>
                             <span className="font-black text-slate-900">
                               {item.total.toLocaleString('fr-FR')} € ({pct}%)
@@ -2239,8 +2296,8 @@ export default function StudioProDashboard({
                           </div>
                           <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-[#ff5722]"
-                              style={{ width: `${Math.max(4, pct)}%` }}
+                              className="h-full rounded-full"
+                              style={{ width: `${Math.max(4, pct)}%`, backgroundColor: brandAccent }}
                             />
                           </div>
                         </div>
@@ -2263,16 +2320,19 @@ export default function StudioProDashboard({
                     Fichier Clients ({allCustomers.length})
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Construit automatiquement à partir de vos réservations et fiches clients.
+                    {isPlumber
+                      ? 'Construit automatiquement à partir de vos interventions et demandes de devis.'
+                      : 'Construit automatiquement à partir de vos réservations et fiches clients.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenBookingDrawer({ date: selectedDate })}
-                  className="px-4 py-2 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:brightness-95"
+                  style={{ backgroundColor: ctaBg }}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Nouveau client / RDV</span>
+                  <span>{isPlumber ? 'Nouveau client / Devis' : 'Nouveau client / RDV'}</span>
                 </button>
               </div>
 
@@ -2284,7 +2344,7 @@ export default function StudioProDashboard({
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Rechercher un client par nom, téléphone ou e-mail..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-[#ff5722]"
+                    className={`w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none ${isPlumber ? 'focus:border-[#008bd2]' : 'focus:border-[#ff5722]'}`}
                   />
                 </div>
               </div>
@@ -2307,7 +2367,10 @@ export default function StudioProDashboard({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-[#fff1ec] text-[#ff5722] font-black text-xs flex items-center justify-center shrink-0">
+                          <div
+                            className="w-10 h-10 rounded-xl font-black text-xs flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: softAccentBg, color: brandAccent }}
+                          >
                             {c.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -2323,8 +2386,8 @@ export default function StudioProDashboard({
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                        <span>{c.visits} visite{c.visits > 1 ? 's' : ''}</span>
-                        <span>Dernier RDV : {c.lastDate || '—'}</span>
+                        <span>{c.visits} {isPlumber ? 'intervention' : 'visite'}{c.visits > 1 ? 's' : ''}</span>
+                        <span>{isPlumber ? 'Dernier dossier' : 'Dernier RDV'} : {c.lastDate || '—'}</span>
                       </div>
 
                       <button
@@ -2339,9 +2402,9 @@ export default function StudioProDashboard({
                             service: c.lastService
                           })
                         }
-                        className="w-full py-2 rounded-xl bg-slate-100 hover:bg-[#ff5722] hover:text-white text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+                        className={`w-full py-2 rounded-xl bg-slate-100 hover:text-white text-slate-800 text-xs font-bold transition-colors cursor-pointer ${isPlumber ? 'hover:bg-[#008bd2]' : 'hover:bg-[#ff5722]'}`}
                       >
-                        + Nouveau RDV pour ce client
+                        + {isPlumber ? 'Planifier pour ce client' : 'Nouveau RDV pour ce client'}
                       </button>
                     </div>
                   ))}
@@ -2357,10 +2420,12 @@ export default function StudioProDashboard({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900">
-                    Prestations & Tarifs ({services.length})
+                    {isPlumber ? `Services & Tarifs Plomberie (${services.length})` : `Prestations & Tarifs (${services.length})`}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Modifiez vos soins, tarifs et photos synchronisés avec votre site vitrine.
+                    {isPlumber
+                      ? 'Modifiez vos services de plomberie/chauffage, tarifs indicatifs et photos synchronisés avec votre site.'
+                      : 'Modifiez vos soins, tarifs et photos synchronisés avec votre site vitrine.'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2374,10 +2439,11 @@ export default function StudioProDashboard({
                   <button
                     type="button"
                     onClick={onOpenAddServiceModal}
-                    className="px-4 py-2 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:brightness-95"
+                    style={{ backgroundColor: ctaBg }}
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Nouvelle prestation</span>
+                    <span>{isPlumber ? 'Nouveau service' : 'Nouvelle prestation'}</span>
                   </button>
                 </div>
               </div>
@@ -2389,8 +2455,8 @@ export default function StudioProDashboard({
                     type="text"
                     value={serviceSearch}
                     onChange={(e) => setServiceSearch(e.target.value)}
-                    placeholder="Rechercher une prestation..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-[#ff5722]"
+                    placeholder={isPlumber ? 'Rechercher un service...' : 'Rechercher une prestation...'}
+                    className={`w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none ${isPlumber ? 'focus:border-[#008bd2]' : 'focus:border-[#ff5722]'}`}
                   />
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs">
@@ -2401,9 +2467,10 @@ export default function StudioProDashboard({
                       onClick={() => setServiceCategoryFilter(cat)}
                       className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
                         serviceCategoryFilter === cat
-                          ? 'bg-[#ff5722] text-white'
+                          ? 'text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
+                      style={serviceCategoryFilter === cat ? { backgroundColor: brandAccent } : undefined}
                     >
                       {cat === 'all' ? 'Toutes' : cat}
                     </button>
@@ -2419,7 +2486,7 @@ export default function StudioProDashboard({
                   >
                     <div className="aspect-[16/9] bg-slate-100 relative overflow-hidden">
                       <img
-                        src={srv.image_url || '/images/services/coupe-femme.png'}
+                        src={srv.image_url || (isPlumber ? '/images/plombier/service-depannage.png' : '/images/services/coupe-femme.png')}
                         alt={srv.title}
                         className="w-full h-full object-cover"
                       />
@@ -2429,7 +2496,7 @@ export default function StudioProDashboard({
                     </div>
                     <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#ff5722]">
+                        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: brandAccent }}>
                           {srv.category_name} · {srv.duration}
                         </div>
                         <h3 className="text-sm font-bold text-slate-900 mt-0.5">{srv.title}</h3>
@@ -2467,19 +2534,22 @@ export default function StudioProDashboard({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900">
-                    Équipe & Coiffeurs ({teamMembers.length})
+                    {isPlumber ? `Équipe & Techniciens (${teamMembers.length})` : `Équipe & Coiffeurs (${teamMembers.length})`}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Gérez vos collaborateurs, leurs spécialités et leur disponibilité.
+                    {isPlumber
+                      ? 'Gérez vos plombiers-chauffagistes, leurs spécialités et leur disponibilité.'
+                      : 'Gérez vos collaborateurs, leurs spécialités et leur disponibilité.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onOpenAddMemberModal}
-                  className="px-4 py-2 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:brightness-95"
+                  style={{ backgroundColor: ctaBg }}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Ajouter un coiffeur</span>
+                  <span>{isPlumber ? 'Ajouter un technicien' : 'Ajouter un coiffeur'}</span>
                 </button>
               </div>
 
@@ -2490,8 +2560,8 @@ export default function StudioProDashboard({
                     type="text"
                     value={teamSearch}
                     onChange={(e) => setTeamSearch(e.target.value)}
-                    placeholder="Rechercher un membre..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-[#ff5722]"
+                    placeholder={isPlumber ? 'Rechercher un technicien...' : 'Rechercher un membre...'}
+                    className={`w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none ${isPlumber ? 'focus:border-[#008bd2]' : 'focus:border-[#ff5722]'}`}
                   />
                 </div>
               </div>
@@ -2589,10 +2659,12 @@ export default function StudioProDashboard({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900">
-                    Galerie Photos ({galleryItems.length})
+                    {isPlumber ? `Chantiers & Réalisations (${galleryItems.length})` : `Galerie Photos (${galleryItems.length})`}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Les 6 premières réalisations sont affichées directement sur votre site vitrine.
+                    {isPlumber
+                      ? 'Ajoutez vos photos de chantiers et rénovations affichées sur votre page Réalisations.'
+                      : 'Les 6 premières réalisations sont affichées directement sur votre site vitrine.'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -2611,10 +2683,11 @@ export default function StudioProDashboard({
                   <button
                     type="button"
                     onClick={onOpenGalleryModal}
-                    className="px-4 py-2 rounded-xl bg-[#ff5722] hover:bg-[#e64a19] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:brightness-95"
+                    style={{ backgroundColor: ctaBg }}
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Nouvelle réalisation</span>
+                    <span>{isPlumber ? 'Ajouter un chantier' : 'Nouvelle réalisation'}</span>
                   </button>
                 </div>
               </div>
@@ -2627,7 +2700,7 @@ export default function StudioProDashboard({
                     value={gallerySearch}
                     onChange={(e) => setGallerySearch(e.target.value)}
                     placeholder="Rechercher une photo par titre ou catégorie..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-[#ff5722]"
+                    className={`w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none ${isPlumber ? 'focus:border-[#008bd2]' : 'focus:border-[#ff5722]'}`}
                   />
                 </div>
               </div>
@@ -2660,7 +2733,7 @@ export default function StudioProDashboard({
                           <div className="text-xs font-bold text-slate-900 truncate">
                             {item.title}
                           </div>
-                          <div className="text-[10px] text-[#ff5722] font-semibold truncate">
+                          <div className="text-[10px] font-semibold truncate" style={{ color: brandAccent }}>
                             {item.category}
                           </div>
                         </div>
@@ -2740,14 +2813,14 @@ export default function StudioProDashboard({
 
             <div className="space-y-1.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
               <div className="flex justify-between">
-                <span>Coiffeur assigné :</span>
+                <span>{isPlumber ? 'Technicien assigné :' : 'Coiffeur assigné :'}</span>
                 <span className="font-bold text-slate-900">
                   {inspectedBooking.team_member_name || 'Équipe'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Tarif :</span>
-                <span className="font-black text-[#ff5722]">
+                <span className="font-black" style={{ color: brandAccent }}>
                   {Number(inspectedBooking.total_price || inspectedBooking.price || 45)} €
                 </span>
               </div>
@@ -2799,7 +2872,7 @@ export default function StudioProDashboard({
                 }}
                 className="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold cursor-pointer"
               >
-                Annuler le RDV
+                {isPlumber ? 'Annuler l’intervention' : 'Annuler le RDV'}
               </button>
               <button
                 type="button"

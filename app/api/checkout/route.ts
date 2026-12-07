@@ -243,6 +243,14 @@ export async function POST(request: Request) {
             (?, ?, 'Installation chauffe-eau haute capacité', 'Chauffe-eau', '/images/plombier/service-chauffe-eau.png', 3),
             (?, ?, 'Pose radiateur colonne basse consommation', 'Chauffage', '/images/plombier/service-chauffage.png', 4)
           `).run(`gal-${siteId}-1`, siteId, `gal-${siteId}-2`, siteId, `gal-${siteId}-3`, siteId, `gal-${siteId}-4`, siteId);
+
+          db.prepare(`
+            INSERT OR IGNORE INTO site_team_members (id, site_id, name, role, bio, avatar_url, specialties_json, is_active, sort_order)
+            VALUES
+            (?, ?, 'Marc Lefèvre', 'Plombier-Chauffagiste Senior', 'Dépannage urgence, recherche de fuite et chauffe-eau.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80', '["Dépannage urgence", "Recherche de fuite", "Chauffe-eau"]', 1, 1),
+            (?, ?, 'Karim Benali', 'Spécialiste Sanitaire & Rénovation', 'Salles de bain contemporaines, robinetterie et sanitaires.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80', '["Salles de bain", "Robinetterie", "Douches"]', 1, 2),
+            (?, ?, 'Lucas Morel', 'Technicien Chauffage & PAC', 'Radiateurs, chaudières et entretien annuel.', 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=500&q=80', '["Radiateurs", "Chaudières", "Entretien"]', 1, 3)
+          `).run(`team-${siteId}-1`, siteId, `team-${siteId}-2`, siteId, `team-${siteId}-3`, siteId);
         }
       }
 

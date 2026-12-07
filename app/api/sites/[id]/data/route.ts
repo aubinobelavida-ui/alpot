@@ -38,22 +38,54 @@ export async function POST(
     const { entityType, data } = body;
     const db = getDb();
 
-    // If public contact form submission (does not require auth!)
-    if (entityType === 'form_submission') {
+    // If public contact / quote form submission (does not require auth!)
+    if (entityType === 'form_submission' || body.type === 'contact_form') {
+      const payload = entityType === 'form_submission' ? (data || {}) : body;
       const subId = `lead-${Date.now()}`;
+      const clientName = (payload.name || '').trim() || 'Client site vitrine';
+      const clientEmail = (payload.email || '').trim();
+      const clientPhone = (payload.phone || '').trim() || 'Non renseigné';
+      const message = (payload.message || '').trim();
+
       db.prepare(`
         INSERT INTO site_form_submissions (id, site_id, form_type, name, email, phone, message, payload_json)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         subId,
         id,
-        data.form_type || 'contact',
-        data.name || '',
-        data.email || '',
-        data.phone || '',
-        data.message || '',
-        JSON.stringify(data)
+        payload.form_type || body.type || 'contact_form',
+        clientName,
+        clientEmail,
+        clientPhone,
+        message,
+        JSON.stringify(payload)
       );
+
+      // Mirror incoming quote/contact request into site_bookings so it appears live in Owner Space
+      try {
+        const bookingId = `bk-lead-${Date.now()}`;
+        const todayIso = new Date().toISOString().slice(0, 10);
+        db.prepare(`
+          INSERT INTO site_bookings (
+            id, site_id, service_id, service_title, team_member_id, team_member_name,
+            client_name, client_email, client_phone, booking_date, booking_time, duration_minutes,
+            total_price, currency, status, notes
+          ) VALUES (?, ?, NULL, ?, NULL, ?, ?, ?, ?, ?, '09:00', 60, 0, 'EUR', 'PENDING', ?)
+        `).run(
+          bookingId,
+          id,
+          'Demande de devis',
+          'À assigner',
+          clientName,
+          clientEmail,
+          clientPhone,
+          todayIso,
+          message || 'Demande envoyée depuis le formulaire en ligne.'
+        );
+      } catch (bkErr) {
+        console.warn('Mirror booking quote notice:', bkErr);
+      }
+
       return NextResponse.json({ success: true, message: 'Message transmis avec succès' });
     }
 

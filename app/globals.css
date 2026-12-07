@@ -281,3 +281,48 @@ body {
   background-color: #ffffff;
   color: #0f172a;
 }
+
+/* Plumber Artisan (AQUA PRO) Light Accent Refinements */
+.studio-pro-modals.studio-pro-plumber input.bg-\[\#0e1014\]:focus,
+.studio-pro-modals.studio-pro-plumber select.bg-\[\#0e1014\]:focus,
+.studio-pro-modals.studio-pro-plumber textarea.bg-\[\#0e1014\]:focus,
+.studio-pro-modals.studio-pro-plumber input.bg-\[\#15181f\]:focus,
+.studio-pro-modals.studio-pro-plumber select.bg-\[\#15181f\]:focus,
+.studio-pro-modals.studio-pro-plumber textarea.bg-\[\#15181f\]:focus {
+  border-color: #008bd2;
+  box-shadow: 0 0 0 3px rgba(0, 139, 210, 0.14);
+}
+
+.studio-pro-modals.studio-pro-plumber .text-amber-300,
+.studio-pro-modals.studio-pro-plumber .text-amber-400,
+.studio-pro-modals.studio-pro-plumber .hover\:text-amber-300:hover,
+.studio-pro-modals.studio-pro-plumber .hover\:text-amber-400:hover,
+.studio-pro-modals.studio-pro-plumber .group:hover .group-hover\:text-amber-400 {
+  color: #0369a1;
+}
+
+.studio-pro-modals.studio-pro-plumber .bg-amber-500\/10,
+.studio-pro-modals.studio-pro-plumber .bg-amber-500\/15 {
+  background-color: #eef6fc;
+}
+
+.studio-pro-modals.studio-pro-plumber .bg-amber-500\/20,
+.studio-pro-modals.studio-pro-plumber .bg-amber-500\/30,
+.studio-pro-modals.studio-pro-plumber .hover\:bg-amber-500\/20:hover {
+  background-color: #dbeafe;
+}
+
+.studio-pro-modals.studio-pro-plumber .border-amber-400,
+.studio-pro-modals.studio-pro-plumber .hover\:border-amber-400:hover,
+.studio-pro-modals.studio-pro-plumber .focus\:border-amber-400:focus {
+  border-color: #008bd2;
+}
+
+.studio-pro-modals.studio-pro-plumber .border-amber-400\/60,
+.studio-pro-modals.studio-pro-plumber .hover\:border-amber-400\/60:hover,
+.studio-pro-modals.studio-pro-plumber .border-amber-500\/20,
+.studio-pro-modals.studio-pro-plumber .border-amber-500\/25,
+.studio-pro-modals.studio-pro-plumber .border-amber-500\/30,
+.studio-pro-modals.studio-pro-plumber .border-amber-500\/40 {
+  border-color: #93c5fd;
+}
