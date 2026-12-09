@@ -4,38 +4,110 @@ import { getTursoClient } from './turso';
 let cloudSchemaReady = false;
 let lastCloudError: string | null = null;
 
+// Per-site async write mutex so concurrent API saves never collide on SQLite BEGIN TRANSACTION
+const siteWriteQueues = new Map<string, Promise<unknown>>();
+
+export async function withSiteWriteLock<T>(siteId: string, fn: () => Promise<T>): Promise<T> {
+  const key = siteId || '__global__';
+  const previous = siteWriteQueues.get(key) || Promise.resolve();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  siteWriteQueues.set(key, gate);
+  await previous.catch(() => {});
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (siteWriteQueues.get(key) === gate) {
+      siteWriteQueues.delete(key);
+    }
+  }
+}
+
+/**
+ * Inspects TURSO_AUTH_TOKEN JWT claims to catch the common mistake of using a Turso Platform/Org API Token
+ * instead of a Database Auth Token (`turso db tokens create <db>`).
+ */
+export function inspectTursoToken(): string | null {
+  const token = process.env.TURSO_AUTH_TOKEN?.trim();
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  try {
+    const payloadStr = Buffer.from(parts[1], 'base64url').toString('utf8');
+    const payload = JSON.parse(payloadStr) as Record<string, any>;
+    const isPlatformToken =
+      Boolean(payload.org_id || payload.jti) &&
+      !payload.a &&
+      !payload.id &&
+      !payload.p;
+    if (isPlatformToken) {
+      return 'TURSO_AUTH_TOKEN est un jeton API Plateforme (org_id) et non un jeton de base de données. Créez un Database Token (turso db tokens create <db> ou Turso Dashboard → votre base → Create Token) et mettez-le dans Vercel.';
+    }
+  } catch {
+    // Non-JWT or unreadable token — let libSQL validate it
+  }
+  return null;
+}
+
 function formatCloudError(err: any): string {
+  const tokenHint = inspectTursoToken();
   const msg = String(err?.message || err || 'Erreur inconnue');
   if (msg.includes('401') || msg.toLowerCase().includes('unauthorized')) {
-    return 'Authentification Turso refusée (HTTP 401) : vérifiez que TURSO_AUTH_TOKEN est un jeton de base de données (Database Token) valide et non expiré.';
+    return (
+      tokenHint ||
+      'Authentification Turso refusée (HTTP 401) : vérifiez que TURSO_AUTH_TOKEN est un jeton de base de données (Database Token) valide et non expiré.'
+    );
   }
-  return msg;
+  return tokenHint ? `${msg} (${tokenHint})` : msg;
 }
 
 export function getCloudSyncStatus() {
   const configured = Boolean(process.env.TURSO_DATABASE_URL?.trim());
   const isVercel = Boolean(process.env.VERCEL);
+  const tokenWarning = inspectTursoToken();
+  const effectiveError =
+    tokenWarning ||
+    lastCloudError ||
+    (!configured && isVercel
+      ? 'Base de données Turso non configurée sur Vercel (variables TURSO_DATABASE_URL et TURSO_AUTH_TOKEN manquantes).'
+      : null);
+
   return {
     isVercel,
     configured,
-    connected: configured && cloudSchemaReady && !lastCloudError,
-    error: !configured && isVercel
-      ? 'Base de données Turso non configurée sur Vercel (variables TURSO_DATABASE_URL et TURSO_AUTH_TOKEN manquantes).'
-      : lastCloudError,
+    connected: configured && cloudSchemaReady && !effectiveError,
+    error: effectiveError,
+    tokenWarning,
   };
 }
 
 export async function checkCloudHealth() {
   const configured = Boolean(process.env.TURSO_DATABASE_URL?.trim());
   const isVercel = Boolean(process.env.VERCEL);
+  const tokenWarning = inspectTursoToken();
   if (!configured) {
     return {
       isVercel,
       configured: false,
       connected: false,
+      tokenWarning: null,
       error: isVercel
         ? 'Variables TURSO_DATABASE_URL / TURSO_AUTH_TOKEN absentes sur Vercel'
         : null,
+    };
+  }
+  if (tokenWarning) {
+    lastCloudError = tokenWarning;
+    return {
+      isVercel,
+      configured: true,
+      connected: false,
+      tokenWarning,
+      error: tokenWarning,
     };
   }
   const client = await ensureCloudSchema();
@@ -44,16 +116,17 @@ export async function checkCloudHealth() {
       isVercel,
       configured: true,
       connected: false,
+      tokenWarning: null,
       error: lastCloudError || 'Connexion Turso échouée',
     };
   }
   try {
     await client.execute('SELECT 1');
     lastCloudError = null;
-    return { isVercel, configured: true, connected: true, error: null };
+    return { isVercel, configured: true, connected: true, tokenWarning: null, error: null };
   } catch (err) {
     lastCloudError = formatCloudError(err);
-    return { isVercel, configured: true, connected: false, error: lastCloudError };
+    return { isVercel, configured: true, connected: false, tokenWarning: null, error: lastCloudError };
   }
 }
 
@@ -66,6 +139,9 @@ async function ensureCloudSchema() {
       await client.batch([
         `CREATE TABLE IF NOT EXISTS cloud_site_meta (
           site_id TEXT PRIMARY KEY,
+          user_id TEXT,
+          template_id TEXT,
+          type TEXT,
           subdomain_slug TEXT,
           custom_domain TEXT,
           name TEXT,
@@ -117,6 +193,9 @@ async function ensureCloudSchema() {
         `CREATE INDEX IF NOT EXISTS idx_cloud_page_saves_lookup ON cloud_page_saves(site_id, page_id, created_at)`,
         `CREATE INDEX IF NOT EXISTS idx_cloud_releases_site ON cloud_publication_releases(site_id, version)`
       ], 'write');
+      try { await client.execute('ALTER TABLE cloud_site_meta ADD COLUMN user_id TEXT'); } catch {}
+      try { await client.execute('ALTER TABLE cloud_site_meta ADD COLUMN template_id TEXT'); } catch {}
+      try { await client.execute('ALTER TABLE cloud_site_meta ADD COLUMN type TEXT'); } catch {}
       try { await client.execute('ALTER TABLE cloud_site_pages ADD COLUMN seo_title TEXT'); } catch {}
       try { await client.execute('ALTER TABLE cloud_site_pages ADD COLUMN seo_description TEXT'); } catch {}
       cloudSchemaReady = true;
@@ -190,8 +269,53 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
       return false;
     }
 
-    // Ensure site instance exists in local DB before applying updates
-    const localSite = db.prepare('SELECT id FROM site_instances WHERE id = ?').get(siteId);
+    // Ensure site instance exists in local DB before applying updates (recreate from cloud metadata on serverless cold start if needed)
+    let localSite = db.prepare('SELECT id FROM site_instances WHERE id = ?').get(siteId);
+    if (!localSite && metaRows.length > 0) {
+      const m = metaRows[0] as any;
+      if (m.template_id && m.user_id) {
+        const tplExists = db.prepare('SELECT id FROM templates WHERE id = ?').get(String(m.template_id));
+        if (tplExists) {
+          try {
+            const userExists = db.prepare('SELECT id FROM users WHERE id = ?').get(String(m.user_id));
+            let resolvedUserId = String(m.user_id);
+            if (!userExists) {
+              const fallbackUser = db.prepare('SELECT id FROM users LIMIT 1').get() as { id: string } | undefined;
+              resolvedUserId = fallbackUser?.id || resolvedUserId;
+              if (!fallbackUser) {
+                db.prepare(`
+                  INSERT OR IGNORE INTO users (id, email, password_hash, full_name, role)
+                  VALUES (?, ?, 'cloud-synced', 'Client HELPot', 'CLIENT')
+                `).run(resolvedUserId, `${resolvedUserId}@helpot.local`);
+              }
+            }
+            db.prepare(`
+              INSERT OR IGNORE INTO site_instances (
+                id, user_id, template_id, name, subdomain_slug, custom_domain, status, type,
+                global_theme_json, seo_meta_json, company_info_json, published_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+              siteId,
+              resolvedUserId,
+              String(m.template_id),
+              String(m.name || 'Mon Site'),
+              String(m.subdomain_slug || siteId),
+              m.custom_domain ?? null,
+              String(m.status || 'ACTIVE'),
+              String(m.type || 'SERVICE_SHOWCASE'),
+              m.global_theme_json ?? '{}',
+              m.seo_meta_json ?? '{}',
+              m.company_info_json ?? '{}',
+              m.published_at ?? null,
+              m.updated_at ?? new Date().toISOString()
+            );
+            localSite = db.prepare('SELECT id FROM site_instances WHERE id = ?').get(siteId);
+          } catch (createErr) {
+            console.warn('[cloud-sync] recreate site_instances notice:', createErr);
+          }
+        }
+      }
+    }
     if (!localSite) return false;
 
     db.exec('BEGIN TRANSACTION;');
@@ -391,35 +515,67 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
       }
 
       db.exec('COMMIT;');
+      lastCloudError = null;
       return true;
     } catch (txErr) {
       db.exec('ROLLBACK;');
+      lastCloudError = formatCloudError(txErr);
       console.warn('[cloud-sync] hydrateSiteFromCloud tx error:', txErr);
       return false;
     }
   } catch (err) {
-    console.warn('[cloud-sync] hydrateSiteFromCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] hydrateSiteFromCloud error:', lastCloudError);
     return false;
   }
 }
 
 /**
- * Push site metadata (name, theme, companyInfo, seoMeta, status, domain) to Turso.
+ * Hydrate all cloud sites belonging to a user (ensures `/dashboard` and `/api/sites` always stay in sync across serverless instances).
  */
-export async function pushSiteMetaToCloud(db: DatabaseSync, siteId: string): Promise<void> {
+export async function hydrateUserSitesFromCloud(db: DatabaseSync, userId: string): Promise<void> {
+  if (!userId) return;
   const client = await ensureCloudSchema();
   if (!client) return;
 
   try {
+    const res = await client.execute({
+      sql: 'SELECT site_id FROM cloud_site_meta WHERE user_id = ?',
+      args: [userId],
+    });
+    const siteIds = new Set<string>((res.rows || []).map((r: any) => String(r.site_id)));
+    const localRows = db.prepare('SELECT id FROM site_instances WHERE user_id = ?').all(userId) as Array<{ id: string }>;
+    localRows.forEach((r) => siteIds.add(r.id));
+
+    for (const sid of siteIds) {
+      await hydrateSiteFromCloud(db, sid);
+    }
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] hydrateUserSitesFromCloud error:', lastCloudError);
+  }
+}
+
+/**
+ * Push site metadata (name, theme, companyInfo, seoMeta, status, domain, ownership) to Turso.
+ */
+export async function pushSiteMetaToCloud(db: DatabaseSync, siteId: string): Promise<boolean> {
+  const client = await ensureCloudSchema();
+  if (!client) return false;
+
+  try {
     const site = db.prepare('SELECT * FROM site_instances WHERE id = ?').get(siteId) as any;
-    if (!site) return;
+    if (!site) return false;
 
     await client.execute({
       sql: `INSERT INTO cloud_site_meta (
-              site_id, subdomain_slug, custom_domain, name, status,
+              site_id, user_id, template_id, type, subdomain_slug, custom_domain, name, status,
               global_theme_json, seo_meta_json, company_info_json, published_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(site_id) DO UPDATE SET
+              user_id = COALESCE(excluded.user_id, cloud_site_meta.user_id),
+              template_id = COALESCE(excluded.template_id, cloud_site_meta.template_id),
+              type = COALESCE(excluded.type, cloud_site_meta.type),
               subdomain_slug = excluded.subdomain_slug,
               custom_domain = excluded.custom_domain,
               name = excluded.name,
@@ -431,6 +587,9 @@ export async function pushSiteMetaToCloud(db: DatabaseSync, siteId: string): Pro
               updated_at = excluded.updated_at`,
       args: [
         site.id,
+        site.user_id || null,
+        site.template_id || null,
+        site.type || 'SERVICE_SHOWCASE',
         site.subdomain_slug || '',
         site.custom_domain || null,
         site.name || '',
@@ -442,21 +601,25 @@ export async function pushSiteMetaToCloud(db: DatabaseSync, siteId: string): Pro
         new Date().toISOString()
       ]
     });
+    lastCloudError = null;
+    return true;
   } catch (err) {
-    console.warn('[cloud-sync] pushSiteMetaToCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushSiteMetaToCloud error:', lastCloudError);
+    return false;
   }
 }
 
 /**
  * Push a page and all its sections to Turso.
  */
-export async function pushPageToCloud(db: DatabaseSync, siteId: string, pageId: string): Promise<void> {
+export async function pushPageToCloud(db: DatabaseSync, siteId: string, pageId: string): Promise<boolean> {
   const client = await ensureCloudSchema();
-  if (!client) return;
+  if (!client) return false;
 
   try {
     const page = db.prepare('SELECT * FROM site_pages WHERE id = ? AND site_id = ?').get(pageId, siteId) as any;
-    if (!page) return;
+    if (!page) return false;
 
     const sections = db.prepare(`
       SELECT * FROM site_sections WHERE page_id = ? AND site_id = ? ORDER BY sort_order ASC
@@ -502,25 +665,33 @@ export async function pushPageToCloud(db: DatabaseSync, siteId: string, pageId: 
         new Date().toISOString()
       ]
     });
+    lastCloudError = null;
+    return true;
   } catch (err) {
-    console.warn('[cloud-sync] pushPageToCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushPageToCloud error:', lastCloudError);
+    return false;
   }
 }
 
 /**
  * Delete a page from Turso.
  */
-export async function deletePageFromCloud(siteId: string, pageId: string): Promise<void> {
+export async function deletePageFromCloud(siteId: string, pageId: string): Promise<boolean> {
   const client = await ensureCloudSchema();
-  if (!client) return;
+  if (!client) return false;
 
   try {
     await client.execute({
       sql: 'DELETE FROM cloud_site_pages WHERE site_id = ? AND page_id = ?',
       args: [siteId, pageId]
     });
+    lastCloudError = null;
+    return true;
   } catch (err) {
-    console.warn('[cloud-sync] deletePageFromCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] deletePageFromCloud error:', lastCloudError);
+    return false;
   }
 }
 
@@ -535,9 +706,9 @@ export async function pushPageSaveToCloud(save: {
   sections_json: string;
   global_theme_json?: string | null;
   created_at: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const client = await ensureCloudSchema();
-  if (!client) return;
+  if (!client) return false;
 
   try {
     await client.execute({
@@ -565,8 +736,12 @@ export async function pushPageSaveToCloud(save: {
             )`,
       args: [save.site_id, save.page_id, save.site_id, save.page_id]
     });
+    lastCloudError = null;
+    return true;
   } catch (err) {
-    console.warn('[cloud-sync] pushPageSaveToCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushPageSaveToCloud error:', lastCloudError);
+    return false;
   }
 }
 
@@ -580,9 +755,9 @@ export async function pushReleaseToCloud(release: {
   snapshot_json: string;
   published_at: string;
   note?: string | null;
-}): Promise<void> {
+}): Promise<boolean> {
   const client = await ensureCloudSchema();
-  if (!client) return;
+  if (!client) return false;
 
   try {
     await client.execute({
@@ -598,8 +773,12 @@ export async function pushReleaseToCloud(release: {
         release.note || null
       ]
     });
+    lastCloudError = null;
+    return true;
   } catch (err) {
-    console.warn('[cloud-sync] pushReleaseToCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushReleaseToCloud error:', lastCloudError);
+    return false;
   }
 }
 
@@ -610,9 +789,9 @@ export async function pushCollectionsToCloud(
   db: DatabaseSync,
   siteId: string,
   keys: Array<'services' | 'teamMembers' | 'galleryItems' | 'openingHours' | 'bookings' | 'reviews'>
-): Promise<void> {
+): Promise<boolean> {
   const client = await ensureCloudSchema();
-  if (!client || keys.length === 0) return;
+  if (!client || keys.length === 0) return false;
 
   try {
     const now = new Date().toISOString();
@@ -647,7 +826,11 @@ export async function pushCollectionsToCloud(
     if (statements.length > 0) {
       await client.batch(statements, 'write');
     }
+    lastCloudError = null;
+    return true;
   } catch (err) {
-    console.warn('[cloud-sync] pushCollectionsToCloud error:', err);
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushCollectionsToCloud error:', lastCloudError);
+    return false;
   }
 }

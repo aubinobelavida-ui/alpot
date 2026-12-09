@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
-import { hydrateSiteFromCloud, pushSiteMetaToCloud } from '@/lib/cloud-sync';
+import {
+  hydrateSiteFromCloud,
+  pushSiteMetaToCloud,
+  getCloudSyncStatus,
+  withSiteWriteLock,
+} from '@/lib/cloud-sync';
 
 export const dynamic = 'force-dynamic';
 
@@ -103,6 +109,7 @@ export async function GET(
           bookings,
         },
         pages,
+        cloudSync: getCloudSyncStatus(),
       },
       {
         headers: {
@@ -133,39 +140,65 @@ export async function PUT(
     const { name, subdomain_slug, custom_domain, globalTheme, seoMeta, companyInfo } = body;
 
     const db = getDb();
-    await hydrateSiteFromCloud(db, id);
+    const conflictError = await withSiteWriteLock(id, async () => {
+      await hydrateSiteFromCloud(db, id);
 
-    // Check subdomain uniqueness if changed
-    if (subdomain_slug) {
-      const existing = db.prepare('SELECT id FROM site_instances WHERE subdomain_slug = ? AND id != ?').get(subdomain_slug, id);
-      if (existing) {
-        return NextResponse.json({ error: 'Ce sous-domaine est déjà réservé par un autre site' }, { status: 409 });
+      // Check subdomain uniqueness if changed
+      if (subdomain_slug) {
+        const existing = db.prepare('SELECT id FROM site_instances WHERE subdomain_slug = ? AND id != ?').get(subdomain_slug, id);
+        if (existing) {
+          return 'Ce sous-domaine est déjà réservé par un autre site';
+        }
       }
+
+      db.prepare(`
+        UPDATE site_instances SET
+          name = COALESCE(?, name),
+          subdomain_slug = COALESCE(?, subdomain_slug),
+          custom_domain = COALESCE(?, custom_domain),
+          global_theme_json = COALESCE(?, global_theme_json),
+          seo_meta_json = COALESCE(?, seo_meta_json),
+          company_info_json = COALESCE(?, company_info_json),
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(
+        name || null,
+        subdomain_slug || null,
+        custom_domain || null,
+        globalTheme ? JSON.stringify(globalTheme) : null,
+        seoMeta ? JSON.stringify(seoMeta) : null,
+        companyInfo ? JSON.stringify(companyInfo) : null,
+        id
+      );
+
+      await pushSiteMetaToCloud(db, id);
+      return null;
+    });
+
+    if (conflictError) {
+      return NextResponse.json({ error: conflictError }, { status: 409 });
     }
 
-    db.prepare(`
-      UPDATE site_instances SET
-        name = COALESCE(?, name),
-        subdomain_slug = COALESCE(?, subdomain_slug),
-        custom_domain = COALESCE(?, custom_domain),
-        global_theme_json = COALESCE(?, global_theme_json),
-        seo_meta_json = COALESCE(?, seo_meta_json),
-        company_info_json = COALESCE(?, company_info_json),
-        updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(
-      name || null,
-      subdomain_slug || null,
-      custom_domain || null,
-      globalTheme ? JSON.stringify(globalTheme) : null,
-      seoMeta ? JSON.stringify(seoMeta) : null,
-      companyInfo ? JSON.stringify(companyInfo) : null,
-      id
-    );
+    try {
+      const site = db.prepare('SELECT subdomain_slug, custom_domain, template_id FROM site_instances WHERE id = ?').get(id) as any;
+      if (site) {
+        revalidatePath(`/sites/${site.subdomain_slug}`);
+        if (site.custom_domain) revalidatePath(`/sites/${site.custom_domain}`);
+        revalidatePath(`/sites/${id}`);
+        if (site.template_id) {
+          revalidatePath(`/preview/${site.template_id}`);
+          revalidatePath(`/templates/${site.template_id}`);
+        }
+      }
+      revalidatePath(`/editor/${id}`);
+      revalidatePath(`/dashboard/sites/${id}`);
+    } catch {}
 
-    await pushSiteMetaToCloud(db, id);
-
-    return NextResponse.json({ success: true, message: 'Paramètres mis à jour' });
+    return NextResponse.json({
+      success: true,
+      message: 'Paramètres mis à jour',
+      cloudSync: getCloudSyncStatus(),
+    });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

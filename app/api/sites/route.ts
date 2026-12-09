@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
+import { hydrateUserSitesFromCloud } from '@/lib/cloud-sync';
 
 // GET: List all sites owned by the authenticated user
 export async function GET() {
@@ -17,6 +18,8 @@ export async function GET() {
       syncBojejeaSalonSite(db, user.id);
       syncBojejeaPlumberSite(db, user.id);
     }
+
+    await hydrateUserSitesFromCloud(db, user.id);
 
     let query = `
       SELECT s.*, t.name as template_name, t.thumbnail_url as template_thumbnail

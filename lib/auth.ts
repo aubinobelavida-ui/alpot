@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { getDb } from './db';
+import { hydrateSiteFromCloud } from './cloud-sync';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'helpot_super_secret_jwt_key_2026';
 
@@ -57,7 +58,11 @@ export async function verifySiteAccess(siteId: string, user: AuthUser | null): P
   if (user.role === 'ADMIN') return true;
 
   const db = getDb();
-  const row = db.prepare('SELECT user_id, subdomain_slug FROM site_instances WHERE id = ?').get(siteId) as { user_id: string; subdomain_slug: string } | undefined;
+  let row = db.prepare('SELECT user_id, subdomain_slug FROM site_instances WHERE id = ?').get(siteId) as { user_id: string; subdomain_slug: string } | undefined;
+  if (!row) {
+    await hydrateSiteFromCloud(db, siteId);
+    row = db.prepare('SELECT user_id, subdomain_slug FROM site_instances WHERE id = ?').get(siteId) as { user_id: string; subdomain_slug: string } | undefined;
+  }
   if (!row) return false;
   
   if (row.user_id === user.id) return true;
@@ -71,8 +76,15 @@ export async function verifySiteAccess(siteId: string, user: AuthUser | null): P
     return true;
   }
 
-  // Explicit grant for bojejea@gmail.com on their salon instance
-  if (user.email.toLowerCase() === 'bojejea@gmail.com' && (siteId === 'site-bojejea-baron' || row.subdomain_slug === 'benie-coiffure' || row.subdomain_slug === 'baron-coiffure-bojejea')) {
+  // Explicit grant for bojejea@gmail.com on their salon & plumber instances
+  if (
+    user.email.toLowerCase() === 'bojejea@gmail.com' &&
+    (siteId === 'site-bojejea-baron' ||
+      siteId === 'site-bojejea-aquapro' ||
+      row.subdomain_slug === 'benie-coiffure' ||
+      row.subdomain_slug === 'baron-coiffure-bojejea' ||
+      row.subdomain_slug === 'aqua-pro-plomberie')
+  ) {
     try {
       db.prepare('UPDATE site_instances SET user_id = ? WHERE id = ?').run(user.id, siteId);
     } catch {}

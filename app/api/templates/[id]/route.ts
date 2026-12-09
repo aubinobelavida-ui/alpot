@@ -117,9 +117,41 @@ export async function GET(
         try { liveReviews = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(canonicalSiteId) as any[]; } catch { }
         try { liveHours = db.prepare('SELECT * FROM site_opening_hours WHERE site_id = ? ORDER BY sort_order ASC').all(canonicalSiteId) as any[]; } catch { }
 
-        // Prefer latest published immutable snapshot for the canonical Landing Page
+        // Prefer live site_pages / site_sections first so Hair Studio saves are reflected immediately;
+        // fall back to published snapshot only if live sections do not exist yet.
         let landingPage: any = null;
         let publishedSnapshot: any = null;
+        try {
+          const dbPages = db.prepare(`
+            SELECT * FROM site_pages
+            WHERE site_id = ?
+            ORDER BY is_home DESC, sort_order ASC
+          `).all(canonicalSiteId) as any[];
+          const homeDbPage = dbPages.find((p: any) => p.is_home || p.slug === '') || dbPages[0];
+          if (homeDbPage) {
+            const rawSections = db.prepare(`
+              SELECT * FROM site_sections
+              WHERE page_id = ? AND site_id = ? AND is_hidden = 0
+              ORDER BY sort_order ASC
+            `).all(homeDbPage.id, canonicalSiteId) as any[];
+
+            if (rawSections.length > 0) {
+              landingPage = {
+                id: homeDbPage.id,
+                slug: '',
+                title: 'Landing Page',
+                is_home: 1,
+                sort_order: 0,
+                sections: rawSections.map((s: any) => ({
+                  ...s,
+                  settings: safeJsonParse(s.settings_json),
+                  styles: safeJsonParse(s.styles_json)
+                }))
+              };
+            }
+          }
+        } catch { }
+
         try {
           const rel = db.prepare(`
             SELECT snapshot_json, version, published_at
@@ -133,26 +165,28 @@ export async function GET(
           }
         } catch { }
 
-        if (publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
-          const homeFromSnap =
-            publishedSnapshot.pages.find((p: any) => p.is_home || p.slug === '') ||
-            publishedSnapshot.pages[0];
+        if (publishedSnapshot) {
+          if (!landingPage && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
+            const homeFromSnap =
+              publishedSnapshot.pages.find((p: any) => p.is_home || p.slug === '') ||
+              publishedSnapshot.pages[0];
 
-          if (homeFromSnap && Array.isArray(homeFromSnap.sections) && homeFromSnap.sections.length > 0) {
-            landingPage = {
-              id: homeFromSnap.id || `demo-${canonicalSiteId}-home`,
-              slug: '',
-              title: 'Landing Page',
-              is_home: 1,
-              sort_order: 0,
-              sections: homeFromSnap.sections
-                .filter((s: any) => !s.is_hidden)
-                .map((s: any) => ({
-                  ...s,
-                  settings: s.settings && typeof s.settings === 'object' ? s.settings : safeJsonParse(s.settings_json),
-                  styles: s.styles && typeof s.styles === 'object' ? s.styles : safeJsonParse(s.styles_json)
-                }))
-            };
+            if (homeFromSnap && Array.isArray(homeFromSnap.sections) && homeFromSnap.sections.length > 0) {
+              landingPage = {
+                id: homeFromSnap.id || `demo-${canonicalSiteId}-home`,
+                slug: '',
+                title: 'Landing Page',
+                is_home: 1,
+                sort_order: 0,
+                sections: homeFromSnap.sections
+                  .filter((s: any) => !s.is_hidden)
+                  .map((s: any) => ({
+                    ...s,
+                    settings: s.settings && typeof s.settings === 'object' ? s.settings : safeJsonParse(s.settings_json),
+                    styles: s.styles && typeof s.styles === 'object' ? s.styles : safeJsonParse(s.styles_json)
+                  }))
+              };
+            }
           }
 
           if (publishedSnapshot.siteInfo?.globalTheme) {
@@ -167,40 +201,6 @@ export async function GET(
           if (liveGallery.length === 0 && Array.isArray(publishedSnapshot.galleryItems)) liveGallery = publishedSnapshot.galleryItems;
           if (liveReviews.length === 0 && Array.isArray(publishedSnapshot.reviews)) liveReviews = publishedSnapshot.reviews;
           if (liveHours.length === 0 && Array.isArray(publishedSnapshot.openingHours)) liveHours = publishedSnapshot.openingHours;
-        }
-
-        // Fallback to live site_pages / site_sections if no release snapshot exists yet
-        if (!landingPage) {
-          try {
-            const dbPages = db.prepare(`
-              SELECT * FROM site_pages
-              WHERE site_id = ?
-              ORDER BY is_home DESC, sort_order ASC
-            `).all(canonicalSiteId) as any[];
-            const homeDbPage = dbPages.find((p: any) => p.is_home || p.slug === '') || dbPages[0];
-            if (homeDbPage) {
-              const rawSections = db.prepare(`
-                SELECT * FROM site_sections
-                WHERE page_id = ? AND site_id = ? AND is_hidden = 0
-                ORDER BY sort_order ASC
-              `).all(homeDbPage.id, canonicalSiteId) as any[];
-
-              if (rawSections.length > 0) {
-                landingPage = {
-                  id: homeDbPage.id,
-                  slug: '',
-                  title: 'Landing Page',
-                  is_home: 1,
-                  sort_order: 0,
-                  sections: rawSections.map((s: any) => ({
-                    ...s,
-                    settings: safeJsonParse(s.settings_json),
-                    styles: safeJsonParse(s.styles_json)
-                  }))
-                };
-              }
-            }
-          } catch { }
         }
 
         if (landingPage) {

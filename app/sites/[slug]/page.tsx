@@ -268,8 +268,53 @@ export default async function PublicPublishedSitePage({
     try { bookings = db.prepare('SELECT id, team_member_id, team_member_name, booking_date, booking_time, duration_minutes, status FROM site_bookings WHERE site_id = ? AND status != "CANCELLED"').all(site.id) as any[]; } catch { }
   }
 
-  // If a published release snapshot exists and we are NOT in live draft preview mode, use it for page structure
-  if (!isDraftPreview && publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
+  // Always read live pages & sections first so editor saves and banner updates are visible immediately;
+  // fall back to published release snapshot only when live DB sections do not exist yet.
+  if (db && site?.id) {
+    try {
+      pages = db.prepare(`
+        SELECT * FROM site_pages
+        WHERE site_id = ? AND is_published = 1
+        ORDER BY sort_order ASC
+      `).all(site.id) as any[];
+
+      if (pages.length === 0) {
+        pages = db.prepare(`
+          SELECT * FROM site_pages
+          WHERE site_id = ?
+          ORDER BY sort_order ASC
+        `).all(site.id) as any[];
+      }
+    } catch (err) {
+      console.error('Error fetching site pages:', err);
+    }
+  }
+
+  if (pages.length > 0) {
+    const activePage = pageSlug
+      ? pages.find((p: any) => p.slug === pageSlug) || pages[0]
+      : (pages.find((p: any) => p.is_home) || pages[0]);
+
+    if (db && activePage?.id && site?.id) {
+      try {
+        const rawSections = db.prepare(`
+          SELECT * FROM site_sections
+          WHERE page_id = ? AND site_id = ? AND is_hidden = 0
+          ORDER BY sort_order ASC
+        `).all(activePage.id, site.id) as any[];
+
+        formattedSections = rawSections.map((s: any) => ({
+          ...s,
+          settings: safeJsonParse(s.settings_json),
+          styles: safeJsonParse(s.styles_json)
+        }));
+      } catch (err) {
+        console.error('Error fetching sections:', err);
+      }
+    }
+  }
+
+  if (formattedSections.length === 0 && !isDraftPreview && publishedSnapshot && Array.isArray(publishedSnapshot.pages) && publishedSnapshot.pages.length > 0) {
     pages = publishedSnapshot.pages;
 
     const activePage = pageSlug
@@ -285,8 +330,10 @@ export default async function PublicPublishedSitePage({
           styles: s.styles && typeof s.styles === 'object' ? s.styles : safeJsonParse(s.styles_json)
         }));
     }
+  }
 
-    // Merge snapshot theme/company as base while keeping live dashboard edits on top
+  // Merge published snapshot theme/company & collections only as base behind live DB edits
+  if (publishedSnapshot) {
     if (publishedSnapshot.siteInfo?.globalTheme) {
       globalTheme = { ...publishedSnapshot.siteInfo.globalTheme, ...globalTheme };
     }
@@ -310,51 +357,6 @@ export default async function PublicPublishedSitePage({
     }
     if (reviews.length === 0 && Array.isArray(publishedSnapshot.reviews) && publishedSnapshot.reviews.length > 0) {
       reviews = publishedSnapshot.reviews;
-    }
-  } else {
-    // Fall back to live draft pages & sections
-    if (db && site?.id) {
-      try {
-        pages = db.prepare(`
-          SELECT * FROM site_pages
-          WHERE site_id = ? AND is_published = 1
-          ORDER BY sort_order ASC
-        `).all(site.id) as any[];
-
-        if (pages.length === 0) {
-          pages = db.prepare(`
-            SELECT * FROM site_pages
-            WHERE site_id = ?
-            ORDER BY sort_order ASC
-          `).all(site.id) as any[];
-        }
-      } catch (err) {
-        console.error('Error fetching site pages:', err);
-      }
-    }
-
-    if (pages.length > 0) {
-      const activePage = pageSlug
-        ? pages.find((p: any) => p.slug === pageSlug) || pages[0]
-        : (pages.find((p: any) => p.is_home) || pages[0]);
-
-      if (db && activePage?.id && site?.id) {
-        try {
-          const rawSections = db.prepare(`
-            SELECT * FROM site_sections
-            WHERE page_id = ? AND site_id = ? AND is_hidden = 0
-            ORDER BY sort_order ASC
-          `).all(activePage.id, site.id) as any[];
-
-          formattedSections = rawSections.map((s: any) => ({
-            ...s,
-            settings: safeJsonParse(s.settings_json),
-            styles: safeJsonParse(s.styles_json)
-          }));
-        } catch (err) {
-          console.error('Error fetching sections:', err);
-        }
-      }
     }
   }
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { uploadMediaFile } from '@/lib/client-upload';
 import {
   Home,
   Calendar,
@@ -639,7 +640,7 @@ export default function ClientDashboardPage() {
         const homePage = data.pages?.find((p: any) => p.is_home) || data.pages?.[0];
         if (homePage) {
           setHomePageId(homePage.id);
-          const pageRes = await fetch(`/api/sites/${siteId}/pages/${homePage.id}`);
+          const pageRes = await fetch(`/api/sites/${siteId}/pages/${homePage.id}`, { cache: 'no-store' });
           const pageData = await pageRes.json();
           const heroSec = pageData.sections?.find((sec: any) => sec.type === 'hero');
           if (heroSec?.settings?.slide1ImageUrl) {
@@ -1063,23 +1064,11 @@ ${brandName}`
 
     try {
       setUploadingLogo(true);
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-
-      if (res.ok && data.url) {
-        setLogoUrl(data.url);
-        triggerToast('Logo téléversé avec succès');
-      } else {
-        triggerToast(data.error || 'Erreur lors de l’importation');
-      }
+      const { url, warning } = await uploadMediaFile(file);
+      setLogoUrl(url);
+      triggerToast(warning ? `Logo téléversé (${warning})` : 'Logo téléversé avec succès');
     } catch (err: any) {
-      triggerToast(err.message || 'Erreur réseau');
+      triggerToast(err.message || 'Erreur lors de l’importation');
     } finally {
       setUploadingLogo(false);
     }
@@ -1112,22 +1101,10 @@ ${brandName}`
 
     try {
       setUploadingBanner(true);
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-
-      if (res.ok && data.url) {
-        handleUpdateBannerImage(data.url);
-      } else {
-        triggerToast(data.error || 'Erreur d’importation');
-      }
+      const { url } = await uploadMediaFile(file);
+      await handleUpdateBannerImage(url);
     } catch (err: any) {
-      triggerToast(err.message || 'Erreur de connexion');
+      triggerToast(err.message || 'Erreur d’importation');
     } finally {
       setUploadingBanner(false);
     }
@@ -1533,35 +1510,24 @@ ${brandName}`
     if (!files || files.length === 0) return;
     setUploadingGallery(true);
     try {
-      const formData = new FormData();
-      for (let i = 0; i < files.length; i++) {
-        formData.append('files', files[i]);
-      }
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      });
-      const data = await res.json();
-      if (res.ok && data.urls && data.urls.length > 0) {
-        // Bulk import: add all photos directly to gallery
-        const newItems = data.urls.map((url: string, idx: number) => ({
+      const fileArr = Array.from(files);
+      const uploadedResults = await Promise.all(fileArr.map((f) => uploadMediaFile(f)));
+      const uploadedUrls = uploadedResults.map((r) => r.url).filter(Boolean);
+      if (uploadedUrls.length > 0) {
+        const defaultLabel = isPlumber ? 'Réalisation Plomberie' : 'Réalisation Coiffure';
+        const newItems = uploadedUrls.map((url: string, idx: number) => ({
           id: `gallery-${siteId}-${Date.now()}-${idx}`,
-          title: files[idx]?.name?.split('.')[0]?.replace(/[-_]/g, ' ') || 'Réalisation Coiffure',
+          title: fileArr[idx]?.name?.split('.')[0]?.replace(/[-_]/g, ' ') || defaultLabel,
           category: newGalleryPhoto.category || 'Réalisations',
           image_url: url
         }));
         const updated = [...newItems, ...galleryItems];
         await handleSaveGallery(updated);
         triggerToast(`${newItems.length} photo(s) ajoutée(s) à la galerie !`);
-        setNewGalleryPhoto(prev => ({ ...prev, image_url: data.urls[0] }));
-      } else if (res.ok && data.url) {
-        setNewGalleryPhoto(prev => ({ ...prev, image_url: data.url }));
-        triggerToast('Photo importée avec succès !');
-      } else {
-        alert(data.error || 'Erreur lors du téléchargement');
+        setNewGalleryPhoto(prev => ({ ...prev, image_url: uploadedUrls[0] }));
       }
-    } catch {
-      alert('Erreur réseau lors du téléchargement');
+    } catch (err: any) {
+      alert(err?.message || 'Erreur réseau lors du téléchargement');
     } finally {
       setUploadingGallery(false);
     }
@@ -1632,18 +1598,11 @@ ${brandName}`
     if (!file) return;
     setUploadingEditGalleryPhoto(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: formData });
-      const data = await res.json();
-      if (res.ok && data.url) {
-        setEditingGalleryItem(prev => prev ? { ...prev, image_url: data.url } : null);
-        triggerToast('Nouvelle photo chargée !');
-      } else {
-        alert(data.error || 'Erreur lors du téléchargement');
-      }
-    } catch {
-      alert('Erreur réseau lors du téléchargement');
+      const { url } = await uploadMediaFile(file);
+      setEditingGalleryItem(prev => prev ? { ...prev, image_url: url } : null);
+      triggerToast('Nouvelle photo chargée !');
+    } catch (err: any) {
+      alert(err?.message || 'Erreur lors du téléchargement');
     } finally {
       setUploadingEditGalleryPhoto(false);
     }
@@ -4744,13 +4703,10 @@ ${brandName}`
                         if (!file) return;
                         try {
                           setUploadingMemberAvatar(true);
-                          const fd = new FormData();
-                          fd.append('file', file);
-                          const res = await fetch('/api/upload', { method: 'POST', body: fd });
-                          const data = await res.json();
-                          if (res.ok && data.url) {
-                            setNewMemberAvatar(data.url);
-                          }
+                          const { url } = await uploadMediaFile(file);
+                          setNewMemberAvatar(url);
+                        } catch (err: any) {
+                          triggerToast(err?.message || 'Erreur lors du téléchargement');
                         } finally {
                           setUploadingMemberAvatar(false);
                         }
@@ -5613,11 +5569,10 @@ ${brandName}`
                             if (!f) return;
                             setUploadingServicePhoto(true);
                             try {
-                              const fd = new FormData();
-                              fd.append('file', f);
-                              const res = await fetch('/api/upload', { method: 'POST', body: fd });
-                              const data = await res.json();
-                              if (res.ok && data.url) setNewServiceImage(data.url);
+                              const { url } = await uploadMediaFile(f);
+                              setNewServiceImage(url);
+                            } catch (err: any) {
+                              triggerToast(err?.message || 'Erreur lors du téléchargement');
                             } finally {
                               setUploadingServicePhoto(false);
                             }
@@ -5647,11 +5602,10 @@ ${brandName}`
                           if (!f) return;
                           setUploadingServicePhoto(true);
                           try {
-                            const fd = new FormData();
-                            fd.append('file', f);
-                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
-                            const data = await res.json();
-                            if (res.ok && data.url) setNewServiceImage(data.url);
+                            const { url } = await uploadMediaFile(f);
+                            setNewServiceImage(url);
+                          } catch (err: any) {
+                            triggerToast(err?.message || 'Erreur lors du téléchargement');
                           } finally {
                             setUploadingServicePhoto(false);
                           }
@@ -5818,14 +5772,11 @@ ${brandName}`
                           if (!f) return;
                           setUploadingEditServicePhoto(true);
                           try {
-                            const fd = new FormData();
-                            fd.append('file', f);
-                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
-                            const data = await res.json();
-                            if (res.ok && data.url) {
-                              setEditingService((prev: any) => ({ ...prev, image_url: data.url }));
-                              triggerToast('Photo mise à jour !');
-                            }
+                            const { url } = await uploadMediaFile(f);
+                            setEditingService((prev: any) => ({ ...prev, image_url: url }));
+                            triggerToast('Photo mise à jour !');
+                          } catch (err: any) {
+                            triggerToast(err?.message || 'Erreur lors du téléchargement');
                           } finally {
                             setUploadingEditServicePhoto(false);
                           }
@@ -5990,14 +5941,11 @@ ${brandName}`
                         if (!f) return;
                         setUploadingEditMemberPhoto(true);
                         try {
-                          const fd = new FormData();
-                          fd.append('file', f);
-                          const res = await fetch('/api/upload', { method: 'POST', body: fd });
-                          const data = await res.json();
-                          if (res.ok && data.url) {
-                            setEditingMember((prev: any) => ({ ...prev, avatar_url: data.url }));
-                            triggerToast('Photo du profil mise à jour !');
-                          }
+                          const { url } = await uploadMediaFile(f);
+                          setEditingMember((prev: any) => ({ ...prev, avatar_url: url }));
+                          triggerToast('Photo du profil mise à jour !');
+                        } catch (err: any) {
+                          triggerToast(err?.message || 'Erreur lors du téléchargement');
                         } finally {
                           setUploadingEditMemberPhoto(false);
                         }
@@ -6017,14 +5965,11 @@ ${brandName}`
                       if (!f) return;
                       setUploadingEditMemberPhoto(true);
                       try {
-                        const fd = new FormData();
-                        fd.append('file', f);
-                        const res = await fetch('/api/upload', { method: 'POST', body: fd });
-                        const data = await res.json();
-                        if (res.ok && data.url) {
-                          setEditingMember((prev: any) => ({ ...prev, avatar_url: data.url }));
-                          triggerToast('Photo mise à jour !');
-                        }
+                        const { url } = await uploadMediaFile(f);
+                        setEditingMember((prev: any) => ({ ...prev, avatar_url: url }));
+                        triggerToast('Photo mise à jour !');
+                      } catch (err: any) {
+                        triggerToast(err?.message || 'Erreur lors du téléchargement');
                       } finally {
                         setUploadingEditMemberPhoto(false);
                       }

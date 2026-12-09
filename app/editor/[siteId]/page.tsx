@@ -87,6 +87,7 @@ function VisualEditorContent() {
   const [layoutsSubTab, setLayoutsSubTab] = useState<'layouts' | 'pages'>('layouts');
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
   const globalSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const themeSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Palette Inspector sub-tab: 'design' | 'content' | 'settings' | 'global'
   const [inspectorTab, setInspectorTab] = useState<'design' | 'content' | 'settings' | 'global'>('content');
@@ -287,16 +288,28 @@ function VisualEditorContent() {
     }
   };
 
-  // Explicit manual save (saves both current page checkpoint AND global theme / company info / SEO)
+  // Explicit manual save (sequentially saves global theme/company/SEO AND current page checkpoint without SQLite transaction lock collisions)
   const handleManualSave = async () => {
     if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+    if (themeSaveTimeoutRef.current) clearTimeout(themeSaveTimeoutRef.current);
+    if (globalSaveTimeoutRef.current) clearTimeout(globalSaveTimeoutRef.current);
     const currentSecs = latestSectionsRef.current || sections;
     const currentSite = latestSiteRef.current || site;
-    const [secOk] = await Promise.all([
-      savePageSections(currentSecs, 'manual', 'Sauvegarde manuelle', currentSite?.globalTheme),
-      saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true)
-    ]);
-    if (secOk) {
+    const metaOk = await saveSiteData(
+      currentSite?.globalTheme,
+      currentSite?.companyInfo,
+      undefined,
+      currentSite?.seoMeta,
+      currentSite?.name,
+      true
+    );
+    const secOk = await savePageSections(
+      currentSecs,
+      'manual',
+      'Sauvegarde manuelle',
+      currentSite?.globalTheme
+    );
+    if (metaOk && secOk) {
       showToast('Sauvegarde enregistrée ! Vous pourrez y revenir à tout moment.');
     }
   };
@@ -427,6 +440,10 @@ function VisualEditorContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      const data = await res.json().catch(() => ({}));
+      if (data?.cloudSync !== undefined) {
+        setCloudSyncError(data.cloudSync?.error || null);
+      }
       if (res.ok) {
         if (!silent) {
           setSaveStatus('saved');
@@ -434,9 +451,12 @@ function VisualEditorContent() {
         }
         return true;
       }
+      setSaveStatus('dirty');
+      showToast(data?.error || 'Erreur lors de la sauvegarde des paramètres');
       return false;
     } catch {
-      if (!silent) setSaveStatus('dirty');
+      setSaveStatus('dirty');
+      showToast('Erreur réseau lors de la sauvegarde des paramètres');
       return false;
     }
   };
@@ -625,6 +645,45 @@ function VisualEditorContent() {
       persist();
     } else {
       globalSaveTimeoutRef.current = setTimeout(persist, 900);
+    }
+  };
+
+  // Unified Global Theme mutator (synchronizes latestSiteRef immediately and debounces color picker drags)
+  const updateGlobalTheme = (updates: Record<string, any>, saveImmediately = false) => {
+    const currentSite = latestSiteRef.current || site;
+    if (!currentSite) return;
+
+    const updatedTheme = {
+      ...(currentSite.globalTheme || {}),
+      ...updates
+    };
+    const updatedSite = {
+      ...currentSite,
+      globalTheme: updatedTheme
+    };
+    latestSiteRef.current = updatedSite;
+    setSite(updatedSite);
+    setSaveStatus('dirty');
+
+    if (themeSaveTimeoutRef.current) clearTimeout(themeSaveTimeoutRef.current);
+    const persistTheme = async () => {
+      const ok = await saveSiteData(
+        updatedTheme,
+        updatedSite.companyInfo,
+        undefined,
+        updatedSite.seoMeta,
+        updatedSite.name,
+        !saveImmediately
+      );
+      if (ok && saveImmediately === false) {
+        setSaveStatus('saved');
+      }
+    };
+
+    if (saveImmediately) {
+      persistTheme();
+    } else {
+      themeSaveTimeoutRef.current = setTimeout(persistTheme, 450);
     }
   };
 
@@ -972,32 +1031,32 @@ function VisualEditorContent() {
     }
   };
 
-  // Open live draft preview (flushes latest edits first so preview always reflects current canvas)
+  // Open live draft preview (flushes latest edits sequentially first so preview always reflects current canvas)
   const handleOpenPreview = async () => {
     if (!site?.subdomain_slug) return;
     if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+    if (themeSaveTimeoutRef.current) clearTimeout(themeSaveTimeoutRef.current);
+    if (globalSaveTimeoutRef.current) clearTimeout(globalSaveTimeoutRef.current);
     const currentSecs = latestSectionsRef.current || sections;
     const currentSite = latestSiteRef.current || site;
-    await Promise.all([
-      savePageSections(currentSecs, 'autosave'),
-      saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true)
-    ]);
+    await saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true);
+    await savePageSections(currentSecs, 'autosave');
     window.open(`/sites/${site.subdomain_slug}?draft=1&t=${Date.now()}`, '_blank', 'noopener,noreferrer');
   };
 
-  // Publication Trigger (Atomically commits current page sections + theme + creates immutable snapshot + checkpoint)
+  // Publication Trigger (Sequentially persists & atomically commits current page sections + theme + immutable snapshot)
   const handlePublish = async () => {
     setIsPublishing(true);
     try {
       if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
+      if (themeSaveTimeoutRef.current) clearTimeout(themeSaveTimeoutRef.current);
+      if (globalSaveTimeoutRef.current) clearTimeout(globalSaveTimeoutRef.current);
       const currentSecs = latestSectionsRef.current || sections;
       const currentSite = latestSiteRef.current || site;
-      // Persist sections and business data first
-      const [savedOk] = await Promise.all([
-        savePageSections(currentSecs, 'autosave'),
-        saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true)
-      ]);
-      if (savedOk === false) {
+      // Persist business data then sections sequentially to avoid SQLite transaction collisions
+      const metaOk = await saveSiteData(currentSite?.globalTheme, currentSite?.companyInfo, undefined, currentSite?.seoMeta, currentSite?.name, true);
+      const savedOk = await savePageSections(currentSecs, 'autosave');
+      if (!metaOk || savedOk === false) {
         throw new Error('Impossible d’enregistrer les dernières modifications avant publication');
       }
       // Send live state directly inside the publish payload so serverless containers always snapshot the exact latest version
@@ -2390,11 +2449,7 @@ function VisualEditorContent() {
                                   <input
                                     type="color"
                                     value={site?.globalTheme?.primaryColor || '#c5a880'}
-                                    onChange={(e) => {
-                                      const updatedTheme = { ...site?.globalTheme, primaryColor: e.target.value };
-                                      setSite({ ...site, globalTheme: updatedTheme });
-                                      saveSiteData(updatedTheme);
-                                    }}
+                                    onChange={(e) => updateGlobalTheme({ primaryColor: e.target.value }, false)}
                                     className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
                                   />
                                   <span className="font-mono text-[11px] text-slate-700">
@@ -2409,11 +2464,7 @@ function VisualEditorContent() {
                                   <input
                                     type="color"
                                     value={site?.globalTheme?.buttonColor || site?.globalTheme?.primaryColor || '#c5a880'}
-                                    onChange={(e) => {
-                                      const updatedTheme = { ...site?.globalTheme, buttonColor: e.target.value };
-                                      setSite({ ...site, globalTheme: updatedTheme });
-                                      saveSiteData(updatedTheme);
-                                    }}
+                                    onChange={(e) => updateGlobalTheme({ buttonColor: e.target.value }, false)}
                                     className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
                                   />
                                   <span className="font-mono text-[11px] text-slate-700 font-bold">
@@ -2428,11 +2479,7 @@ function VisualEditorContent() {
                                   <input
                                     type="color"
                                     value={site?.globalTheme?.secondaryColor || '#0f172a'}
-                                    onChange={(e) => {
-                                      const updatedTheme = { ...site?.globalTheme, secondaryColor: e.target.value };
-                                      setSite({ ...site, globalTheme: updatedTheme });
-                                      saveSiteData(updatedTheme);
-                                    }}
+                                    onChange={(e) => updateGlobalTheme({ secondaryColor: e.target.value }, false)}
                                     className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
                                   />
                                   <span className="font-mono text-[11px] text-slate-700">
@@ -4905,11 +4952,7 @@ function VisualEditorContent() {
                                   <input
                                     type="color"
                                     value={site?.globalTheme?.primaryColor || '#c5a880'}
-                                    onChange={(e) => {
-                                      const updatedTheme = { ...site?.globalTheme, primaryColor: e.target.value };
-                                      setSite({ ...site, globalTheme: updatedTheme });
-                                      saveSiteData(updatedTheme);
-                                    }}
+                                    onChange={(e) => updateGlobalTheme({ primaryColor: e.target.value }, false)}
                                     className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
                                   />
                                   <span className="font-mono text-[11px] text-slate-700">
@@ -4924,11 +4967,7 @@ function VisualEditorContent() {
                                   <input
                                     type="color"
                                     value={site?.globalTheme?.secondaryColor || '#0f172a'}
-                                    onChange={(e) => {
-                                      const updatedTheme = { ...site?.globalTheme, secondaryColor: e.target.value };
-                                      setSite({ ...site, globalTheme: updatedTheme });
-                                      saveSiteData(updatedTheme);
-                                    }}
+                                    onChange={(e) => updateGlobalTheme({ secondaryColor: e.target.value }, false)}
                                     className="w-7 h-7 rounded-lg cursor-pointer border border-slate-200"
                                   />
                                   <span className="font-mono text-[11px] text-slate-700">
@@ -4945,19 +4984,14 @@ function VisualEditorContent() {
                             <div className="grid grid-cols-2 gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const updatedTheme = {
-                                    ...site?.globalTheme,
-                                    primaryColor: '#008bd2',
-                                    secondaryColor: '#052c52',
-                                    buttonColor: '#f29100',
-                                    buttonTextColor: '#ffffff',
-                                    fontFamily: 'Montserrat',
-                                    bodyFont: 'Inter'
-                                  };
-                                  setSite({ ...site, globalTheme: updatedTheme });
-                                  saveSiteData(updatedTheme);
-                                }}
+                                onClick={() => updateGlobalTheme({
+                                  primaryColor: '#008bd2',
+                                  secondaryColor: '#052c52',
+                                  buttonColor: '#f29100',
+                                  buttonTextColor: '#ffffff',
+                                  fontFamily: 'Montserrat',
+                                  bodyFont: 'Inter'
+                                }, true)}
                                 className="p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-all cursor-pointer"
                               >
                                 <div className="flex items-center gap-1.5 mb-1">
@@ -4970,19 +5004,14 @@ function VisualEditorContent() {
 
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const updatedTheme = {
-                                    ...site?.globalTheme,
-                                    primaryColor: '#c5a880',
-                                    secondaryColor: '#121214',
-                                    buttonColor: '#c5a880',
-                                    buttonTextColor: '#1c1917',
-                                    fontFamily: 'Playfair Display',
-                                    bodyFont: 'Inter'
-                                  };
-                                  setSite({ ...site, globalTheme: updatedTheme });
-                                  saveSiteData(updatedTheme);
-                                }}
+                                onClick={() => updateGlobalTheme({
+                                  primaryColor: '#c5a880',
+                                  secondaryColor: '#121214',
+                                  buttonColor: '#c5a880',
+                                  buttonTextColor: '#1c1917',
+                                  fontFamily: 'Playfair Display',
+                                  bodyFont: 'Inter'
+                                }, true)}
                                 className="p-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-left transition-all cursor-pointer"
                               >
                                 <div className="flex items-center gap-1.5 mb-1">
@@ -4999,11 +5028,7 @@ function VisualEditorContent() {
                             <label className="block font-bold text-slate-700 mb-1">Police de Titre</label>
                             <select
                               value={site?.globalTheme?.fontFamily || 'Playfair Display'}
-                              onChange={(e) => {
-                                const updatedTheme = { ...site?.globalTheme, fontFamily: e.target.value };
-                                setSite({ ...site, globalTheme: updatedTheme });
-                                saveSiteData(updatedTheme);
-                              }}
+                              onChange={(e) => updateGlobalTheme({ fontFamily: e.target.value }, true)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
                             >
                               <option value="Playfair Display">Playfair Display (Élégant & Salon)</option>
@@ -5023,11 +5048,7 @@ function VisualEditorContent() {
                                 <button
                                   key={r}
                                   type="button"
-                                  onClick={() => {
-                                    const updatedTheme = { ...site?.globalTheme, borderRadius: r };
-                                    setSite({ ...site, globalTheme: updatedTheme });
-                                    saveSiteData(updatedTheme);
-                                  }}
+                                  onClick={() => updateGlobalTheme({ borderRadius: r }, true)}
                                   className={`py-2 text-[11px] font-bold border rounded-xl transition-all ${(site?.globalTheme?.borderRadius || '12px') === r
                                     ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
@@ -5354,13 +5375,7 @@ function VisualEditorContent() {
                         <label className="block font-bold text-slate-700 mb-1">Devise du salon</label>
                         <select
                           value={site?.globalTheme?.currency || 'EUR'}
-                          onChange={(e) => {
-                            const updatedTheme = { ...site?.globalTheme, currency: e.target.value };
-                            const updatedSite = { ...site, globalTheme: updatedTheme };
-                            latestSiteRef.current = updatedSite;
-                            setSite(updatedSite);
-                            saveSiteData(updatedTheme);
-                          }}
+                          onChange={(e) => updateGlobalTheme({ currency: e.target.value }, true)}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
                         >
                           <option value="EUR">Euro (€ - EUR)</option>
@@ -5374,13 +5389,7 @@ function VisualEditorContent() {
                         <label className="block font-bold text-slate-700 mb-1">Fuseau horaire</label>
                         <select
                           value={site?.globalTheme?.timezone || 'Europe/Paris'}
-                          onChange={(e) => {
-                            const updatedTheme = { ...site?.globalTheme, timezone: e.target.value };
-                            const updatedSite = { ...site, globalTheme: updatedTheme };
-                            latestSiteRef.current = updatedSite;
-                            setSite(updatedSite);
-                            saveSiteData(updatedTheme);
-                          }}
+                          onChange={(e) => updateGlobalTheme({ timezone: e.target.value }, true)}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
                         >
                           <option value="Europe/Paris">Europe / Paris (GMT+1)</option>

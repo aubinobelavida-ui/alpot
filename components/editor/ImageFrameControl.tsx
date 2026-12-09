@@ -17,6 +17,8 @@ import {
   Monitor
 } from 'lucide-react';
 
+import { uploadMediaFile } from '@/lib/client-upload';
+
 export interface QuickImageOption {
   label: string;
   url: string;
@@ -102,7 +104,7 @@ export default function ImageFrameControl({
     setIsModalOpen(false);
   };
 
-  // Upload d'un fichier depuis le PC
+  // Upload d'un fichier depuis le PC (compression + Cloudinary si configuré ou /api/upload)
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -111,51 +113,16 @@ export default function ImageFrameControl({
     setUploadError(null);
 
     try {
-      // 1. Essai d'upload via l'API serveur
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.url) {
-          handleSelectImage(data.url);
-          setIsUploading(false);
-          return;
-        }
-      }
-
-      // 2. Fallback local immédiat (Base64 DataURL) si l'API n'est pas dispo
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
-        if (dataUrl) {
-          handleSelectImage(dataUrl);
-        }
-        setIsUploading(false);
-      };
-      reader.onerror = () => {
-        setUploadError("Impossible de lire le fichier");
-        setIsUploading(false);
-      };
-      reader.readAsDataURL(file);
-
+      const { url } = await uploadMediaFile(file);
+      handleSelectImage(url);
     } catch (err: any) {
-      console.error(err);
-      // Fallback DataURL
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
-        if (dataUrl) {
-          handleSelectImage(dataUrl);
-        }
-        setIsUploading(false);
-      };
-      reader.readAsDataURL(file);
+      console.error('Upload error:', err);
+      setUploadError(err?.message || 'Impossible de téléverser l’image');
+    } finally {
+      setIsUploading(false);
+      if (e.target) {
+        e.target.value = '';
+      }
     }
   };
 

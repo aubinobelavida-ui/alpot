@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb, getDemoProductsForTemplate, getDemoServicesForTemplate } from '@/lib/db';
 import { getCurrentUser, hashPassword, signToken } from '@/lib/auth';
+import { pushSiteMetaToCloud, pushPageToCloud, pushCollectionsToCloud } from '@/lib/cloud-sync';
 import { cookies } from 'next/headers';
 
 export async function POST(request: Request) {
@@ -151,10 +152,12 @@ export async function POST(request: Request) {
 
       // Deep clone blueprint pages & sections
       const blueprintPages = db.prepare('SELECT * FROM template_blueprint_pages WHERE template_id = ? ORDER BY sort_order ASC').all(tpl.id) as any[];
+      const createdPageIds: string[] = [];
 
       let pIdx = 0;
       for (const bp of blueprintPages) {
         const pageId = `page-${siteId}-${bp.slug || 'home'}`;
+        createdPageIds.push(pageId);
         db.prepare(`
           INSERT INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
           VALUES (?, ?, ?, ?, ?, ?, 1)
@@ -253,6 +256,13 @@ export async function POST(request: Request) {
           `).run(`team-${siteId}-1`, siteId, `team-${siteId}-2`, siteId, `team-${siteId}-3`, siteId);
         }
       }
+
+      // Sync newly provisioned site, pages, and initial collections to Turso cloud
+      await pushSiteMetaToCloud(db, siteId);
+      for (const pid of createdPageIds) {
+        await pushPageToCloud(db, siteId, pid);
+      }
+      await pushCollectionsToCloud(db, siteId, ['services', 'teamMembers', 'galleryItems', 'reviews']);
 
       createdSites.push({
         siteId,
