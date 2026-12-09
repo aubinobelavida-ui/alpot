@@ -151,14 +151,26 @@ export default function SectionRenderer({
   const currencySymbol = siteTheme?.currency === 'USD' ? '$' : siteTheme?.currency === 'GBP' ? '£' : siteTheme?.currency === 'XOF' ? 'CFA' : '€';
 
   // Effective Theme & Block Design variables (Audit §3.2)
+  const resolveFontStack = (fontName?: string, fallbackKind: 'serif' | 'sans' = 'serif') => {
+    if (!fontName || fontName === 'Inherit') {
+      return fallbackKind === 'serif'
+        ? '"Playfair Display", Georgia, serif'
+        : '"Inter", system-ui, sans-serif';
+    }
+    const serifFonts = ['Playfair Display', 'Cormorant Garamond', 'Lora'];
+    const isSerif = serifFonts.some((f) => f.toLowerCase() === fontName.toLowerCase());
+    return isSerif
+      ? `"${fontName}", Georgia, serif`
+      : `"${fontName}", system-ui, sans-serif`;
+  };
   const themeFont = siteTheme?.fontFamily || 'Playfair Display';
   const blockFont = styles?.fontFamily && styles.fontFamily !== 'Inherit' ? styles.fontFamily : themeFont;
   const headingFontStyle: React.CSSProperties = {
-    fontFamily: `"${blockFont}", "Playfair Display", Georgia, serif`
+    fontFamily: resolveFontStack(blockFont, 'serif')
   };
   const bodyFontStyle: React.CSSProperties = styles?.fontFamily && styles.fontFamily !== 'Inherit'
-    ? { fontFamily: `"${styles.fontFamily}", sans-serif` }
-    : {};
+    ? { fontFamily: resolveFontStack(styles.fontFamily, 'sans') }
+    : (siteTheme?.bodyFont ? { fontFamily: resolveFontStack(siteTheme.bodyFont, 'sans') } : {});
   const themeRadius = siteTheme?.borderRadius || '12px';
   const btnRadius = themeRadius === '9999px' ? '9999px' : themeRadius;
   const cardRadius = themeRadius === '9999px' ? '24px' : themeRadius;
@@ -220,6 +232,10 @@ export default function SectionRenderer({
         return <Home className={className} />;
       case 'filetext':
         return <FileText className={className} />;
+      case 'check':
+        return <Check className={className} />;
+      case 'phone':
+        return <Phone className={className} />;
       default:
         return <Sparkles className={className} />;
     }
@@ -482,12 +498,19 @@ export default function SectionRenderer({
       ]);
 
   // Verified reviews: Owner Space DB (published only) with fallback
+  // When user edits testimonials directly inside section settings (`useCustomItems === true`), honor section items first
+  const hasCustomReviews =
+    settings.useCustomItems === true &&
+    Array.isArray(settings.items) &&
+    settings.items.length > 0;
   const publishedReviews = (siteData?.reviews && siteData.reviews.length > 0)
     ? siteData.reviews.filter((r: any) => r.is_published !== 0)
     : [];
-  const reviewsItems = publishedReviews.length > 0
-    ? publishedReviews
-    : (settings.items || (isPlumberVariant
+  const reviewsItems = hasCustomReviews
+    ? settings.items
+    : publishedReviews.length > 0
+      ? publishedReviews
+      : (settings.items || (isPlumberVariant
       ? [
           {
             author: 'Sophie Martin',
@@ -1328,9 +1351,11 @@ export default function SectionRenderer({
         const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Beauté & Élégance';
         const subtitleVal = resolveField(settings.subtitle, fallbackSubtitle, ['Salon de coiffure']);
 
-        const phoneVal = siteData?.companyInfo?.phone !== undefined
-          ? siteData.companyInfo.phone
-          : resolveField(settings.phone, '01 42 68 00 00', ['+1 555 123 4567']);
+        const phoneVal = settings.phone !== undefined
+          ? settings.phone
+          : (siteData?.companyInfo?.phone !== undefined
+              ? siteData.companyInfo.phone
+              : resolveField(settings.phone, '01 42 68 00 00', ['+1 555 123 4567']));
 
         const emailVal = siteData?.companyInfo?.email !== undefined
           ? siteData.companyInfo.email
@@ -1399,26 +1424,32 @@ export default function SectionRenderer({
         if (isPlumberVariant) {
           const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
+          const headerBg = styles.bgColor || '#ffffff';
+          const headerTextColor = styles.textColor || '#052c52';
+          const showPhoneBlock = settings.showPhone !== false && hasPhone;
           const phoneSubtextVal = settings.phoneSubtext !== undefined ? settings.phoneSubtext : 'Appel gratuit';
           const words = (brandNameVal || '').trim().split(/\s+/).filter(Boolean);
           const firstWord = words[0] || '';
           const restWords = words.slice(1).join(' ');
 
           return (
-            <header className="w-full font-sans relative z-30 bg-white" style={bodyFontStyle}>
+            <header className="w-full font-sans relative z-30" style={{ backgroundColor: headerBg, ...bodyFontStyle }}>
               {showTopBar && (
-                <div className="bg-[#052c52] text-sky-100 border-b border-white/10 py-1.5 px-4 sm:px-8 text-[11px] sm:text-xs">
+                <div
+                  className="text-sky-100 border-b border-white/10 py-1.5 px-4 sm:px-8 text-[11px] sm:text-xs"
+                  style={{ backgroundColor: secondaryColor || '#052c52' }}
+                >
                   <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
                     <div className="flex items-center gap-4 min-w-0">
                       {hasPhone && (
                         <a href={`tel:${phoneVal}`} className="flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate">
-                          <Phone className="w-3.5 h-3.5 text-[#f29100] shrink-0" />
+                          <Phone className="w-3.5 h-3.5 shrink-0" style={{ color: plumberBtnBg }} />
                           <span>{phoneVal}</span>
                         </a>
                       )}
                       {hasEmail && (
                         <a href={`mailto:${emailVal}`} className="hidden sm:flex items-center gap-1.5 hover:text-amber-300 transition-colors truncate">
-                          <Mail className="w-3.5 h-3.5 text-[#f29100] shrink-0" />
+                          <Mail className="w-3.5 h-3.5 shrink-0" style={{ color: plumberBtnBg }} />
                           <span>{emailVal}</span>
                         </a>
                       )}
@@ -1432,7 +1463,7 @@ export default function SectionRenderer({
                 </div>
               )}
 
-              <div className="bg-white border-b border-slate-100 shadow-xs">
+              <div className="border-b border-slate-100 shadow-xs" style={{ backgroundColor: headerBg }}>
                 <div className={vp(
                   'max-w-7xl mx-auto px-3.5 min-h-[68px] py-2 flex items-center justify-between gap-2',
                   'max-w-7xl mx-auto px-5 min-h-[76px] py-2 flex items-center justify-between gap-4',
@@ -1461,12 +1492,15 @@ export default function SectionRenderer({
                             )}
                             style={headingFontStyle}
                           >
-                            <span style={{ color: '#052c52' }}>{firstWord}</span>
-                            {restWords && <span style={{ color: '#f29100' }}> {restWords}</span>}
+                            <span style={{ color: headerTextColor }}>{firstWord}</span>
+                            {restWords && <span style={{ color: plumberBtnBg }}> {restWords}</span>}
                           </span>
                         )}
                         {hasSubtitle && (
-                          <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.14em] uppercase text-[#052c52]/80 block mt-0.5 truncate">
+                          <span
+                            className="text-[9px] sm:text-[10px] font-bold tracking-[0.14em] uppercase opacity-80 block mt-0.5 truncate"
+                            style={{ color: headerTextColor }}
+                          >
                             {subtitleVal}
                           </span>
                         )}
@@ -1474,11 +1508,14 @@ export default function SectionRenderer({
                     )}
                   </div>
 
-                  <nav className={vp(
-                    'hidden',
-                    'hidden',
-                    'hidden lg:flex items-center space-x-5 xl:space-x-6 text-[13px] font-semibold text-[#052c52]'
-                  )}>
+                  <nav
+                    className={vp(
+                      'hidden',
+                      'hidden',
+                      'hidden lg:flex items-center space-x-5 xl:space-x-6 text-[13px] font-semibold'
+                    )}
+                    style={{ color: headerTextColor }}
+                  >
                     {navItems.map((link: any, idx: number) => (
                       <a
                         key={idx}
@@ -1486,20 +1523,21 @@ export default function SectionRenderer({
                         onClick={(e) => handleNavClick(e, link.url)}
                         className={`inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap py-1 ${
                           idx === 0
-                            ? 'text-[#052c52] font-bold border-b-2 border-[#f29100]'
-                            : 'text-slate-700 hover:text-[#008bd2]'
+                            ? 'font-bold border-b-2'
+                            : 'opacity-85 hover:opacity-100'
                         }`}
+                        style={idx === 0 ? { borderColor: plumberBtnBg, color: headerTextColor } : { color: headerTextColor }}
                       >
                         <span>{link.label}</span>
                         {(link.label || '').toLowerCase().includes('service') && (
-                          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                          <ChevronDown className="w-3.5 h-3.5 opacity-60" />
                         )}
                       </a>
                     ))}
                   </nav>
 
                   <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                    {hasPhone && (
+                    {showPhoneBlock && (
                       <a
                         href={`tel:${phoneVal}`}
                         className={vp(
@@ -1508,11 +1546,11 @@ export default function SectionRenderer({
                           'hidden md:flex items-center gap-2 text-left hover:opacity-85 transition-opacity'
                         )}
                       >
-                        <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[#052c52] shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0" style={{ color: headerTextColor }}>
                           <Phone className="w-4 h-4" />
                         </div>
                         <div className="leading-tight">
-                          <div className="text-xs xl:text-sm font-extrabold text-[#052c52] whitespace-nowrap">{phoneVal}</div>
+                          <div className="text-xs xl:text-sm font-extrabold whitespace-nowrap" style={{ color: headerTextColor }}>{phoneVal}</div>
                           {phoneSubtextVal && (
                             <div className="text-[10px] font-medium text-slate-500 whitespace-nowrap">{phoneSubtextVal}</div>
                           )}
@@ -1842,6 +1880,18 @@ export default function SectionRenderer({
           02. HERO / GRANDE BANNIÈRE SPLIT 2 COLONNES AVEC SLIDER MULTI-SLIDES
           ========================================================================= */}
       {section.type === 'hero' && (() => {
+        const heroTitleFontStyle: React.CSSProperties =
+          settings.titleFont && settings.titleFont !== 'Inherit'
+            ? { fontFamily: resolveFontStack(settings.titleFont, 'serif') }
+            : headingFontStyle;
+        const heroSubtitleFontStyle: React.CSSProperties =
+          settings.subtitleFont && settings.subtitleFont !== 'Inherit'
+            ? { fontFamily: resolveFontStack(settings.subtitleFont, 'sans') }
+            : bodyFontStyle;
+        const heroTitleColor = settings.titleColor && settings.titleColor.trim() !== '' ? settings.titleColor : undefined;
+        const heroTitleAccentColor = settings.titleAccentColor && settings.titleAccentColor.trim() !== '' ? settings.titleAccentColor : undefined;
+        const heroSubtitleColor = settings.subtitleColor && settings.subtitleColor.trim() !== '' ? settings.subtitleColor : undefined;
+
         if (isPlumberVariant) {
           const heroTitlePrefix = settings.titlePrefix !== undefined ? settings.titlePrefix : (settings.title || 'Votre confort,');
           const heroTitleAccent = settings.titleAccent !== undefined ? settings.titleAccent : 'notre priorité';
@@ -1857,6 +1907,7 @@ export default function SectionRenderer({
           const waveAccent = settings.accentColor || primaryColor || '#008bd2';
           const primaryBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const primaryBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
+          const hasHeroAlign = Boolean(settings.alignment);
 
           return (
             <section
@@ -1890,12 +1941,22 @@ export default function SectionRenderer({
                 </div>
               )}
 
-              <div className={vp(
-                'max-w-7xl mx-auto px-4 py-10 relative z-10',
-                'max-w-7xl mx-auto px-6 py-14 relative z-10',
-                'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 lg:py-20 relative z-10'
-              )}>
-                <div className={vp('w-full space-y-5', 'w-[58%] space-y-5', 'w-full md:w-[56%] lg:w-[52%] space-y-5 sm:space-y-6')}>
+              <div
+                className={vp(
+                  'max-w-7xl mx-auto px-4 py-10 relative z-10',
+                  'max-w-7xl mx-auto px-6 py-14 relative z-10',
+                  'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 lg:py-20 relative z-10'
+                )}
+                style={{
+                  ...(styles.paddingTop && !isSimMobile ? { paddingTop: styles.paddingTop } : {}),
+                  ...(styles.paddingBottom && !isSimMobile ? { paddingBottom: styles.paddingBottom } : {})
+                }}
+              >
+                <div
+                  className={`${vp('w-full space-y-5', 'w-[58%] space-y-5', 'w-full md:w-[56%] lg:w-[52%] space-y-5 sm:space-y-6')} ${
+                    hasHeroAlign ? `${alignTextClass} flex flex-col ${alignFlexClass}` : ''
+                  }`}
+                >
                   {(heroTitlePrefix || heroTitleAccent) && (
                     <h1
                       className={vp(
@@ -1903,10 +1964,24 @@ export default function SectionRenderer({
                         'text-4xl font-black tracking-tight leading-[1.08]',
                         'text-3xl sm:text-4xl lg:text-[52px] font-black tracking-tight leading-[1.08]'
                       )}
-                      style={headingFontStyle}
+                      style={heroTitleFontStyle}
                     >
-                      {heroTitlePrefix && <span className="text-white block">{heroTitlePrefix}</span>}
-                      {heroTitleAccent && <span className="text-[#f59e0b] block">{heroTitleAccent}</span>}
+                      {heroTitlePrefix && (
+                        <span
+                          className="block"
+                          style={{ color: heroTitleColor || styles.textColor || '#ffffff' }}
+                        >
+                          {heroTitlePrefix}
+                        </span>
+                      )}
+                      {heroTitleAccent && (
+                        <span
+                          className="block"
+                          style={{ color: heroTitleAccentColor || '#f59e0b' }}
+                        >
+                          {heroTitleAccent}
+                        </span>
+                      )}
                     </h1>
                   )}
 
@@ -1917,7 +1992,12 @@ export default function SectionRenderer({
                         'text-sm text-sky-100/90 leading-relaxed max-w-md',
                         'text-sm sm:text-base lg:text-lg text-sky-100/90 leading-relaxed max-w-lg'
                       )}
-                      style={styles.textColor ? { color: styles.textColor } : undefined}
+                      style={{
+                        ...heroSubtitleFontStyle,
+                        ...(heroSubtitleColor || styles.textColor
+                          ? { color: heroSubtitleColor || styles.textColor }
+                          : {})
+                      }}
                     >
                       {heroSubtitle}
                     </p>
@@ -2110,7 +2190,12 @@ export default function SectionRenderer({
                             'text-4xl',
                             'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
                           )} font-black tracking-tight leading-[1.12] ${hasBgImage ? 'text-white' : 'text-stone-900'}`}
-                          style={{ ...headingFontStyle, ...(styles.textColor ? { color: styles.textColor } : {}) }}
+                          style={{
+                            ...heroTitleFontStyle,
+                            ...(heroTitleColor || styles.textColor
+                              ? { color: heroTitleColor || styles.textColor }
+                              : {})
+                          }}
                         >
                           {currentSlide.titlePrefix}
                         </h1>
@@ -2122,7 +2207,10 @@ export default function SectionRenderer({
                             'text-4xl',
                             'text-3xl sm:text-4xl md:text-5xl lg:text-6xl'
                           )} italic font-bold tracking-tight leading-[1.12]`}
-                          style={{ ...headingFontStyle, color: primaryColor }}
+                          style={{
+                            ...heroTitleFontStyle,
+                            color: heroTitleAccentColor || primaryColor
+                          }}
                         >
                           {currentSlide.titleAccent}
                         </h1>
@@ -2137,7 +2225,12 @@ export default function SectionRenderer({
                         'text-sm max-w-md',
                         'text-sm sm:text-base lg:text-lg max-w-md lg:max-w-lg'
                       )} font-normal leading-relaxed ${hasBgImage ? 'text-stone-200' : 'text-stone-600'}`}
-                      style={styles.textColor ? { color: styles.textColor } : undefined}
+                      style={{
+                        ...heroSubtitleFontStyle,
+                        ...(heroSubtitleColor || styles.textColor
+                          ? { color: heroSubtitleColor || styles.textColor }
+                          : {})
+                      }}
                     >
                       {currentSlide.subtitle}
                     </p>
@@ -2256,15 +2349,29 @@ export default function SectionRenderer({
           ========================================================================= */}
       {section.type === 'services_featured' && (() => {
         if (isPlumberVariant) {
-          const maxPlumberServices = Number(settings.maxItems) === 0 ? servicesList.length : (Number(settings.maxItems) || 4);
-          const displayedPlumberServices = servicesList.slice(0, maxPlumberServices);
+          const hasCustomPlumberServices =
+            settings.useCustomItems === true &&
+            Array.isArray(settings.items) &&
+            settings.items.length > 0;
+          const plumberSourceServices = hasCustomPlumberServices ? settings.items : servicesList;
+          const maxPlumberServices = Number(settings.maxItems) === 0 ? plumberSourceServices.length : (Number(settings.maxItems) || 4);
+          const displayedPlumberServices = plumberSourceServices.slice(0, maxPlumberServices);
           const showPricesPlumber = settings.showPrices === true;
           const showDurationsPlumber = settings.showDurations === true;
           const cardLink = settings.cardClickLink || '/contact';
           const fallbackIcons = ['Wrench', 'Droplets', 'Flame', 'Thermometer'];
-          const medallionBg = primaryColor || '#008bd2';
+          const medallionBg = settings.accentColor || primaryColor || '#008bd2';
           const ctaText = settings.buttonText !== undefined ? settings.buttonText : '';
           const ctaLink = settings.buttonLink || '/services';
+          const headingTextColor = styles.textColor || '#052c52';
+          const desktopGridCols =
+            displayedPlumberServices.length === 1
+              ? 'lg:grid-cols-1 max-w-md mx-auto'
+              : displayedPlumberServices.length === 2
+                ? 'lg:grid-cols-2'
+                : displayedPlumberServices.length === 3
+                  ? 'lg:grid-cols-3'
+                  : 'lg:grid-cols-4';
 
           return (
             <section
@@ -2280,15 +2387,15 @@ export default function SectionRenderer({
                     </div>
                   )}
                   <h2
-                    className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-extrabold text-[#052c52] tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-3`}
-                    style={headingFontStyle}
+                    className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-extrabold tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-3`}
+                    style={{ ...headingFontStyle, color: headingTextColor }}
                   >
                     <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
                     <span>{settings.heading || 'Nos services de plomberie'}</span>
                     <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
                   </h2>
                   {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium" style={styles.textColor ? { color: styles.textColor, opacity: 0.85 } : undefined}>
                       {settings.description || 'Des solutions sur mesure pour votre maison'}
                     </p>
                   )}
@@ -2297,7 +2404,7 @@ export default function SectionRenderer({
                 <div className={vp(
                   'grid grid-cols-1 gap-4',
                   'grid grid-cols-2 gap-5',
-                  'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
+                  `grid grid-cols-1 sm:grid-cols-2 ${desktopGridCols} gap-5`
                 )}>
                   {displayedPlumberServices.map((srv: any, idx: number) => (
                     <div
@@ -2337,7 +2444,10 @@ export default function SectionRenderer({
                         {(showPricesPlumber || showDurationsPlumber) && (
                           <div className="pt-2 text-[11px] font-semibold text-[#052c52]/80 flex items-center justify-center gap-1.5 flex-wrap">
                             {showPricesPlumber && (srv.price_starting_at || srv.price) && (
-                              <span className="px-2 py-0.5 rounded-full bg-sky-50 text-[#008bd2] font-bold">
+                              <span
+                                className="px-2 py-0.5 rounded-full bg-sky-50 font-bold"
+                                style={{ color: medallionBg }}
+                              >
                                 dès {srv.price_starting_at || srv.price} {currencySymbol}
                               </span>
                             )}
@@ -2491,13 +2601,20 @@ export default function SectionRenderer({
         if (isPlumberVariant) {
           const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
-          const plumberChecklist = Array.isArray(settings.highlights) && settings.highlights.length > 0
+          const waveAccent = settings.accentColor || primaryColor || '#008bd2';
+          const imageOnRight = settings.imagePosition === 'right';
+          const rawChecklist = Array.isArray(settings.highlights) && settings.highlights.length > 0
             ? settings.highlights
             : [
                 { icon: 'Check', title: 'Intervention rapide' },
                 { icon: 'Check', title: 'Matériel de qualité' },
                 { icon: 'Check', title: 'Respect des délais' }
               ];
+          const plumberChecklist = rawChecklist.map((item: any) =>
+            typeof item === 'string'
+              ? { icon: 'Check', title: item, desc: '' }
+              : item
+          );
 
           return (
             <section
@@ -2507,8 +2624,8 @@ export default function SectionRenderer({
             >
               <svg
                 viewBox="0 0 360 180"
-                className="hidden md:block absolute bottom-0 right-0 w-72 lg:w-96 text-[#008bd2]/15 pointer-events-none"
-                fill="currentColor"
+                className="hidden md:block absolute bottom-0 right-0 w-72 lg:w-96 pointer-events-none opacity-15"
+                fill={waveAccent}
               >
                 <path d="M360 180H35C110 140 165 95 235 95C290 95 320 50 360 15V180Z" />
                 <circle cx="195" cy="70" r="8" fillOpacity="0.45" />
@@ -2523,7 +2640,7 @@ export default function SectionRenderer({
                   'grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center'
                 )}>
                   {Boolean(settings.imageUrl && settings.imageUrl.trim()) && (
-                    <div className={vp('w-full', 'col-span-6', 'md:col-span-6')}>
+                    <div className={`${vp('w-full', 'col-span-6', 'md:col-span-6')} ${imageOnRight ? 'md:order-2' : ''}`}>
                       <div
                         className="overflow-hidden shadow-lg aspect-[16/10] border border-slate-200/80"
                         style={{ borderRadius: cardRadius === '9999px' ? '20px' : '16px' }}
@@ -2540,24 +2657,27 @@ export default function SectionRenderer({
                   <div className={`${Boolean(settings.imageUrl && settings.imageUrl.trim())
                     ? vp('w-full', 'col-span-6', 'md:col-span-6')
                     : vp('w-full', 'col-span-12', 'md:col-span-12 lg:col-span-8 lg:col-start-3')
-                  } space-y-4 ${settings.alignment ? alignTextClass : 'text-left'}`}>
+                  } ${imageOnRight ? 'md:order-1' : ''} space-y-4 ${settings.alignment ? alignTextClass : 'text-left'}`}>
                     {Boolean(settings.tagline && settings.tagline.trim()) && (
-                      <div className="text-xs font-bold uppercase tracking-wider" style={{ color: primaryColor || '#008bd2' }}>
+                      <div className="text-xs font-bold uppercase tracking-wider" style={{ color: waveAccent }}>
                         {settings.tagline}
                       </div>
                     )}
 
                     {Boolean(settings.heading && settings.heading.trim()) && (
                       <h2
-                        className={`${vp('text-2xl', 'text-3xl', 'text-2xl sm:text-3xl')} font-extrabold text-[#052c52] tracking-tight leading-snug`}
-                        style={headingFontStyle}
+                        className={`${vp('text-2xl', 'text-3xl', 'text-2xl sm:text-3xl')} font-extrabold tracking-tight leading-snug`}
+                        style={{ ...headingFontStyle, color: styles.textColor || '#052c52' }}
                       >
                         {settings.heading}
                       </h2>
                     )}
 
                     {Boolean(resolvedDescription && resolvedDescription.trim()) && (
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                      <p
+                        className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl"
+                        style={styles.textColor ? { color: styles.textColor, opacity: 0.85 } : undefined}
+                      >
                         {resolvedDescription}
                       </p>
                     )}
@@ -2570,9 +2690,12 @@ export default function SectionRenderer({
                               className="w-5 h-5 rounded-full flex items-center justify-center text-white shrink-0"
                               style={{ backgroundColor: plumberBtnBg }}
                             >
-                              <Check className="w-3 h-3 stroke-[3]" />
+                              {renderIconByName(item.icon || 'Check', 'w-3 h-3 text-white stroke-[2.5]')}
                             </span>
-                            <span className="text-xs sm:text-sm font-bold text-[#052c52]">
+                            <span
+                              className="text-xs sm:text-sm font-bold"
+                              style={{ color: styles.textColor || '#052c52' }}
+                            >
                               {item.title}
                               {item.desc ? <span className="font-normal text-slate-500"> — {item.desc}</span> : null}
                             </span>
@@ -3145,6 +3268,7 @@ export default function SectionRenderer({
         const showAvatars = settings.showAvatars !== false;
 
         if (isPlumberVariant) {
+          const starColor = settings.accentColor || '#f29100';
           return (
             <section
               id="avis"
@@ -3154,15 +3278,20 @@ export default function SectionRenderer({
               <div className={vp('max-w-7xl mx-auto px-4 space-y-6', 'max-w-7xl mx-auto px-6 space-y-8', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8')}>
                 <div className={`max-w-2xl ${alignment === 'center' ? 'mx-auto' : alignment === 'right' ? 'ml-auto' : ''} ${alignTextClass} space-y-1.5`}>
                   <h2
-                    className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-extrabold text-[#052c52] tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-3`}
-                    style={headingFontStyle}
+                    className={`${vp('text-xl', 'text-2xl', 'text-2xl sm:text-3xl')} font-extrabold tracking-tight flex items-center ${alignment === 'left' ? 'justify-start' : alignment === 'right' ? 'justify-end' : 'justify-center'} gap-3`}
+                    style={{ ...headingFontStyle, color: styles.textColor || '#052c52' }}
                   >
                     <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
                     <span>{settings.heading || 'Ils nous font confiance'}</span>
                     <span className="hidden sm:block h-px flex-1 max-w-[90px] bg-slate-300" />
                   </h2>
                   {Boolean(settings.description && settings.description.trim() !== '') && (
-                    <p className="text-xs sm:text-sm text-slate-500">{settings.description}</p>
+                    <p
+                      className="text-xs sm:text-sm text-slate-500"
+                      style={styles.textColor ? { color: styles.textColor, opacity: 0.8 } : undefined}
+                    >
+                      {settings.description}
+                    </p>
                   )}
                 </div>
 
@@ -3191,9 +3320,9 @@ export default function SectionRenderer({
                           {rev.author_name || rev.author}
                         </div>
                         {showStars && (
-                          <div className="flex items-center gap-0.5 text-[#f29100]">
+                          <div className="flex items-center gap-0.5" style={{ color: starColor }}>
                             {[...Array(rev.rating || 5)].map((_, i) => (
-                              <Star key={i} className="w-3.5 h-3.5 fill-[#f29100] text-[#f29100]" />
+                              <Star key={i} className="w-3.5 h-3.5" style={{ fill: starColor, color: starColor }} />
                             ))}
                           </div>
                         )}
@@ -3282,10 +3411,11 @@ export default function SectionRenderer({
       {section.type === 'cta_banner' && (() => {
         if (isPlumberVariant) {
           const navyBg = styles.bgColor || secondaryColor || '#062d54';
+          const waveAccent = settings.accentColor || primaryColor || '#008bd2';
           const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
           const ctaPhone = siteData?.companyInfo?.phone || '06 12 34 56 78';
-          const ctaLabel = settings.buttonText || settings.ctaPrimaryText || ctaPhone;
+          const ctaLabel = settings.buttonText !== undefined ? settings.buttonText : (settings.ctaPrimaryText || ctaPhone);
           const ctaHref = settings.buttonLink || settings.ctaPrimaryLink || `tel:${ctaPhone}`;
 
           return (
@@ -3302,7 +3432,7 @@ export default function SectionRenderer({
                 >
                   <path
                     d="M0 140 C160 110, 280 75, 420 90 C500 98, 560 40, 600 20 V140 Z"
-                    fill="#008bd2"
+                    fill={waveAccent}
                   />
                   <path
                     d="M360 140 C430 95, 520 75, 600 45 V140 Z"
@@ -3318,17 +3448,23 @@ export default function SectionRenderer({
                 )}>
                   <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                     <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                      <Home className="w-6 h-6 text-white" />
+                      {renderIconByName(settings.icon || 'Home', 'w-6 h-6 text-white')}
                     </div>
                     <div className="hidden md:block w-px h-11 bg-white/30 shrink-0" />
                     <div className="text-center md:text-left min-w-0 space-y-0.5">
                       {Boolean(settings.title && settings.title.trim()) && (
-                        <h2 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-white tracking-tight" style={headingFontStyle}>
+                        <h2
+                          className="text-lg sm:text-xl lg:text-2xl font-extrabold text-white tracking-tight"
+                          style={{ ...headingFontStyle, ...(styles.textColor ? { color: styles.textColor } : {}) }}
+                        >
                           {settings.title}
                         </h2>
                       )}
                       {Boolean(settings.subtitle && settings.subtitle.trim()) && (
-                        <p className="text-xs sm:text-sm text-sky-100/90">
+                        <p
+                          className="text-xs sm:text-sm text-sky-100/90"
+                          style={styles.textColor ? { color: styles.textColor, opacity: 0.88 } : undefined}
+                        >
                           {settings.subtitle}
                         </p>
                       )}
@@ -3444,9 +3580,11 @@ export default function SectionRenderer({
         const fallbackSubtitle = siteData?.companyInfo?.subtitle || 'Beauté & Élégance';
         const subtitleVal = resolveField(settings.subtitle, fallbackSubtitle, ['Salon de coiffure']);
 
-        const phoneVal = siteData?.companyInfo?.phone !== undefined
-          ? siteData.companyInfo.phone
-          : resolveField(settings.phone, '01 42 68 00 00', ['+1 555 123 4567']);
+        const phoneVal = settings.phone !== undefined
+          ? settings.phone
+          : (siteData?.companyInfo?.phone !== undefined
+              ? siteData.companyInfo.phone
+              : resolveField(settings.phone, '01 42 68 00 00', ['+1 555 123 4567']));
 
         const emailVal = siteData?.companyInfo?.email !== undefined
           ? siteData.companyInfo.email
@@ -3523,9 +3661,15 @@ export default function SectionRenderer({
 
         if (isPlumberVariant) {
           const footerBg = styles.bgColor || '#052647';
+          const footerText = styles.textColor || '#e0f2fe';
+          const footerAccent = primaryColor || '#008bd2';
+          const footerBrandSecondary = section.styles?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const taglineVal = settings.tagline !== undefined ? settings.tagline : 'Votre artisan plombier de confiance.';
           const serviceAreaVal = settings.serviceArea !== undefined ? settings.serviceArea : 'Toute la région';
           const hoursSummaryVal = settings.hoursSummary !== undefined ? settings.hoursSummary : 'Du lundi au samedi\n8h – 20h';
+          const footerServicesTitleVal = settings.footerServicesTitle || 'Nos prestations';
+          const serviceAreaTitleVal = settings.serviceAreaTitle || "Zone d'intervention";
+          const footerContactTitleVal = settings.footerContactTitle || 'Contact';
           const showFooterServices = settings.showFooterServices !== false;
           const showServiceArea = settings.showServiceArea !== false;
           const sitemapLabel = settings.sitemapLabel !== undefined ? settings.sitemapLabel : 'Plan du site';
@@ -3537,8 +3681,8 @@ export default function SectionRenderer({
           return (
             <footer
               id="contact"
-              className="text-sky-100/90 text-xs"
-              style={{ backgroundColor: footerBg, ...bodyFontStyle }}
+              className="text-xs"
+              style={{ backgroundColor: footerBg, color: footerText, ...bodyFontStyle }}
             >
               <div className={vp(
                 'max-w-7xl mx-auto px-4 pt-10 pb-6 space-y-8',
@@ -3567,8 +3711,8 @@ export default function SectionRenderer({
                         <div>
                           {hasBrandName && (
                             <span className="text-lg font-black tracking-tight block uppercase" style={headingFontStyle}>
-                              <span className="text-[#008bd2]">{firstWord}</span>
-                              {restWords && <span className="text-[#f29100]"> {restWords}</span>}
+                              <span style={{ color: footerAccent }}>{firstWord}</span>
+                              {restWords && <span style={{ color: footerBrandSecondary }}> {restWords}</span>}
                             </span>
                           )}
                           {hasSubtitle && (
@@ -3581,7 +3725,7 @@ export default function SectionRenderer({
                     </div>
 
                     {taglineVal && taglineVal.trim() !== '' && (
-                      <p className="text-[11px] italic text-sky-100/80 leading-relaxed">
+                      <p className="text-[11px] italic opacity-85 leading-relaxed">
                         {taglineVal}
                       </p>
                     )}
@@ -3613,7 +3757,7 @@ export default function SectionRenderer({
                       <h4 className="text-xs font-bold text-white">
                         {settings.footerNavTitle || 'Liens rapides'}
                       </h4>
-                      <ul className="space-y-1.5 text-[12px] text-sky-100/80">
+                      <ul className="space-y-1.5 text-[12px] opacity-85">
                         {footerLinks.map((link: any, idx: number) => (
                           <li key={idx}>
                             <a
@@ -3632,8 +3776,8 @@ export default function SectionRenderer({
                   {/* Col 3: Nos prestations */}
                   {showFooterServices && (
                     <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-2 space-y-2.5')}>
-                      <h4 className="text-xs font-bold text-white">Nos prestations</h4>
-                      <ul className="space-y-1.5 text-[12px] text-sky-100/80">
+                      <h4 className="text-xs font-bold text-white">{footerServicesTitleVal}</h4>
+                      <ul className="space-y-1.5 text-[12px] opacity-85">
                         {servicesList.slice(0, 6).map((srv: any, idx: number) => (
                           <li key={srv.id || idx} className="flex items-center gap-1.5">
                             <Check className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
@@ -3653,8 +3797,8 @@ export default function SectionRenderer({
                   {/* Col 4: Zone d'intervention */}
                   {showServiceArea && (
                     <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-2 space-y-2.5')}>
-                      <h4 className="text-xs font-bold text-white">Zone d&apos;intervention</h4>
-                      <div className="space-y-2 text-[12px] text-sky-100/80">
+                      <h4 className="text-xs font-bold text-white">{serviceAreaTitleVal}</h4>
+                      <div className="space-y-2 text-[12px] opacity-85">
                         {serviceAreaVal && (
                           <div className="flex items-start gap-2">
                             <MapPin className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />
@@ -3674,8 +3818,8 @@ export default function SectionRenderer({
                   {/* Col 5: Contact */}
                   {showContact && (hasPhone || hasEmail || hasAddress) && (
                     <div className={vp('space-y-2.5', 'space-y-2.5', 'lg:col-span-3 space-y-2.5')}>
-                      <h4 className="text-xs font-bold text-white">Contact</h4>
-                      <div className="space-y-2 text-[12px] text-sky-100/85">
+                      <h4 className="text-xs font-bold text-white">{footerContactTitleVal}</h4>
+                      <div className="space-y-2 text-[12px] opacity-90">
                         {hasPhone && (
                           <div className="flex items-center gap-2">
                             <Phone className="w-3.5 h-3.5 text-white shrink-0" />
@@ -4003,7 +4147,16 @@ export default function SectionRenderer({
 
         if (isPlumberVariant) {
           const bandBg = styles.bgColor || '#edf6fc';
-          const iconHex = primaryColor || '#008bd2';
+          const iconHex = settings.accentColor || primaryColor || '#008bd2';
+          const headingHex = styles.textColor || '#052c52';
+          const pillarGridCols =
+            featuresList.length === 1
+              ? 'sm:grid-cols-1 max-w-xs mx-auto'
+              : featuresList.length === 2
+                ? 'sm:grid-cols-2'
+                : featuresList.length === 3
+                  ? 'sm:grid-cols-3'
+                  : 'sm:grid-cols-4';
           return (
             <section
               className={vp('py-8 px-4', 'py-10 px-6', 'py-10 sm:py-12 px-4 sm:px-6 lg:px-8')}
@@ -4022,11 +4175,17 @@ export default function SectionRenderer({
                         {settings.tagline}
                       </div>
                     )}
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#052c52] tracking-tight" style={headingFontStyle}>
+                    <h2
+                      className="text-xl sm:text-2xl font-extrabold tracking-tight"
+                      style={{ ...headingFontStyle, color: headingHex }}
+                    >
                       {settings.heading || 'Pourquoi nous choisir ?'}
                     </h2>
                     {Boolean(settings.description === undefined || settings.description.trim() !== '') && (
-                      <p className="text-xs sm:text-sm text-slate-600 font-medium leading-snug">
+                      <p
+                        className="text-xs sm:text-sm text-slate-600 font-medium leading-snug"
+                        style={styles.textColor ? { color: styles.textColor, opacity: 0.85 } : undefined}
+                      >
                         {settings.description || 'Un service de qualité, pour votre satisfaction.'}
                       </p>
                     )}
@@ -4035,8 +4194,8 @@ export default function SectionRenderer({
                   {/* Right Horizontal Pillars */}
                   <div className={vp(
                     'grid grid-cols-2 gap-4',
-                    'col-span-12 grid grid-cols-4 divide-x divide-sky-200/80',
-                    'lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-0 sm:divide-x divide-sky-200/90'
+                    `col-span-12 grid ${pillarGridCols} divide-x divide-sky-200/80`,
+                    `lg:col-span-8 grid grid-cols-2 ${pillarGridCols} gap-4 sm:gap-0 sm:divide-x divide-sky-200/90`
                   )}>
                     {featuresList.map((feat: any, idx: number) => (
                       <div key={idx} className="flex flex-col items-center text-center px-3 py-1 space-y-2">
@@ -4046,7 +4205,10 @@ export default function SectionRenderer({
                         >
                           {renderIconByName(feat.icon, 'w-5 h-5 text-white')}
                         </div>
-                        <div className="text-xs sm:text-[13px] font-bold text-[#052c52] leading-snug">
+                        <div
+                          className="text-xs sm:text-[13px] font-bold leading-snug"
+                          style={{ color: headingHex }}
+                        >
                           {feat.title}
                         </div>
                         {Boolean(feat.description && feat.description.trim() !== '') && (
