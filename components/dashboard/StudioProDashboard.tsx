@@ -257,6 +257,7 @@ export default function StudioProDashboard({
   const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('ALL');
   const [periodFilter, setPeriodFilter] = useState<'all' | 'month' | 'week' | 'today'>('all');
   const [statTab, setStatTab] = useState<'appointments' | 'services' | 'revenue'>('appointments');
+  const [overviewTab, setOverviewTab] = useState<'schedule' | 'stats' | 'revenue'>('schedule');
   const [activeMonthIdx, setActiveMonthIdx] = useState<number>(4);
   const [hoveredRevMonthIdx, setHoveredRevMonthIdx] = useState<number | null>(null);
   const [showDateJumpInput, setShowDateJumpInput] = useState(false);
@@ -314,14 +315,6 @@ export default function StudioProDashboard({
       color: STAFF_PALETTE[idx % STAFF_PALETTE.length]
     }));
   }, [teamMembers, isPlumber]);
-
-  const displayedStaffColumns = useMemo(() => {
-    if (selectedStaffFilter === 'ALL') return staffWithColors;
-    const matched = staffWithColors.filter(
-      (s) => s.id === selectedStaffFilter || s.name === selectedStaffFilter
-    );
-    return matched.length > 0 ? matched : staffWithColors;
-  }, [staffWithColors, selectedStaffFilter]);
 
   const getStaffColor = (memberName?: string, memberId?: string) => {
     const idx = staffWithColors.findIndex(
@@ -408,25 +401,9 @@ export default function StudioProDashboard({
   const avgServicePrice = useMemo(() => {
     if (services.length === 0) return 0;
     const sum = services.reduce((acc, s) => acc + Number(s.price_starting_at || s.price || 0), 0);
-    return Math.round(sum / services.length);
+    const avg = Math.round(sum / services.length);
+    return avg;
   }, [services]);
-
-  // Day bookings for Day Schedule (filtered by selectedDate & optional staff filter)
-  const dayScheduleBookings = useMemo(() => {
-    return bookings
-      .filter((b) => {
-        if (b.booking_date !== selectedDate || b.status === 'CANCELLED') return false;
-        if (selectedStaffFilter !== 'ALL') {
-          const staffObj = staffWithColors.find((s) => s.id === selectedStaffFilter);
-          return (
-            b.team_member_id === selectedStaffFilter ||
-            (staffObj && b.team_member_name?.toLowerCase() === staffObj.name?.toLowerCase())
-          );
-        }
-        return true;
-      })
-      .sort((a, b) => (a.booking_time || '').localeCompare(b.booking_time || ''));
-  }, [bookings, selectedDate, selectedStaffFilter, staffWithColors]);
 
   // 7-day Week Strip centered cleanly on selectedDate's calendar week (Dim..Sam)
   const weekStripDays = useMemo(() => {
@@ -451,6 +428,30 @@ export default function StudioProDashboard({
       };
     });
   }, [selectedDate, bookings]);
+
+  // Week bookings for Schedule Matrix (filtered by weekStripDays & optional staff filter)
+  const weekScheduleBookings = useMemo(() => {
+    const weekDateSet = new Set(weekStripDays.map((d) => d.iso));
+    return bookings
+      .filter((b) => {
+        if (!b.booking_date || !weekDateSet.has(b.booking_date) || b.status === 'CANCELLED') {
+          return false;
+        }
+        if (selectedStaffFilter !== 'ALL') {
+          const staffObj = staffWithColors.find((s) => s.id === selectedStaffFilter);
+          return (
+            b.team_member_id === selectedStaffFilter ||
+            (staffObj && b.team_member_name?.toLowerCase() === staffObj.name?.toLowerCase())
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const dCmp = (a.booking_date || '').localeCompare(b.booking_date || '');
+        if (dCmp !== 0) return dCmp;
+        return (a.booking_time || '').localeCompare(b.booking_time || '');
+      });
+  }, [bookings, weekStripDays, selectedStaffFilter, staffWithColors]);
 
   // Right-rail Appointments for selectedDate + upcoming fallback
   const rightRailAppointments = useMemo(() => {
@@ -712,34 +713,59 @@ export default function StudioProDashboard({
   const [selYear, selMonth] = selectedDate.split('-').map(Number);
   const selectedMonthLabel = `${MONTHS_FR[(selMonth || 1) - 1]} ${selYear || 2026}`;
 
-  // Reusable Schedule Matrix (used in Dashboard card & Full Calendar sub-view)
-  const renderDayScheduleMatrix = (expanded = false) => {
+  // Reusable Schedule Matrix (Horizontal Hours × Vertical Days — used in Overview tab & Calendar view)
+  const renderDayScheduleMatrix = (expanded = false, embedded = false) => {
     const hoursToRender = expanded ? [...HOURS_LIST, '20:00'] : HOURS_LIST;
+    const activeStaffObj =
+      selectedStaffFilter !== 'ALL'
+        ? staffWithColors.find((s) => s.id === selectedStaffFilter)
+        : undefined;
+    const weekStartIso = weekStripDays[0]?.iso || selectedDate;
+    const weekEndIso = weekStripDays[weekStripDays.length - 1]?.iso || selectedDate;
 
     return (
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 flex flex-col">
+      <div
+        className={
+          embedded
+            ? 'flex flex-col'
+            : 'bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 flex flex-col'
+        }
+      >
         {/* Schedule Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">Planning du jour</h3>
+            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              {expanded ? 'Planning de la semaine' : 'Planning du jour'}
+            </h3>
             <p className="text-[11px] text-slate-400">
-              {formatFrenchLongDate(selectedDate)} · {isPlumber ? 'Interventions & dépannages par technicien' : 'Cliquez sur un créneau libre pour réserver'}
+              {formatFrenchLongDate(weekStartIso)} – {formatFrenchLongDate(weekEndIso)} ·{' '}
+              {isPlumber
+                ? 'Interventions & dépannages par créneau horaire'
+                : 'Cliquez sur un créneau libre pour réserver'}
             </p>
           </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setSelectedDate(addDaysIso(selectedDate, -1))}
+              onClick={() => setSelectedDate(addDaysIso(selectedDate, -7))}
               className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer"
-              title="Jour précédent"
+              title="Semaine précédente"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => setSelectedDate(addDaysIso(selectedDate, 1))}
+              onClick={() => setSelectedDate(todayIso)}
+              className="px-2.5 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-600 cursor-pointer"
+              title="Revenir à aujourd’hui"
+            >
+              Aujourd’hui
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedDate(addDaysIso(selectedDate, 7))}
               className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer"
-              title="Jour suivant"
+              title="Semaine suivante"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -747,7 +773,7 @@ export default function StudioProDashboard({
               <button
                 type="button"
                 onClick={() => setActiveNav('calendar')}
-                className="ml-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                className="ml-1 px-2.5 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer"
               >
                 Plein écran
               </button>
@@ -774,9 +800,7 @@ export default function StudioProDashboard({
               <button
                 key={staff.id}
                 type="button"
-                onClick={() =>
-                  setSelectedStaffFilter(isSel ? 'ALL' : staff.id)
-                }
+                onClick={() => setSelectedStaffFilter(isSel ? 'ALL' : staff.id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold transition-all cursor-pointer border ${
                   isSel
                     ? 'bg-white shadow-xs border-slate-300 text-slate-900'
@@ -795,13 +819,17 @@ export default function StudioProDashboard({
           })}
         </div>
 
-        {/* Empty-day quick jump hint (non-blocking) */}
-        {dayScheduleBookings.length === 0 && nearestBookingDate && (
-          <div className={`mb-3 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[11px] ${isPlumber ? 'bg-sky-50/80 border-sky-200/80' : 'bg-amber-50/80 border-amber-200/80'}`}>
+        {/* Empty-week quick jump hint (non-blocking) */}
+        {weekScheduleBookings.length === 0 && nearestBookingDate && (
+          <div
+            className={`mb-3 px-3 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[11px] ${
+              isPlumber ? 'bg-sky-50/80 border-sky-200/80' : 'bg-amber-50/80 border-amber-200/80'
+            }`}
+          >
             <span className={`font-medium ${isPlumber ? 'text-sky-900' : 'text-amber-900'}`}>
               {isPlumber
-                ? `Aucune intervention programmée pour le ${formatFrenchLongDate(selectedDate)}.`
-                : `Aucun rendez-vous programmé pour le ${formatFrenchLongDate(selectedDate)}.`}
+                ? `Aucune intervention programmée pour la semaine du ${formatFrenchLongDate(weekStartIso)}.`
+                : `Aucun rendez-vous programmé pour la semaine du ${formatFrenchLongDate(weekStartIso)}.`}
             </span>
             <button
               type="button"
@@ -814,125 +842,171 @@ export default function StudioProDashboard({
           </div>
         )}
 
-        {/* Hourly Grid Table */}
-        <div className="overflow-x-auto">
-          <div className="min-w-[440px]">
-            {/* Column headers for staff */}
+        {/* Horizontal Hours × Vertical Days Schedule Grid */}
+        <div className="overflow-x-auto rounded-xl border border-slate-100">
+          <div style={{ minWidth: `${112 + hoursToRender.length * 94}px` }}>
+            {/* Top Hour Columns Header */}
             <div
-              className="grid items-center pb-2 text-[11px] font-bold text-slate-500"
+              className="grid items-stretch border-b border-slate-100 bg-slate-50/70"
               style={{
-                gridTemplateColumns: `52px repeat(${displayedStaffColumns.length}, minmax(105px, 1fr))`
+                gridTemplateColumns: `112px repeat(${hoursToRender.length}, minmax(94px, 1fr))`
               }}
             >
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Heure</div>
-              {displayedStaffColumns.map((st) => (
-                <div key={st.id} className="px-1.5 flex items-center gap-1.5 truncate">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: st.color.hex }}
-                  />
-                  <span className="truncate text-slate-700">{st.name}</span>
+              <div className="sticky left-0 z-20 bg-slate-50/95 backdrop-blur-xs border-r border-slate-100 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center">
+                Jour / Heure
+              </div>
+              {hoursToRender.map((hourStr) => (
+                <div
+                  key={hourStr}
+                  className="border-l border-slate-100 py-2.5 px-2 text-center text-[11px] font-bold text-slate-600 tabular-nums"
+                >
+                  {hourStr}
                 </div>
               ))}
             </div>
 
-            {/* Hourly rows */}
-            <div className="divide-y divide-slate-100 border-t border-slate-100">
-              {hoursToRender.map((hourStr) => {
-                const rowHour = hourStr.slice(0, 2);
+            {/* Vertical Day Rows */}
+            <div className="divide-y divide-slate-100">
+              {weekStripDays.map((day) => {
+                const isSelectedDay = day.iso === selectedDate;
+                const isToday = day.iso === todayIso;
+                const dayFilteredBookings = weekScheduleBookings.filter(
+                  (b) => b.booking_date === day.iso
+                );
+
                 return (
                   <div
-                    key={hourStr}
-                    className="grid items-stretch min-h-[46px]"
+                    key={day.iso}
+                    className="grid items-stretch min-h-[62px]"
                     style={{
-                      gridTemplateColumns: `52px repeat(${displayedStaffColumns.length}, minmax(105px, 1fr))`
+                      gridTemplateColumns: `112px repeat(${hoursToRender.length}, minmax(94px, 1fr))`
                     }}
                   >
-                    <div className="text-[11px] font-medium text-slate-400 py-2 pr-2 flex items-start">
-                      {hourStr}
-                    </div>
+                    {/* Sticky Day Label Cell */}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(day.iso)}
+                      className={`sticky left-0 z-10 border-r border-slate-100 px-3 py-2 text-left flex flex-col justify-center gap-0.5 cursor-pointer transition-colors ${
+                        isSelectedDay ? '' : 'bg-white hover:bg-slate-50'
+                      }`}
+                      style={
+                        isSelectedDay
+                          ? {
+                              backgroundColor: softAccentBg,
+                              borderLeftWidth: '3px',
+                              borderLeftColor: brandAccent
+                            }
+                          : undefined
+                      }
+                      title={`Sélectionner le ${formatFrenchLongDate(day.iso)}`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`text-xs font-bold ${
+                            isSelectedDay ? 'text-slate-900' : 'text-slate-700'
+                          }`}
+                        >
+                          {day.dayShort} {day.dayNum}
+                        </span>
+                        {isToday && (
+                          <span
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded-full text-white leading-none"
+                            style={{ backgroundColor: brandAccent }}
+                          >
+                            Auj.
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[10px] font-semibold text-slate-400">
+                        {dayFilteredBookings.length > 0
+                          ? `${dayFilteredBookings.length} ${isPlumber ? 'int.' : 'RDV'}`
+                          : 'Libre'}
+                      </span>
+                    </button>
 
-                    {displayedStaffColumns.map((st) => {
-                      const slotBookings = dayScheduleBookings.filter((b) => {
-                        const bHour = (b.booking_time || '09:00').slice(0, 2);
-                        if (bHour !== rowHour) return false;
-                        // Match stylist by id or name; if booking has 'any' / unassigned, place in first column
-                        const isAssignedToThis =
-                          b.team_member_id === st.id ||
-                          (b.team_member_name &&
-                            st.name &&
-                            b.team_member_name.toLowerCase() === st.name.toLowerCase());
-                        const hasMatchingCol = displayedStaffColumns.some(
-                          (col) =>
-                            b.team_member_id === col.id ||
-                            (b.team_member_name &&
-                              col.name &&
-                              b.team_member_name.toLowerCase() === col.name.toLowerCase())
-                        );
-                        return isAssignedToThis || (!hasMatchingCol && st.id === displayedStaffColumns[0]?.id);
-                      });
+                    {/* Horizontal Hour Slot Cells */}
+                    {hoursToRender.map((hourStr) => {
+                      const colHour = hourStr.slice(0, 2);
+                      const slotBookings = dayFilteredBookings.filter(
+                        (b) => (b.booking_time || '09:00').slice(0, 2) === colHour
+                      );
 
                       return (
                         <div
-                          key={st.id}
+                          key={`${day.iso}-${hourStr}`}
                           onClick={() => {
                             if (slotBookings.length === 0) {
                               onOpenBookingDrawer({
-                                date: selectedDate,
+                                date: day.iso,
                                 time: hourStr,
-                                stylist: st.name
+                                stylist: activeStaffObj?.name
                               });
                             }
                           }}
-                          className={`p-1 border-l border-slate-100 transition-colors ${
+                          className={`p-1.5 border-l border-slate-100 transition-colors ${
                             slotBookings.length === 0
-                              ? (isPlumber ? 'hover:bg-sky-50/60 cursor-pointer group' : 'hover:bg-orange-50/40 cursor-pointer group')
-                              : ''
+                              ? isPlumber
+                                ? 'hover:bg-sky-50/60 cursor-pointer group'
+                                : 'hover:bg-orange-50/40 cursor-pointer group'
+                              : isSelectedDay
+                                ? 'bg-slate-50/35'
+                                : ''
                           }`}
                           title={
                             slotBookings.length === 0
-                              ? `${isPlumber ? 'Planifier une intervention' : 'Ajouter un RDV'} avec ${st.name} à ${hourStr}`
+                              ? `${isPlumber ? 'Planifier une intervention' : 'Ajouter un RDV'} le ${formatFrenchLongDate(day.iso)} à ${hourStr}`
                               : undefined
                           }
                         >
                           {slotBookings.length === 0 ? (
-                            <div className="h-full min-h-[36px] rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                              <span className="text-[10px] font-semibold flex items-center gap-0.5" style={{ color: brandAccent }}>
+                            <div className="h-full min-h-[44px] rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span
+                                className="text-[10px] font-semibold flex items-center gap-0.5"
+                                style={{ color: brandAccent }}
+                              >
                                 <Plus className="w-3 h-3" /> {isPlumber ? 'Planifier' : 'Réserver'}
                               </span>
                             </div>
                           ) : (
                             <div className="space-y-1">
-                              {slotBookings.map((b) => (
-                                <button
-                                  key={b.id}
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setInspectedBooking(b);
-                                  }}
-                                  className="w-full text-left px-2 py-1.5 rounded-lg border transition-all hover:shadow-sm cursor-pointer"
-                                  style={{
-                                    backgroundColor: st.color.bg,
-                                    borderColor: st.color.border,
-                                    borderLeftWidth: '3px',
-                                    borderLeftColor: st.color.hex
-                                  }}
-                                >
-                                  <div
-                                    className="text-[11px] font-bold leading-tight truncate"
-                                    style={{ color: st.color.text }}
+                              {slotBookings.map((b) => {
+                                const bCol = getStaffColor(b.team_member_name, b.team_member_id);
+                                return (
+                                  <button
+                                    key={b.id}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setInspectedBooking(b);
+                                    }}
+                                    className="w-full text-left px-2 py-1.5 rounded-lg border transition-all hover:shadow-sm cursor-pointer"
+                                    style={{
+                                      backgroundColor: bCol.bg,
+                                      borderColor: bCol.border,
+                                      borderLeftWidth: '3px',
+                                      borderLeftColor: bCol.hex
+                                    }}
                                   >
-                                    {b.service_title || 'Prestation'}
-                                  </div>
-                                  <div className="text-[10px] text-slate-600 truncate flex items-center justify-between gap-1 mt-0.5">
-                                    <span className="truncate">{b.client_name}</span>
-                                    <span className="font-mono text-[9px] font-bold shrink-0">
-                                      {b.booking_time}
-                                    </span>
-                                  </div>
-                                </button>
-                              ))}
+                                    <div
+                                      className="text-[11px] font-bold leading-tight truncate"
+                                      style={{ color: bCol.text }}
+                                    >
+                                      {b.service_title || 'Prestation'}
+                                    </div>
+                                    <div className="text-[10px] text-slate-600 truncate flex items-center justify-between gap-1 mt-0.5">
+                                      <span className="truncate">{b.client_name}</span>
+                                      <span className="font-mono text-[9px] font-bold shrink-0">
+                                        {b.booking_time}
+                                      </span>
+                                    </div>
+                                    {b.team_member_name && (
+                                      <div className="text-[9px] font-semibold text-slate-500 truncate mt-0.5">
+                                        {b.team_member_name.split(' ')[0]}
+                                      </div>
+                                    )}
+                                  </button>
+                                );
+                              })}
                             </div>
                           )}
                         </div>
@@ -1470,255 +1544,327 @@ export default function StudioProDashboard({
                   </div>
                 </div>
 
-                {/* Middle 2-Column Split: Day Schedule (Left) + Dynamic Statistics & Revenue Charts (Right) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                  {/* Left 7 cols: Day Schedule */}
-                  <div className="lg:col-span-7 min-w-0">{renderDayScheduleMatrix(false)}</div>
-
-                  {/* Right 5 cols: Dynamic Statistics Line Chart + Revenue Generation Bar Chart */}
-                  <div className="lg:col-span-5 space-y-5 min-w-0">
-                    {/* Card 1: Statistics (Smooth Bezier SVG Line) */}
-                    <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">Statistiques</h3>
-                          <p className="text-[11px] text-slate-400">
-                            Activité dynamique des 6 derniers mois
-                          </p>
-                        </div>
-                        <MoreHorizontal className="w-4 h-4 text-slate-400" />
-                      </div>
-
-                      {/* Tabs */}
-                      <div className="flex items-center gap-4 border-b border-slate-100 text-xs">
-                        {[
-                          { id: 'appointments', label: isPlumber ? 'Interventions' : 'Rendez-vous' },
-                          { id: 'services', label: isPlumber ? 'Services' : 'Prestations' },
-                          { id: 'revenue', label: 'Revenus' }
-                        ].map((t) => {
-                          const isActive = statTab === t.id;
-                          return (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() => setStatTab(t.id as any)}
-                              className={`pb-2 font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
-                                isActive
-                                  ? 'text-slate-900 font-bold'
-                                  : 'border-transparent text-slate-400 hover:text-slate-700'
-                              }`}
-                              style={isActive ? { borderColor: brandAccent } : undefined}
-                            >
-                              {t.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Interactive SVG Bezier Chart */}
-                      <div className="w-full pt-1">
-                        <svg
-                          viewBox={`0 0 ${lineChartData.width} ${lineChartData.height}`}
-                          className="w-full h-40 overflow-visible"
+                {/* Unified Tabbed Workspace: Planning du jour | Statistiques | Évolution des revenus */}
+                <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+                  {/* Single-Line Horizontal Tab Bar */}
+                  <div
+                    role="tablist"
+                    aria-label="Vues principales du tableau de bord"
+                    className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 pt-3 border-b border-slate-100 overflow-x-auto bg-slate-50/40"
+                  >
+                    {[
+                      {
+                        id: 'schedule' as const,
+                        label: 'Planning du jour',
+                        icon: CalendarDays,
+                        badge: weekScheduleBookings.length
+                      },
+                      {
+                        id: 'stats' as const,
+                        label: 'Statistiques',
+                        icon: TrendingUp
+                      },
+                      {
+                        id: 'revenue' as const,
+                        label: 'Évolution des revenus',
+                        icon: CreditCard
+                      }
+                    ].map((tab) => {
+                      const TabIcon = tab.icon;
+                      const isActive = overviewTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setOverviewTab(tab.id)}
+                          className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 rounded-t-xl border-b-2 -mb-px transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-white shadow-2xs'
+                              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-white/70'
+                          }`}
+                          style={
+                            isActive
+                              ? {
+                                  borderColor: brandAccent,
+                                  color: brandAccent
+                                }
+                              : undefined
+                          }
                         >
-                          <defs>
-                            <linearGradient id="studioLineFill" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor={brandAccent} stopOpacity="0.22" />
-                              <stop offset="100%" stopColor={brandAccent} stopOpacity="0.01" />
-                            </linearGradient>
-                          </defs>
-
-                          {/* Area & Curve */}
-                          {lineChartData.areaPath && (
-                            <path d={lineChartData.areaPath} fill="url(#studioLineFill)" />
+                          <TabIcon className="w-4 h-4 shrink-0" />
+                          <span>{tab.label}</span>
+                          {typeof tab.badge === 'number' && tab.badge > 0 && (
+                            <span
+                              className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none"
+                              style={
+                                isActive
+                                  ? { backgroundColor: softAccentBg, color: brandAccent }
+                                  : { backgroundColor: '#e2e8f0', color: '#475569' }
+                              }
+                            >
+                              {tab.badge}
+                            </span>
                           )}
-                          {lineChartData.linePath && (
-                            <path
-                              d={lineChartData.linePath}
-                              fill="none"
-                              stroke={brandAccent}
-                              strokeWidth="2.5"
-                              strokeLinecap="round"
-                            />
-                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                          {/* Active dashed vertical guide + floating badge */}
-                          {activePoint && (
-                            <>
-                              <line
-                                x1={activePoint.x}
-                                y1={activePoint.y}
-                                x2={activePoint.x}
-                                y2={lineChartData.bottomY}
-                                stroke="#cbd5e1"
-                                strokeDasharray="3 3"
-                                strokeWidth="1.5"
+                  {/* Active Tab Content */}
+                  <div className="p-4 sm:p-5">
+                    {overviewTab === 'schedule' && renderDayScheduleMatrix(false, true)}
+
+                    {overviewTab === 'stats' && (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                              Statistiques
+                            </h3>
+                            <p className="text-[11px] text-slate-400">
+                              Activité dynamique des 6 derniers mois
+                            </p>
+                          </div>
+
+                          {/* Metric Switcher */}
+                          <div className="flex items-center gap-4 border-b border-slate-100 text-xs">
+                            {[
+                              { id: 'appointments', label: isPlumber ? 'Interventions' : 'Rendez-vous' },
+                              { id: 'services', label: isPlumber ? 'Services' : 'Prestations' },
+                              { id: 'revenue', label: 'Revenus' }
+                            ].map((t) => {
+                              const isActive = statTab === t.id;
+                              return (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  onClick={() => setStatTab(t.id as any)}
+                                  className={`pb-2 font-semibold transition-colors border-b-2 -mb-px cursor-pointer ${
+                                    isActive
+                                      ? 'text-slate-900 font-bold'
+                                      : 'border-transparent text-slate-400 hover:text-slate-700'
+                                  }`}
+                                  style={isActive ? { borderColor: brandAccent } : undefined}
+                                >
+                                  {t.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Interactive SVG Bezier Chart */}
+                        <div className="w-full pt-2">
+                          <svg
+                            viewBox={`0 0 ${lineChartData.width} ${lineChartData.height}`}
+                            className="w-full h-52 sm:h-56 overflow-visible"
+                          >
+                            <defs>
+                              <linearGradient id="studioLineFill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={brandAccent} stopOpacity="0.22" />
+                                <stop offset="100%" stopColor={brandAccent} stopOpacity="0.01" />
+                              </linearGradient>
+                            </defs>
+
+                            {/* Area & Curve */}
+                            {lineChartData.areaPath && (
+                              <path d={lineChartData.areaPath} fill="url(#studioLineFill)" />
+                            )}
+                            {lineChartData.linePath && (
+                              <path
+                                d={lineChartData.linePath}
+                                fill="none"
+                                stroke={brandAccent}
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
                               />
-                              <circle
-                                cx={activePoint.x}
-                                cy={Math.max(22, activePoint.y - 22)}
-                                r="19"
-                                fill={brandAccent}
-                                className="drop-shadow-sm"
-                              />
-                              <text
-                                x={activePoint.x}
-                                y={Math.max(22, activePoint.y - 24)}
-                                textAnchor="middle"
-                                fill="#ffffff"
-                                fontSize="9.5"
-                                fontWeight="800"
-                              >
-                                {statTab === 'revenue'
-                                  ? `${activePoint.value}€`
-                                  : activePoint.value}
-                              </text>
-                              <text
-                                x={activePoint.x}
-                                y={Math.max(22, activePoint.y - 14)}
-                                textAnchor="middle"
-                                fill={isPlumber ? '#e0f2fe' : '#ffe4d6'}
-                                fontSize="6.8"
-                                fontWeight="600"
-                              >
-                                {statTab === 'revenue'
-                                  ? 'CA'
-                                  : statTab === 'services'
-                                    ? (isPlumber ? 'Services' : 'Soins')
-                                    : (isPlumber ? 'Interv.' : 'RDV')}
-                              </text>
-                            </>
-                          )}
+                            )}
 
-                          {/* Interactive nodes + X labels */}
-                          {lineChartData.points.map((pt, i) => {
-                            const isSel = i === activeMonthIdx;
-                            return (
-                              <g
-                                key={i}
-                                className="cursor-pointer"
-                                onMouseEnter={() => setActiveMonthIdx(i)}
-                                onClick={() => setActiveMonthIdx(i)}
-                              >
+                            {/* Active dashed vertical guide + floating badge */}
+                            {activePoint && (
+                              <>
+                                <line
+                                  x1={activePoint.x}
+                                  y1={activePoint.y}
+                                  x2={activePoint.x}
+                                  y2={lineChartData.bottomY}
+                                  stroke="#cbd5e1"
+                                  strokeDasharray="3 3"
+                                  strokeWidth="1.5"
+                                />
                                 <circle
-                                  cx={pt.x}
-                                  cy={pt.y}
-                                  r={isSel ? 5 : 3.5}
-                                  fill="#ffffff"
-                                  stroke={brandAccent}
-                                  strokeWidth={isSel ? 2.5 : 1.5}
+                                  cx={activePoint.x}
+                                  cy={Math.max(22, activePoint.y - 22)}
+                                  r="19"
+                                  fill={brandAccent}
+                                  className="drop-shadow-sm"
                                 />
                                 <text
-                                  x={pt.x}
-                                  y={lineChartData.bottomY + 18}
+                                  x={activePoint.x}
+                                  y={Math.max(22, activePoint.y - 24)}
                                   textAnchor="middle"
-                                  fill={isSel ? '#0f172a' : '#94a3b8'}
-                                  fontSize="10"
-                                  fontWeight={isSel ? '700' : '500'}
+                                  fill="#ffffff"
+                                  fontSize="9.5"
+                                  fontWeight="800"
                                 >
-                                  {pt.label}
+                                  {statTab === 'revenue'
+                                    ? `${activePoint.value}€`
+                                    : activePoint.value}
                                 </text>
-                              </g>
-                            );
-                          })}
-                        </svg>
-                      </div>
-                    </div>
+                                <text
+                                  x={activePoint.x}
+                                  y={Math.max(22, activePoint.y - 14)}
+                                  textAnchor="middle"
+                                  fill={isPlumber ? '#e0f2fe' : '#ffe4d6'}
+                                  fontSize="6.8"
+                                  fontWeight="600"
+                                >
+                                  {statTab === 'revenue'
+                                    ? 'CA'
+                                    : statTab === 'services'
+                                      ? (isPlumber ? 'Services' : 'Soins')
+                                      : (isPlumber ? 'Interv.' : 'RDV')}
+                                </text>
+                              </>
+                            )}
 
-                    {/* Card 2: Revenue Generation (Grouped Vertical Bar Chart) */}
-                    <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">
-                            Évolution des revenus
-                          </h3>
-                          <p className="text-[11px] text-slate-400">
-                            Encaissé vs En attente / Annulé
-                          </p>
+                            {/* Interactive nodes + X labels */}
+                            {lineChartData.points.map((pt, i) => {
+                              const isSel = i === activeMonthIdx;
+                              return (
+                                <g
+                                  key={i}
+                                  className="cursor-pointer"
+                                  onMouseEnter={() => setActiveMonthIdx(i)}
+                                  onClick={() => setActiveMonthIdx(i)}
+                                >
+                                  <circle
+                                    cx={pt.x}
+                                    cy={pt.y}
+                                    r={isSel ? 5 : 3.5}
+                                    fill="#ffffff"
+                                    stroke={brandAccent}
+                                    strokeWidth={isSel ? 2.5 : 1.5}
+                                  />
+                                  <text
+                                    x={pt.x}
+                                    y={lineChartData.bottomY + 18}
+                                    textAnchor="middle"
+                                    fill={isSel ? '#0f172a' : '#94a3b8'}
+                                    fontSize="10"
+                                    fontWeight={isSel ? '700' : '500'}
+                                  >
+                                    {pt.label}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </svg>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setActiveNav('payments')}
-                          className="text-[11px] font-bold hover:underline cursor-pointer"
-                          style={{ color: brandAccent }}
-                        >
-                          Détails
-                        </button>
                       </div>
+                    )}
 
-                      {/* Legend matching screenshot */}
-                      <div className="flex flex-wrap items-center gap-3 text-[10px] text-slate-500 font-medium">
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: brandAccent }} /> &lt; 500 €
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-xs bg-[#2563eb]" /> 500–1500 €
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-xs bg-[#00b894]" /> 1500 €+
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="w-2 h-2 rounded-xs bg-slate-300" /> Attente
-                        </span>
-                      </div>
+                    {overviewTab === 'revenue' && (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                              Évolution des revenus
+                            </h3>
+                            <p className="text-[11px] text-slate-400">
+                              Encaissé vs En attente / Annulé
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setActiveNav('payments')}
+                            className="text-xs font-bold hover:underline cursor-pointer"
+                            style={{ color: brandAccent }}
+                          >
+                            Détails →
+                          </button>
+                        </div>
 
-                      {/* Dynamic Bar Chart */}
-                      <div className="pt-2">
-                        <div className="h-32 flex items-end justify-between gap-2 border-b border-slate-100 pb-2 px-1">
-                          {monthlyAnalytics.map((m, idx) => {
-                            const mainH = Math.max(
-                              m.confirmedRev > 0 ? 12 : 4,
-                              Math.round((m.confirmedRev / maxRevBar) * 104)
-                            );
-                            const otherH = Math.max(
-                              m.otherRev > 0 ? 8 : 3,
-                              Math.round((m.otherRev / maxRevBar) * 104)
-                            );
-                            const mainColor =
-                              m.confirmedRev >= 1500
-                                ? '#00b894'
-                                : m.confirmedRev >= 500
-                                  ? '#2563eb'
-                                  : brandAccent;
+                        {/* Legend */}
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 font-medium">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className="w-2.5 h-2.5 rounded-xs"
+                              style={{ backgroundColor: brandAccent }}
+                            />{' '}
+                            &lt; 500 €
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-xs bg-[#2563eb]" /> 500–1500 €
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-xs bg-[#00b894]" /> 1500 €+
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-xs bg-slate-300" /> Attente
+                          </span>
+                        </div>
 
-                            return (
-                              <div
-                                key={m.ym}
-                                onMouseEnter={() => setHoveredRevMonthIdx(idx)}
-                                onMouseLeave={() => setHoveredRevMonthIdx(null)}
-                                onClick={() => setHoveredRevMonthIdx(idx)}
-                                className="flex-1 flex flex-col items-center justify-end gap-1 relative cursor-pointer group"
-                              >
-                                {hoveredRevMonthIdx === idx && (
-                                  <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold shadow-md">
-                                    {m.confirmedRev} € ({m.appointments} {isPlumber ? 'interv.' : 'RDV'})
+                        {/* Dynamic Bar Chart */}
+                        <div className="pt-2">
+                          <div className="h-44 flex items-end justify-between gap-3 border-b border-slate-100 pb-2 px-2">
+                            {monthlyAnalytics.map((m, idx) => {
+                              const mainH = Math.max(
+                                m.confirmedRev > 0 ? 14 : 4,
+                                Math.round((m.confirmedRev / maxRevBar) * 140)
+                              );
+                              const otherH = Math.max(
+                                m.otherRev > 0 ? 10 : 3,
+                                Math.round((m.otherRev / maxRevBar) * 140)
+                              );
+                              const mainColor =
+                                m.confirmedRev >= 1500
+                                  ? '#00b894'
+                                  : m.confirmedRev >= 500
+                                    ? '#2563eb'
+                                    : brandAccent;
+
+                              return (
+                                <div
+                                  key={m.ym}
+                                  onMouseEnter={() => setHoveredRevMonthIdx(idx)}
+                                  onMouseLeave={() => setHoveredRevMonthIdx(null)}
+                                  onClick={() => setHoveredRevMonthIdx(idx)}
+                                  className="flex-1 flex flex-col items-center justify-end gap-1 relative cursor-pointer group"
+                                >
+                                  {hoveredRevMonthIdx === idx && (
+                                    <div className="absolute -top-9 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold shadow-md">
+                                      {m.confirmedRev} € ({m.appointments} {isPlumber ? 'interv.' : 'RDV'})
+                                    </div>
+                                  )}
+                                  <div className="flex items-end gap-1.5 h-[144px]">
+                                    <div
+                                      className="w-3.5 sm:w-5 rounded-t-full transition-all duration-300 group-hover:brightness-110"
+                                      style={{ height: `${mainH}px`, backgroundColor: mainColor }}
+                                      title={`Confirmé : ${m.confirmedRev} €`}
+                                    />
+                                    <div
+                                      className="w-2.5 sm:w-3.5 rounded-t-full bg-slate-200 transition-all duration-300"
+                                      style={{ height: `${otherH}px` }}
+                                      title={`Attente/Annulé : ${m.otherRev} €`}
+                                    />
                                   </div>
-                                )}
-                                <div className="flex items-end gap-1 h-[108px]">
-                                  <div
-                                    className="w-2.5 sm:w-3 rounded-t-full transition-all duration-300 group-hover:brightness-110"
-                                    style={{ height: `${mainH}px`, backgroundColor: mainColor }}
-                                    title={`Confirmé : ${m.confirmedRev} €`}
-                                  />
-                                  <div
-                                    className="w-2 sm:w-2.5 rounded-t-full bg-slate-200 transition-all duration-300"
-                                    style={{ height: `${otherH}px` }}
-                                    title={`Attente/Annulé : ${m.otherRev} €`}
-                                  />
                                 </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <div className="flex items-center justify-between pt-1.5 px-1 text-[10px] font-medium text-slate-400">
-                          {monthlyAnalytics.map((m) => (
-                            <span key={m.ym} className="flex-1 text-center">
-                              {m.label}
-                            </span>
-                          ))}
+                              );
+                            })}
+                          </div>
+                          <div className="flex items-center justify-between pt-2 px-2 text-[11px] font-medium text-slate-400">
+                            {monthlyAnalytics.map((m) => (
+                              <span key={m.ym} className="flex-1 text-center">
+                                {m.label}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
