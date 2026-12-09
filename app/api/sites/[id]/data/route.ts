@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
+import { pushCollectionsToCloud, hydrateSiteFromCloud, withSiteWriteLock } from '@/lib/cloud-sync';
 
-// GET: Fetch products, services, and form submissions for a site
+// GET: Fetch products, services, store orders and form submissions for a site
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -17,17 +18,19 @@ export async function GET(
     }
 
     const db = getDb();
+    await hydrateSiteFromCloud(db, id);
     const products = db.prepare('SELECT * FROM site_products WHERE site_id = ? ORDER BY title ASC').all(id);
     const services = db.prepare('SELECT * FROM site_services WHERE site_id = ? ORDER BY title ASC').all(id);
     const submissions = db.prepare('SELECT * FROM site_form_submissions WHERE site_id = ? ORDER BY created_at DESC').all(id);
+    const storeOrders = db.prepare('SELECT * FROM site_store_orders WHERE site_id = ? ORDER BY created_at DESC').all(id);
 
-    return NextResponse.json({ products, services, submissions });
+    return NextResponse.json({ products, services, submissions, storeOrders });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
-// POST: Add new product, service, or handle public form submission
+// POST: Add new product, service, or handle public storefront order / newsletter / form submission
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -38,7 +41,92 @@ export async function POST(
     const { entityType, data } = body;
     const db = getDb();
 
-    // If public contact / quote form submission (does not require auth!)
+    // 1. Public Storefront E-Commerce Order Checkout (no dashboard auth required)
+    if (entityType === 'store_order') {
+      const payload = data || body;
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      if (items.length === 0) {
+        return NextResponse.json({ error: 'Votre panier est vide.' }, { status: 400 });
+      }
+      const customerName = String(payload.customerName || '').trim();
+      const customerEmail = String(payload.customerEmail || '').trim();
+      const shippingAddress = String(payload.shippingAddress || '').trim();
+      if (!customerName || !customerEmail || !shippingAddress) {
+        return NextResponse.json({ error: 'Veuillez renseigner vos nom, e-mail et adresse de livraison.' }, { status: 400 });
+      }
+
+      const subtotal = items.reduce(
+        (sum: number, it: any) => sum + Number(it.price || 0) * Math.max(1, Number(it.quantity || 1)),
+        0
+      );
+      const shippingCost = payload.shippingCost !== undefined ? Number(payload.shippingCost) : (subtotal >= 150 ? 0 : 29);
+      const totalAmount = Math.round((subtotal + shippingCost) * 100) / 100;
+      const orderId = `sord-${id}-${Date.now()}`;
+      const orderNumber = `FF-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 8999))}`;
+
+      await withSiteWriteLock(id, async () => {
+        await hydrateSiteFromCloud(db, id);
+        db.prepare(`
+          INSERT INTO site_store_orders (
+            id, site_id, order_number, customer_name, customer_email, customer_phone, shipping_address,
+            items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, notes
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?)
+        `).run(
+          orderId,
+          id,
+          orderNumber,
+          customerName,
+          customerEmail,
+          String(payload.customerPhone || '').trim(),
+          shippingAddress,
+          JSON.stringify(items),
+          Math.round(subtotal * 100) / 100,
+          shippingCost,
+          totalAmount,
+          payload.currency || 'EUR',
+          payload.paymentMethod || 'card',
+          payload.notes || null
+        );
+
+        // Safely decrement stock when product matches inside this isolated site
+        const decStmt = db.prepare(`
+          UPDATE site_products
+          SET stock = MAX(0, stock - ?)
+          WHERE id = ? AND site_id = ?
+        `);
+        for (const it of items) {
+          if (it.productId) {
+            decStmt.run(Math.max(1, Number(it.quantity || 1)), it.productId, id);
+          }
+        }
+
+        await pushCollectionsToCloud(db, id, ['storeOrders', 'products']);
+      });
+
+      return NextResponse.json({
+        success: true,
+        orderId,
+        orderNumber,
+        totalAmount,
+        message: 'Commande enregistrée avec succès'
+      });
+    }
+
+    // 2. Public Newsletter signup (no auth required)
+    if (entityType === 'newsletter') {
+      const payload = data || body;
+      const email = String(payload.email || '').trim();
+      if (!email || !email.includes('@')) {
+        return NextResponse.json({ error: 'Adresse e-mail invalide.' }, { status: 400 });
+      }
+      db.prepare(`
+        INSERT INTO site_form_submissions (id, site_id, form_type, name, email, message, payload_json)
+        VALUES (?, ?, 'newsletter', 'Abonné Newsletter', ?, 'Inscription à la newsletter boutique', ?)
+      `).run(`nl-${Date.now()}`, id, email, JSON.stringify({ email }));
+      return NextResponse.json({ success: true, message: 'Inscription confirmée !' });
+    }
+
+    // 3. Public contact / quote form submission (does not require auth!)
     if (entityType === 'form_submission' || body.type === 'contact_form') {
       const payload = entityType === 'form_submission' ? (data || {}) : body;
       const subId = `lead-${Date.now()}`;
@@ -98,20 +186,27 @@ export async function POST(
 
     if (entityType === 'product') {
       const prodId = `prod-${Date.now()}`;
-      db.prepare(`
-        INSERT INTO site_products (id, site_id, title, slug, description, price, compare_price, stock, is_featured)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        prodId,
-        id,
-        data.title,
-        data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-        data.description || '',
-        data.price || 0,
-        data.compare_price || null,
-        data.stock || 10,
-        data.is_featured ? 1 : 0
-      );
+      await withSiteWriteLock(id, async () => {
+        await hydrateSiteFromCloud(db, id);
+        db.prepare(`
+          INSERT INTO site_products (id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          prodId,
+          id,
+          data.title,
+          data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          data.description || '',
+          Number(data.price || 0),
+          data.compare_price != null ? Number(data.compare_price) : null,
+          data.sku || '',
+          Number(data.stock ?? 10),
+          JSON.stringify(data.image ? [data.image] : (Array.isArray(data.images) ? data.images : [])),
+          data.category_name || 'Boutique',
+          data.is_featured ? 1 : 0
+        );
+        await pushCollectionsToCloud(db, id, ['products']);
+      });
       return NextResponse.json({ success: true, productId: prodId });
     }
 
@@ -133,6 +228,43 @@ export async function POST(
     }
 
     return NextResponse.json({ error: 'Type d’entité non supporté' }, { status: 400 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// PATCH: Update store order status (Owner Space) with Turso sync
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: siteId } = await params;
+    const user = await getCurrentUser();
+    const hasAccess = await verifySiteAccess(siteId, user);
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Accès non autorisé' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { orderId, status } = body;
+    const allowedStatuses = ['PENDING', 'PAID', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+    if (!orderId || !allowedStatuses.includes(String(status))) {
+      return NextResponse.json({ error: 'Paramètres de commande invalides' }, { status: 400 });
+    }
+
+    const db = getDb();
+    await withSiteWriteLock(siteId, async () => {
+      await hydrateSiteFromCloud(db, siteId);
+      db.prepare(`
+        UPDATE site_store_orders
+        SET status = ?
+        WHERE id = ? AND site_id = ?
+      `).run(String(status), String(orderId), siteId);
+      await pushCollectionsToCloud(db, siteId, ['storeOrders']);
+    });
+
+    return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

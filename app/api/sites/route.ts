@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite } from '@/lib/db';
+import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite, syncBojejeaFahrradSite } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { hydrateUserSitesFromCloud } from '@/lib/cloud-sync';
 
@@ -17,6 +17,7 @@ export async function GET() {
     if (user.email.toLowerCase() === 'bojejea@gmail.com') {
       syncBojejeaSalonSite(db, user.id);
       syncBojejeaPlumberSite(db, user.id);
+      syncBojejeaFahrradSite(db, user.id);
     }
 
     await hydrateUserSitesFromCloud(db, user.id);
@@ -35,18 +36,18 @@ export async function GET() {
           UPDATE site_instances 
           SET user_id = ? 
           WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?))
-             OR (LOWER(?) = 'bojejea@gmail.com' AND id IN ('site-bojejea-baron', 'site-bojejea-aquapro'))
+             OR (LOWER(?) = 'bojejea@gmail.com' AND id IN ('site-bojejea-baron', 'site-bojejea-aquapro', 'site-bojejea-fahrrad'))
         `).run(user.id, user.email, user.email);
 
         db.prepare(`
           UPDATE orders 
           SET user_id = ? 
           WHERE user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?))
-             OR (LOWER(?) = 'bojejea@gmail.com' AND id IN ('ord-bojejea-baron-paid', 'ord-bojejea-aquapro-paid'))
+             OR (LOWER(?) = 'bojejea@gmail.com' AND id IN ('ord-bojejea-baron-paid', 'ord-bojejea-aquapro-paid', 'ord-bojejea-fahrrad-paid'))
         `).run(user.id, user.email, user.email);
       } catch {}
 
-      query += ` WHERE (s.user_id = ? OR s.user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?)) OR (LOWER(?) = 'bojejea@gmail.com' AND s.id IN ('site-bojejea-baron', 'site-bojejea-aquapro')))`;
+      query += ` WHERE (s.user_id = ? OR s.user_id IN (SELECT id FROM users WHERE LOWER(email) = LOWER(?)) OR (LOWER(?) = 'bojejea@gmail.com' AND s.id IN ('site-bojejea-baron', 'site-bojejea-aquapro', 'site-bojejea-fahrrad')))`;
       params.push(user.id, user.email, user.email);
     }
 

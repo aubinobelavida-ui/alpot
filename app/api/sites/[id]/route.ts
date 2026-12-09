@@ -93,6 +93,24 @@ export async function GET(
       ORDER BY booking_date DESC, booking_time DESC
     `).all(id) as any[];
 
+    let storeOrders: any[] = [];
+    try {
+      storeOrders = db.prepare(`
+        SELECT * FROM site_store_orders
+        WHERE site_id = ?
+        ORDER BY created_at DESC
+      `).all(id) as any[];
+    } catch {}
+
+    let submissions: any[] = [];
+    try {
+      submissions = db.prepare(`
+        SELECT * FROM site_form_submissions
+        WHERE site_id = ?
+        ORDER BY created_at DESC
+      `).all(id) as any[];
+    } catch {}
+
     return NextResponse.json(
       {
         site: {
@@ -107,6 +125,8 @@ export async function GET(
           galleryItems,
           reviews,
           bookings,
+          storeOrders,
+          submissions,
         },
         pages,
         cloudSync: getCloudSyncStatus(),

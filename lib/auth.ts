@@ -76,14 +76,16 @@ export async function verifySiteAccess(siteId: string, user: AuthUser | null): P
     return true;
   }
 
-  // Explicit grant for bojejea@gmail.com on their salon & plumber instances
+  // Explicit grant for bojejea@gmail.com on their salon, plumber & fahrrad e-commerce instances
   if (
     user.email.toLowerCase() === 'bojejea@gmail.com' &&
     (siteId === 'site-bojejea-baron' ||
       siteId === 'site-bojejea-aquapro' ||
+      siteId === 'site-bojejea-fahrrad' ||
       row.subdomain_slug === 'benie-coiffure' ||
       row.subdomain_slug === 'baron-coiffure-bojejea' ||
-      row.subdomain_slug === 'aqua-pro-plomberie')
+      row.subdomain_slug === 'aqua-pro-plomberie' ||
+      row.subdomain_slug === 'fahrrad-franke')
   ) {
     try {
       db.prepare('UPDATE site_instances SET user_id = ? WHERE id = ?').run(user.id, siteId);

@@ -60,6 +60,7 @@ import {
   Wrench
 } from 'lucide-react';
 import StudioProDashboard, { PrefilledBookingOpts } from '@/components/dashboard/StudioProDashboard';
+import EcommerceOwnerDashboard from '@/components/dashboard/EcommerceOwnerDashboard';
 
 // Comprehensive Theme Presets for the entire Client Space
 type DashboardThemeKey = 'gold-black' | 'champagne-rose' | 'emerald-gold' | 'sapphire-gold' | 'cognac-amber' | 'aqua-pro';
@@ -545,10 +546,9 @@ export default function ClientDashboardPage() {
   };
 
   // Load site and all business data
-  useEffect(() => {
-    async function fetchSiteData() {
-      try {
-        setLoading(true);
+  async function fetchSiteData(showLoader = true) {
+    try {
+      if (showLoader) setLoading(true);
 
         // Fetch authenticated user
         try {
@@ -671,10 +671,12 @@ export default function ClientDashboardPage() {
       } catch (err) {
         console.error('Error fetching site dashboard:', err);
       } finally {
-        setLoading(false);
+        if (showLoader) setLoading(false);
       }
-    }
-    fetchSiteData();
+  }
+
+  useEffect(() => {
+    fetchSiteData(true);
   }, [siteId, router]);
 
   // Switch Theme (persists both dashboardTheme and any customButtonColor atomically to DB + Turso)
@@ -1667,6 +1669,19 @@ ${brandName}`
           Chargement de votre espace {brandName}...
         </p>
       </div>
+    );
+  }
+
+  if (site && (site.template_id === 'tpl-fahrrad-franke' || site.type === 'ECOMMERCE')) {
+    return (
+      <EcommerceOwnerDashboard
+        site={site}
+        siteId={siteId}
+        currentUser={currentUser}
+        onRefreshSite={() => fetchSiteData(false)}
+        onLogout={() => router.push('/login')}
+        onOpenVisualEditor={() => router.push(`/editor/${siteId}`)}
+      />
     );
   }
 

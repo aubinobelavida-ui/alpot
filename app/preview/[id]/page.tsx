@@ -18,6 +18,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import SectionRenderer from '@/components/editor/SectionRenderer';
+import StorefrontCartShell from '@/components/ecommerce/StorefrontCartShell';
 import { addToLocalCart } from '@/lib/cart';
 
 function PreviewContent() {
@@ -286,28 +287,63 @@ function PreviewContent() {
           {/* Render All Sections for Active Page */}
           <div className="min-h-screen flex flex-col justify-between">
             <div>
-              {(activePage.sections || []).map((section: any, idx: number) => (
-                <SectionRenderer
-                  key={section.id || idx}
-                  section={section}
-                  siteTheme={demoTheme || {
-                    primaryColor: template.type === 'ECOMMERCE' ? '#2563eb' : '#c5a880'
-                  }}
-                  siteData={{
-                    siteId: demoSiteId || undefined,
-                    templateId: template.id,
-                    companyInfo: demoCompanyInfo,
-                    products: demoProducts,
-                    services: demoServices,
-                    teamMembers: demoTeamMembers,
-                    galleryItems: demoGalleryItems,
-                    reviews: demoReviews,
-                    openingHours: demoOpeningHours
-                  }}
+              {(template.type === 'ECOMMERCE' || template.id === 'tpl-fahrrad-franke') ? (
+                <StorefrontCartShell
+                  siteId={demoSiteId || template.id}
+                  currency={demoTheme?.currency || 'EUR'}
                   isEditor={false}
-                  previewViewport={viewportMode}
-                />
-              ))}
+                >
+                  {(activePage.sections || []).map((section: any, idx: number) => (
+                    <SectionRenderer
+                      key={section.id || idx}
+                      section={section}
+                      onNavigatePage={(slug) => setActivePageSlug(slug)}
+                      siteTheme={demoTheme || {
+                        primaryColor: '#F28611'
+                      }}
+                      siteData={{
+                        siteId: demoSiteId || undefined,
+                        templateId: template.id,
+                        pages: availablePages,
+                        companyInfo: demoCompanyInfo,
+                        products: demoProducts,
+                        services: demoServices,
+                        teamMembers: demoTeamMembers,
+                        galleryItems: demoGalleryItems,
+                        reviews: demoReviews,
+                        openingHours: demoOpeningHours
+                      }}
+                      isEditor={false}
+                      previewViewport={viewportMode}
+                    />
+                  ))}
+                </StorefrontCartShell>
+              ) : (
+                (activePage.sections || []).map((section: any, idx: number) => (
+                  <SectionRenderer
+                    key={section.id || idx}
+                    section={section}
+                    onNavigatePage={(slug) => setActivePageSlug(slug)}
+                    siteTheme={demoTheme || {
+                      primaryColor: '#c5a880'
+                    }}
+                    siteData={{
+                      siteId: demoSiteId || undefined,
+                      templateId: template.id,
+                      pages: availablePages,
+                      companyInfo: demoCompanyInfo,
+                      products: demoProducts,
+                      services: demoServices,
+                      teamMembers: demoTeamMembers,
+                      galleryItems: demoGalleryItems,
+                      reviews: demoReviews,
+                      openingHours: demoOpeningHours
+                    }}
+                    isEditor={false}
+                    previewViewport={viewportMode}
+                  />
+                ))
+              )}
             </div>
           </div>
         </div>

@@ -522,6 +522,41 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
           for (const r of items) {
             stmt.run(r.id, siteId, r.author_name || '', Number(r.rating ?? 5), r.comment || '', r.date || 'Récemment', r.service_name || null, r.is_published ?? 1);
           }
+        } else if (key === 'products') {
+          db.prepare('DELETE FROM site_products WHERE site_id = ?').run(siteId);
+          const stmt = db.prepare(`
+            INSERT INTO site_products (id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const p of items) {
+            const imgsJson =
+              typeof p.images_json === 'string'
+                ? p.images_json
+                : JSON.stringify(Array.isArray(p.images) ? p.images : (p.image ? [p.image] : []));
+            stmt.run(
+              p.id, siteId, p.title || '', p.slug || '', p.description || '',
+              Number(p.price ?? 0), p.compare_price != null ? Number(p.compare_price) : null,
+              p.sku || '', Number(p.stock ?? 10), imgsJson, p.category_name || 'Boutique', p.is_featured ? 1 : 0
+            );
+          }
+        } else if (key === 'storeOrders') {
+          db.prepare('DELETE FROM site_store_orders WHERE site_id = ?').run(siteId);
+          const stmt = db.prepare(`
+            INSERT INTO site_store_orders (
+              id, site_id, order_number, customer_name, customer_email, customer_phone, shipping_address,
+              items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, notes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const o of items) {
+            stmt.run(
+              o.id, siteId, o.order_number || '', o.customer_name || '', o.customer_email || '',
+              o.customer_phone || '', o.shipping_address || '',
+              typeof o.items_json === 'string' ? o.items_json : JSON.stringify(o.items || []),
+              Number(o.subtotal ?? 0), Number(o.shipping_cost ?? 0), Number(o.total_amount ?? 0),
+              o.currency || 'EUR', o.payment_method || 'card', o.status || 'PENDING',
+              o.notes || null, o.created_at || new Date().toISOString()
+            );
+          }
         }
       }
 
@@ -799,7 +834,7 @@ export async function pushReleaseToCloud(release: {
 export async function pushCollectionsToCloud(
   db: DatabaseSync,
   siteId: string,
-  keys: Array<'services' | 'teamMembers' | 'galleryItems' | 'openingHours' | 'bookings' | 'reviews'>
+  keys: Array<'services' | 'teamMembers' | 'galleryItems' | 'openingHours' | 'bookings' | 'reviews' | 'products' | 'storeOrders'>
 ): Promise<boolean> {
   const client = await ensureCloudSchema();
   if (!client || keys.length === 0) return false;
@@ -822,6 +857,10 @@ export async function pushCollectionsToCloud(
         rows = db.prepare('SELECT * FROM site_bookings WHERE site_id = ? ORDER BY booking_date DESC, booking_time DESC').all(siteId) as any[];
       } else if (key === 'reviews') {
         rows = db.prepare('SELECT * FROM site_reviews WHERE site_id = ?').all(siteId) as any[];
+      } else if (key === 'products') {
+        rows = db.prepare('SELECT * FROM site_products WHERE site_id = ? ORDER BY is_featured DESC, title ASC').all(siteId) as any[];
+      } else if (key === 'storeOrders') {
+        rows = db.prepare('SELECT * FROM site_store_orders WHERE site_id = ? ORDER BY created_at DESC').all(siteId) as any[];
       }
 
       statements.push({

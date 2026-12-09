@@ -52,11 +52,14 @@ import {
   Pencil,
   ShoppingBag,
   Mail,
-  Home
+  Home,
+  Phone
 } from 'lucide-react';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import ImageFrameControl from '@/components/editor/ImageFrameControl';
 import ButtonLinkControl from '@/components/editor/ButtonLinkControl';
+import StorefrontCartShell from '@/components/ecommerce/StorefrontCartShell';
+import { FAHRRAD_DEFAULT_HERO_SLIDES, FAHRRAD_DEFAULT_CATEGORIES } from '@/lib/fahrrad-catalog';
 
 type ActiveNavTab = 'layouts' | 'pages' | 'theme' | 'salon' | 'settings';
 
@@ -170,6 +173,7 @@ function VisualEditorContent() {
   const [loading, setLoading] = useState(true);
   const [site, setSite] = useState<any>(null);
   const isPlumberSite = site?.template_id === 'tpl-aqua-pro-plombier';
+  const isFahrradSite = site?.template_id === 'tpl-fahrrad-franke';
   const [pages, setPages] = useState<any[]>([]);
   const [currentPageId, setCurrentPageId] = useState<string>('');
 
@@ -795,7 +799,17 @@ function VisualEditorContent() {
   };
 
   // Reusable Navigation Menu Editor for Header (navLinks) and Footer (footerLinks)
-  const NAV_LINK_PRESETS = isPlumberSite
+  const NAV_LINK_PRESETS = isFahrradSite
+    ? [
+        ...pages.map((p: any) => ({
+          label: `Page : ${p.title}`,
+          url: p.is_home || !p.slug ? '/' : `/${p.slug}`
+        })),
+        { label: 'Catalogue : E-Bikes', url: '/boutique?category=E-Bikes' },
+        { label: 'Catalogue : Mountainbikes', url: '/boutique?category=Mountainbikes' },
+        { label: 'Section : Produits phares', url: '#fahrrad-products' }
+      ]
+    : isPlumberSite
     ? [
         ...pages.map((p: any) => ({
           label: `Page : ${p.title}`,
@@ -1266,12 +1280,14 @@ function VisualEditorContent() {
             </span>
             <span
               className={`hidden xl:inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
-                isPlumberSite
-                  ? 'bg-sky-50 text-sky-700 border-sky-200'
-                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                isFahrradSite
+                  ? 'bg-orange-50 text-orange-700 border-orange-200'
+                  : isPlumberSite
+                    ? 'bg-sky-50 text-sky-700 border-sky-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
               }`}
             >
-              {isPlumberSite ? 'Artisan Studio' : 'Salon Studio'}
+              {isFahrradSite ? 'E-Commerce Studio' : isPlumberSite ? 'Artisan Studio' : 'Salon Studio'}
             </span>
           </div>
         </div>
@@ -1645,12 +1661,28 @@ function VisualEditorContent() {
                 <button
                   onClick={() => setActiveNavTab('salon')}
                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${activeNavTab === 'salon'
-                    ? (isPlumberSite ? 'bg-sky-600 text-white shadow-sm' : 'bg-amber-600 text-white shadow-sm')
+                    ? (isFahrradSite
+                        ? 'bg-orange-600 text-white shadow-sm'
+                        : isPlumberSite
+                          ? 'bg-sky-600 text-white shadow-sm'
+                          : 'bg-amber-600 text-white shadow-sm')
                     : 'text-slate-400 hover:text-slate-800 hover:bg-slate-50'
                     }`}
-                  title={isPlumberSite ? 'Modules Artisan (Interventions, Techniciens, Horaires, Devis)' : 'Modules Salon (Prestations, Équipe, Horaires, RDV)'}
+                  title={
+                    isFahrradSite
+                      ? 'Modules E-Commerce (Produits, Commandes, Boutique)'
+                      : isPlumberSite
+                        ? 'Modules Artisan (Interventions, Techniciens, Horaires, Devis)'
+                        : 'Modules Salon (Prestations, Équipe, Horaires, RDV)'
+                  }
                 >
-                  {isPlumberSite ? <Wrench className="w-4 h-4" /> : <Scissors className="w-4 h-4" />}
+                  {isFahrradSite ? (
+                    <ShoppingBag className="w-4 h-4" />
+                  ) : isPlumberSite ? (
+                    <Wrench className="w-4 h-4" />
+                  ) : (
+                    <Scissors className="w-4 h-4" />
+                  )}
                 </button>
 
                 <div className="flex-1" />
@@ -1715,7 +1747,207 @@ function VisualEditorContent() {
                 {/* DRAWER CONTENT A: CATEGORIZED BLOCS / LAYOUTS (Strictement isolés par thème) */}
                 {activeNavTab === 'layouts' && (
                   <div className="flex-1 overflow-y-auto p-2.5 space-y-3.5 text-xs">
-                    {isPlumberSite ? (
+                    {isFahrradSite ? (
+                      <>
+                        <div className="space-y-1.5">
+                          <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
+                            Blocs E-Commerce Fahrrad
+                          </span>
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              onClick={() => handleAddSection(
+                                'hero',
+                                'Hero Slider 3 Slides',
+                                { layoutVariant: 'fahrrad', enableCarousel: true, slides: FAHRRAD_DEFAULT_HERO_SLIDES, accentColor: '#F59E0B' },
+                                { bgColor: '#09090b', buttonColor: '#F59E0B', buttonTextColor: '#0c0a09' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <Layout className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Hero Slider</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">3 slides cinématiques</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'features',
+                                'Barre de Confiance',
+                                {
+                                  layoutVariant: 'fahrrad',
+                                  accentColor: '#F28611',
+                                  items: [
+                                    { icon: 'Truck', title: 'Livraison gratuite dès 150 €', description: 'Transporteur sécurisé sur RDV' },
+                                    { icon: 'ShieldCheck', title: 'Montage atelier certifié', description: 'Vérifié & prêt à rouler' },
+                                    { icon: 'CreditCard', title: 'Paiement 100 % sécurisé', description: 'CB, PayPal, Klarna, Apple Pay' },
+                                    { icon: 'RotateCcw', title: '30 jours satisfait ou remboursé', description: 'Garantie constructeur 2 ans' }
+                                  ]
+                                },
+                                { bgColor: '#ffffff', paddingTop: '24px', paddingBottom: '24px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Confiance</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">4 garanties livraison</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'categories_grid',
+                                'Explorateur de Catégories',
+                                {
+                                  layoutVariant: 'fahrrad',
+                                  tagline: 'DÉCOUVRIR LE CATALOGUE',
+                                  heading: 'Parcourir par catégorie',
+                                  ctaButtonText: 'Voir tous les vélos',
+                                  ctaButtonLink: '/boutique',
+                                  items: FAHRRAD_DEFAULT_CATEGORIES
+                                },
+                                { bgColor: '#fafaf9', paddingTop: '56px', paddingBottom: '48px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <Layers className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Catégories</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">6 univers cycles</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'products_grid',
+                                'Catalogue Produits',
+                                {
+                                  layoutVariant: 'fahrrad',
+                                  tagline: 'SÉLECTION 2026',
+                                  heading: 'Nos modèles phares',
+                                  description: 'Filtrez par univers et ajoutez directement au panier.',
+                                  maxItems: 8,
+                                  showTabs: true,
+                                  showSearch: true,
+                                  showWishlist: true,
+                                  buttonText: 'Voir tout le catalogue',
+                                  buttonLink: '/boutique'
+                                },
+                                { bgColor: '#ffffff', buttonColor: '#F28611', buttonTextColor: '#ffffff', paddingTop: '56px', paddingBottom: '64px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <ShoppingBag className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Produits</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Grille + panier live</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'promo_banners',
+                                'Bannières Offres',
+                                {
+                                  layoutVariant: 'fahrrad',
+                                  items: [
+                                    {
+                                      badge: 'BOSCH SMART SYSTEM',
+                                      title: 'Jusqu’à -15 % sur la gamme E-Bikes 2026',
+                                      subtitle: 'Batteries 625 Wh à 800 Wh et garantie incluse.',
+                                      buttonText: 'Profiter des offres',
+                                      buttonLink: '/boutique?category=E-Bikes',
+                                      imageUrl: '/images/fahrrad/slide-2.jpg',
+                                      bgColor: '#0B131E'
+                                    },
+                                    {
+                                      badge: 'PRÉPARATION ATELIER',
+                                      title: 'Livrés 100 % montés & réglés',
+                                      subtitle: 'Inspection sur 24 points avant expédition.',
+                                      buttonText: 'Livraison & Atelier',
+                                      buttonLink: '/livraison',
+                                      imageUrl: '/images/fahrrad/slide-3.jpg',
+                                      bgColor: '#1c1917'
+                                    }
+                                  ]
+                                },
+                                { bgColor: '#fafaf9', paddingTop: '48px', paddingBottom: '48px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <Sparkles className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Bannières Promo</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">2 offres mises en avant</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'newsletter',
+                                'Newsletter & Promos',
+                                {
+                                  layoutVariant: 'fahrrad',
+                                  title: 'Recevez nos offres exclusives 2026',
+                                  description: 'Ventes privées et nouveautés vélos directement par email.',
+                                  placeholder: 'Votre adresse e-mail...',
+                                  buttonText: 'S’inscrire'
+                                },
+                                { bgColor: '#fafaf9', buttonColor: '#F28611', buttonTextColor: '#ffffff', paddingTop: '48px', paddingBottom: '48px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <Mail className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Newsletter</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Capture d’abonnés</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'testimonials',
+                                'Avis Clients',
+                                {
+                                  layoutVariant: 'fahrrad',
+                                  heading: 'Ils roulent avec nos vélos',
+                                  description: 'Des centaines de cyclistes satisfaits.',
+                                  maxItems: 3,
+                                  showStars: true,
+                                  showAvatars: true
+                                },
+                                { bgColor: '#ffffff', paddingTop: '56px', paddingBottom: '56px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <Star className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Avis Cyclistes</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Témoignages vérifiés</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'contact_form',
+                                'Formulaire Contact',
+                                { tagline: 'CONSEIL ATELIER', heading: 'Contactez nos experts vélos', description: 'Une question sur une taille de cadre ou une livraison ?', buttonText: 'Envoyer le message', showContactInfo: true },
+                                { bgColor: '#ffffff', buttonColor: '#F28611', buttonTextColor: '#ffffff', paddingTop: '56px', paddingBottom: '56px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-xs">
+                                <Phone className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Contact SAV</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Formulaire + adresse</span>
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    ) : isPlumberSite ? (
                       <>
                         <div className="space-y-1.5">
                           <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
@@ -3161,13 +3393,15 @@ function VisualEditorContent() {
                                   </div>
                                 </div>
                               ) : selectedSection.type === 'hero' ? (() => {
-                                  const defaultTitleHex = isPlumberSite
+                                  const defaultTitleHex = isPlumberSite || isFahrradSite
                                     ? '#ffffff'
                                     : (selectedSection.settings?.slide1BgImageUrl || selectedSection.settings?.bgImageUrl ? '#ffffff' : '#1c1917');
-                                  const defaultAccentHex = isPlumberSite
-                                    ? '#f59e0b'
-                                    : (site?.globalTheme?.primaryColor || '#c5a880');
-                                  const defaultSubtitleHex = isPlumberSite ? '#e0f2fe' : '#57534e';
+                                  const defaultAccentHex = isFahrradSite
+                                    ? '#F59E0B'
+                                    : isPlumberSite
+                                      ? '#f59e0b'
+                                      : (site?.globalTheme?.primaryColor || '#c5a880');
+                                  const defaultSubtitleHex = isFahrradSite ? '#e7e5e4' : isPlumberSite ? '#e0f2fe' : '#57534e';
                                   const heroContrastSwatches = ['#ffffff', '#0f172a', '#1c1917', '#052c52', '#c5a880', '#f29100'];
 
                                   const renderHeroTypographyColorsCard = () => (
@@ -3210,7 +3444,7 @@ function VisualEditorContent() {
                                           className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold outline-none focus:border-amber-500"
                                         >
                                           <option value="Inherit">
-                                            Par défaut ({site?.globalTheme?.fontFamily || (isPlumberSite ? 'Montserrat' : 'Playfair Display')})
+                                            Par défaut ({site?.globalTheme?.fontFamily || (isPlumberSite || isFahrradSite ? 'Montserrat' : 'Playfair Display')})
                                           </option>
                                           {EDITOR_FONT_OPTIONS.map((f) => (
                                             <option key={f.value} value={f.value}>{f.label}</option>
@@ -3341,7 +3575,164 @@ function VisualEditorContent() {
 
                                   return (
                                     <div className="space-y-4">
-                                      {isPlumberSite ? (
+                                      {isFahrradSite ? (() => {
+                                        const slidesList =
+                                          Array.isArray(selectedSection.settings?.slides) && selectedSection.settings.slides.length > 0
+                                            ? selectedSection.settings.slides
+                                            : FAHRRAD_DEFAULT_HERO_SLIDES;
+                                        const activeIdx = Number(selectedSection.settings?.activeSlideIndex || 0) % slidesList.length;
+                                        const currSlide = slidesList[activeIdx] || slidesList[0];
+
+                                        const updateSlideField = (field: string, value: any) => {
+                                          const nextSlides = slidesList.map((sl: any, i: number) =>
+                                            i === activeIdx ? { ...sl, [field]: value } : sl
+                                          );
+                                          updateSelectedSetting('slides', nextSlides);
+                                        };
+
+                                        return (
+                                          <>
+                                            <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                                              <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                                                <span className="text-xs font-bold text-stone-900">Hero Slider E-Commerce (3 Slides)</span>
+                                                <label className="flex items-center gap-1.5 text-[10px] font-bold text-stone-600 cursor-pointer">
+                                                  <input
+                                                    type="checkbox"
+                                                    checked={selectedSection.settings?.enableCarousel !== false}
+                                                    onChange={(e) => updateSelectedSetting('enableCarousel', e.target.checked)}
+                                                    className="w-3.5 h-3.5 accent-orange-500"
+                                                  />
+                                                  Auto-Slide
+                                                </label>
+                                              </div>
+
+                                              {/* Slide selector */}
+                                              <div className="grid grid-cols-3 gap-1.5">
+                                                {slidesList.map((_: any, idx: number) => (
+                                                  <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => updateSelectedSetting('activeSlideIndex', idx)}
+                                                    className={`py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer ${
+                                                      idx === activeIdx
+                                                        ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                                                        : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                                                    }`}
+                                                  >
+                                                    Slide {idx + 1}
+                                                  </button>
+                                                ))}
+                                              </div>
+
+                                              <ImageFrameControl
+                                                label={`Image Slide ${activeIdx + 1}`}
+                                                value={currSlide.image || '/images/fahrrad/slide-1.png'}
+                                                onChange={(url) => updateSlideField('image', url)}
+                                                aspectRatio="video"
+                                                quickOptions={[
+                                                  { label: 'Hero 1', url: '/images/fahrrad/slide-1.png' },
+                                                  { label: 'Hero 2', url: '/images/fahrrad/slide-2.jpg' },
+                                                  { label: 'Hero 3', url: '/images/fahrrad/slide-3.jpg' }
+                                                ]}
+                                              />
+
+                                              <div>
+                                                <label className="block text-[10px] font-bold text-stone-600 mb-1">Badge / Eyebrow</label>
+                                                <input
+                                                  type="text"
+                                                  value={currSlide.eyebrow || ''}
+                                                  onChange={(e) => updateSlideField('eyebrow', e.target.value)}
+                                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
+                                                />
+                                              </div>
+
+                                              <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-stone-600 mb-1">Titre principal</label>
+                                                  <input
+                                                    type="text"
+                                                    value={currSlide.titleWhite || ''}
+                                                    onChange={(e) => updateSlideField('titleWhite', e.target.value)}
+                                                    className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none focus:border-orange-500"
+                                                  />
+                                                </div>
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-stone-600 mb-1">Titre accenturé</label>
+                                                  <input
+                                                    type="text"
+                                                    value={currSlide.titleGold || ''}
+                                                    onChange={(e) => updateSlideField('titleGold', e.target.value)}
+                                                    className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-bold outline-none focus:border-orange-500"
+                                                  />
+                                                </div>
+                                              </div>
+
+                                              <div>
+                                                <label className="block text-[10px] font-bold text-stone-600 mb-1">Description</label>
+                                                <textarea
+                                                  rows={2}
+                                                  value={currSlide.description || ''}
+                                                  onChange={(e) => updateSlideField('description', e.target.value)}
+                                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 resize-y"
+                                                />
+                                              </div>
+
+                                              <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-stone-600 mb-1">Bouton 1 (Texte)</label>
+                                                  <input
+                                                    type="text"
+                                                    value={currSlide.ctaPrimaryText || ''}
+                                                    onChange={(e) => updateSlideField('ctaPrimaryText', e.target.value)}
+                                                    className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
+                                                  />
+                                                </div>
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-stone-600 mb-1">Bouton 1 (Lien)</label>
+                                                  <input
+                                                    type="text"
+                                                    value={currSlide.ctaPrimaryLink || ''}
+                                                    onChange={(e) => updateSlideField('ctaPrimaryLink', e.target.value)}
+                                                    className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
+                                                  />
+                                                </div>
+                                              </div>
+
+                                              <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-stone-600 mb-1">Bouton 2 (Texte)</label>
+                                                  <input
+                                                    type="text"
+                                                    value={currSlide.ctaSecondaryText || ''}
+                                                    onChange={(e) => updateSlideField('ctaSecondaryText', e.target.value)}
+                                                    className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
+                                                  />
+                                                </div>
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-stone-600 mb-1">Bouton 2 (Lien)</label>
+                                                  <input
+                                                    type="text"
+                                                    value={currSlide.ctaSecondaryLink || ''}
+                                                    onChange={(e) => updateSlideField('ctaSecondaryLink', e.target.value)}
+                                                    className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
+                                                  />
+                                                </div>
+                                              </div>
+
+                                              <div>
+                                                <label className="block text-[10px] font-bold text-stone-600 mb-1">Bandeau tags bas de slide</label>
+                                                <input
+                                                  type="text"
+                                                  value={currSlide.tags || ''}
+                                                  onChange={(e) => updateSlideField('tags', e.target.value)}
+                                                  className="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:border-orange-500"
+                                                />
+                                              </div>
+                                            </div>
+                                            {renderHeroTypographyColorsCard()}
+                                          </>
+                                        );
+                                      })() : isPlumberSite ? (
                                         <>
                                           <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                                             <div className="border-b border-stone-200 pb-2">
@@ -5579,10 +5970,235 @@ function VisualEditorContent() {
                                         ))}
                                       </div>
                                     </div>
+                                    {isFahrradSite && (
+                                      <div className="space-y-2 pt-2 border-t border-stone-200">
+                                        <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                          <span>Onglets de catégories</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedSection.settings?.showTabs !== false}
+                                            onChange={(e) => updateSelectedSetting('showTabs', e.target.checked)}
+                                            className="w-4 h-4 accent-orange-500"
+                                          />
+                                        </label>
+                                        <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                          <span>Barre de recherche</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedSection.settings?.showSearch !== false}
+                                            onChange={(e) => updateSelectedSetting('showSearch', e.target.checked)}
+                                            className="w-4 h-4 accent-orange-500"
+                                          />
+                                        </label>
+                                        <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700 cursor-pointer">
+                                          <span>Bouton Favoris (Wishlist)</span>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedSection.settings?.showWishlist !== false}
+                                            onChange={(e) => updateSelectedSetting('showWishlist', e.target.checked)}
+                                            className="w-4 h-4 accent-orange-500"
+                                          />
+                                        </label>
+                                        <ButtonLinkControl
+                                          label="Bouton bas de catalogue"
+                                          buttonText={selectedSection.settings?.buttonText || ''}
+                                          buttonLink={selectedSection.settings?.buttonLink || '/boutique'}
+                                          onTextChange={(val) => updateSelectedSetting('buttonText', val)}
+                                          onLinkChange={(val) => updateSelectedSetting('buttonLink', val)}
+                                          pages={pages}
+                                          placeholderText="Ex: Voir tout le catalogue"
+                                        />
+                                      </div>
+                                    )}
                                   </div>
                                   <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl text-[11px] text-blue-900">
                                     <strong>Source des produits :</strong> Espace Propriétaire ({(site?.products || []).length}).
                                   </div>
+                                </div>
+                              ) : selectedSection.type === 'categories_grid' ? (() => {
+                                const catItems = Array.isArray(selectedSection.settings?.items) ? selectedSection.settings.items : FAHRRAD_DEFAULT_CATEGORIES;
+                                return (
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Grille de Catégories</span>
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.tagline || ''}
+                                      onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                      placeholder="Sur-titre..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={selectedSection.settings?.heading || 'Parcourir par catégorie'}
+                                      onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                      placeholder="Titre..."
+                                      className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none"
+                                    />
+                                    <ButtonLinkControl
+                                      label="Lien d’action"
+                                      buttonText={selectedSection.settings?.ctaButtonText || ''}
+                                      buttonLink={selectedSection.settings?.ctaButtonLink || '/boutique'}
+                                      onTextChange={(val) => updateSelectedSetting('ctaButtonText', val)}
+                                      onLinkChange={(val) => updateSelectedSetting('ctaButtonLink', val)}
+                                      pages={pages}
+                                    />
+                                    <div className="space-y-2 pt-2 border-t border-stone-200">
+                                      <span className="text-[10px] font-bold uppercase text-stone-500 block">Catégories ({catItems.length})</span>
+                                      {catItems.map((cat: any, idx: number) => (
+                                        <div key={idx} className="p-2 bg-white border border-stone-200 rounded-xl space-y-1.5">
+                                          <div className="flex items-center justify-between gap-1">
+                                            <input
+                                              type="text"
+                                              value={cat.name || ''}
+                                              onChange={(e) => {
+                                                const next = catItems.map((c: any, i: number) => i === idx ? { ...c, name: e.target.value } : c);
+                                                updateSelectedSetting('items', next);
+                                              }}
+                                              placeholder="Nom catégorie"
+                                              className="flex-1 bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-bold"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() => updateSelectedSetting('items', catItems.filter((_: any, i: number) => i !== idx))}
+                                              className="text-red-500 p-1 hover:bg-red-50 rounded cursor-pointer"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                          <input
+                                            type="text"
+                                            value={cat.desc || ''}
+                                            onChange={(e) => {
+                                              const next = catItems.map((c: any, i: number) => i === idx ? { ...c, desc: e.target.value } : c);
+                                              updateSelectedSetting('items', next);
+                                            }}
+                                            placeholder="Sous-titre"
+                                            className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px]"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={cat.href || ''}
+                                            onChange={(e) => {
+                                              const next = catItems.map((c: any, i: number) => i === idx ? { ...c, href: e.target.value } : c);
+                                              updateSelectedSetting('items', next);
+                                            }}
+                                            placeholder="/boutique?category=..."
+                                            className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-mono"
+                                          />
+                                        </div>
+                                      ))}
+                                      <button
+                                        type="button"
+                                        onClick={() => updateSelectedSetting('items', [...catItems, { name: 'Nouvelle Catégorie', slug: 'ALL', desc: 'Découvrir', href: '/boutique', image: '/images/fahrrad/slide-1.png' }])}
+                                        className="w-full py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-bold cursor-pointer"
+                                      >
+                                        + Ajouter une catégorie
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })() : selectedSection.type === 'promo_banners' ? (() => {
+                                const banners = Array.isArray(selectedSection.settings?.items) ? selectedSection.settings.items : [];
+                                return (
+                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                    <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Bannières Promotionnelles</span>
+                                    {banners.map((b: any, idx: number) => (
+                                      <div key={idx} className="p-2.5 bg-white border border-stone-200 rounded-xl space-y-2">
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-[10px] font-bold text-stone-500">Bannière #{idx + 1}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => updateSelectedSetting('items', banners.filter((_: any, i: number) => i !== idx))}
+                                            className="text-red-500 p-1 hover:bg-red-50 rounded cursor-pointer"
+                                          >
+                                            <Trash2 className="w-3 h-3" />
+                                          </button>
+                                        </div>
+                                        <input
+                                          type="text"
+                                          value={b.badge || ''}
+                                          onChange={(e) => updateSelectedSetting('items', banners.map((it: any, i: number) => i === idx ? { ...it, badge: e.target.value } : it))}
+                                          placeholder="Badge"
+                                          className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px]"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={b.title || ''}
+                                          onChange={(e) => updateSelectedSetting('items', banners.map((it: any, i: number) => i === idx ? { ...it, title: e.target.value } : it))}
+                                          placeholder="Titre bannière"
+                                          className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-bold"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={b.subtitle || ''}
+                                          onChange={(e) => updateSelectedSetting('items', banners.map((it: any, i: number) => i === idx ? { ...it, subtitle: e.target.value } : it))}
+                                          placeholder="Sous-titre"
+                                          className="w-full bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px]"
+                                        />
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                          <input
+                                            type="text"
+                                            value={b.buttonText || ''}
+                                            onChange={(e) => updateSelectedSetting('items', banners.map((it: any, i: number) => i === idx ? { ...it, buttonText: e.target.value } : it))}
+                                            placeholder="Bouton"
+                                            className="bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px]"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={b.buttonLink || ''}
+                                            onChange={(e) => updateSelectedSetting('items', banners.map((it: any, i: number) => i === idx ? { ...it, buttonLink: e.target.value } : it))}
+                                            placeholder="/boutique"
+                                            className="bg-stone-50 border border-stone-200 rounded-lg px-2 py-1 text-[11px]"
+                                          />
+                                        </div>
+                                        <ImageFrameControl
+                                          label="Image de fond"
+                                          value={b.imageUrl || '/images/fahrrad/slide-2.jpg'}
+                                          onChange={(url) => updateSelectedSetting('items', banners.map((it: any, i: number) => i === idx ? { ...it, imageUrl: url } : it))}
+                                          aspectRatio="video"
+                                        />
+                                      </div>
+                                    ))}
+                                    <button
+                                      type="button"
+                                      onClick={() => updateSelectedSetting('items', [...banners, { badge: 'PROMO', title: 'Nouvelle Offre Spéciale', subtitle: 'Découvrez nos nouveautés.', buttonText: 'Voir les offres', buttonLink: '/boutique', imageUrl: '/images/fahrrad/slide-2.jpg', bgColor: '#0B131E' }])}
+                                      className="w-full py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-bold cursor-pointer"
+                                    >
+                                      + Ajouter une bannière
+                                    </button>
+                                  </div>
+                                );
+                              })() : selectedSection.type === 'newsletter' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                  <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Bloc Newsletter</span>
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.title || ''}
+                                    onChange={(e) => updateSelectedSetting('title', e.target.value)}
+                                    placeholder="Titre..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none"
+                                  />
+                                  <textarea
+                                    rows={2}
+                                    value={selectedSection.settings?.description || ''}
+                                    onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                    placeholder="Description..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none resize-y"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.placeholder || ''}
+                                    onChange={(e) => updateSelectedSetting('placeholder', e.target.value)}
+                                    placeholder="Placeholder e-mail..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.buttonText || 'S’inscrire'}
+                                    onChange={(e) => updateSelectedSetting('buttonText', e.target.value)}
+                                    placeholder="Texte du bouton..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none"
+                                  />
                                 </div>
                               ) : selectedSection.type === 'contact_form' ? (
                                 <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
@@ -6071,7 +6687,49 @@ function VisualEditorContent() {
                           <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
                             <span className="text-[11px] font-bold text-stone-800 block">Préréglages de palette</span>
                             <div className="grid grid-cols-2 gap-1.5">
-                              {isPlumberSite ? (
+                              {isFahrradSite ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateGlobalTheme({
+                                      primaryColor: '#F28611',
+                                      secondaryColor: '#0B131E',
+                                      buttonColor: '#F28611',
+                                      buttonTextColor: '#ffffff',
+                                      fontFamily: 'Montserrat',
+                                      bodyFont: 'Inter'
+                                    }, true)}
+                                    className="p-2 rounded-xl bg-white hover:bg-orange-50 border border-slate-200 text-left transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#0B131E]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#F28611]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+                                    </div>
+                                    <div className="text-[10px] font-bold text-slate-900">FAHRRAD FRANKE Original</div>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => updateGlobalTheme({
+                                      primaryColor: '#ea580c',
+                                      secondaryColor: '#09090b',
+                                      buttonColor: '#fbbf24',
+                                      buttonTextColor: '#09090b',
+                                      fontFamily: 'Montserrat',
+                                      bodyFont: 'Inter'
+                                    }, true)}
+                                    className="p-2 rounded-xl bg-white hover:bg-orange-50 border border-slate-200 text-left transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#09090b]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#fbbf24]" />
+                                    </div>
+                                    <div className="text-[10px] font-bold text-slate-900">Velo Carbon Pro</div>
+                                  </button>
+                                </>
+                              ) : isPlumberSite ? (
                                 <>
                                   <button
                                     type="button"
@@ -6161,7 +6819,7 @@ function VisualEditorContent() {
                           <div>
                             <label className="block font-bold text-slate-700 mb-1">Police de Titre</label>
                             <select
-                              value={site?.globalTheme?.fontFamily || (isPlumberSite ? 'Montserrat' : 'Playfair Display')}
+                              value={site?.globalTheme?.fontFamily || (isPlumberSite || isFahrradSite ? 'Montserrat' : 'Playfair Display')}
                               onChange={(e) => updateGlobalTheme({ fontFamily: e.target.value }, true)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none"
                             >
@@ -6198,8 +6856,46 @@ function VisualEditorContent() {
                   </div>
                 )}
 
-                {/* DRAWER CONTENT D: MODULES MÉTIER DU SALON (Prestations, Équipe, Horaires, RDV) */}
+                {/* DRAWER CONTENT D: MODULES MÉTIER (Strictement isolés par thème) */}
                 {activeNavTab === 'salon' && (
+                  isFahrradSite ? (
+                    <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+                      <div className="p-3 bg-orange-50 border border-orange-200 rounded-2xl space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-extrabold text-orange-950">Boutique E-Commerce</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-orange-700 border border-orange-200">
+                            {(site?.products || []).length} vélos
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-orange-900/80 leading-relaxed">
+                          Vos produits, stocks, prix remisés et commandes clients sont synchronisés en temps réel avec votre Espace Propriétaire.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        {(site?.products || []).slice(0, 6).map((prod: any) => (
+                          <div key={prod.id} className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-xs space-y-1">
+                            <div className="flex justify-between items-start gap-2">
+                              <div className="font-bold text-slate-900 line-clamp-1">{prod.title}</div>
+                              <span className="font-black text-orange-600 shrink-0">{Number(prod.price || 0).toFixed(0)} €</span>
+                            </div>
+                            <div className="flex items-center justify-between text-[10px] text-slate-400">
+                              <span>{prod.category_name || 'E-Bikes'}</span>
+                              <span>Stock : {prod.stock ?? 0}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <Link
+                        href={`/dashboard/sites/${siteId}`}
+                        className="w-full py-2.5 px-3 rounded-xl bg-[#0B131E] text-white font-bold text-[11px] flex items-center justify-center gap-1.5 hover:bg-slate-800 transition-colors"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Gérer catalogue & commandes</span>
+                      </Link>
+                    </div>
+                  ) : (
                   <div className="flex-1 overflow-y-auto p-2.5 space-y-3 text-xs">
 
                     {/* Module Nav Pills */}
@@ -6335,6 +7031,7 @@ function VisualEditorContent() {
                     )}
 
                   </div>
+                  )
                 )}
 
                 {/* DRAWER CONTENT E: RÉGLAGES GLOBAUX (IDENTITÉ, LOGO, COORDONNÉES, RÉSEAUX & SEO) */}
@@ -6600,100 +7297,114 @@ function VisualEditorContent() {
                 <span className="font-mono text-slate-400">{site?.subdomain_slug}.helpot.fr</span>
               </div>
             )}
-            {sections.map((section) => {
-              const isSelected = section.id === selectedSectionId;
-              return (
-                <div
-                  key={section.id}
-                  className="relative group cursor-pointer"
-                  onClick={() => handleSelectSection(section.id)}
-                >
+            {(() => {
+              const renderedSections = sections.map((section) => {
+                const isSelected = section.id === selectedSectionId;
+                return (
+                  <div
+                    key={section.id}
+                    className="relative group cursor-pointer"
+                    onClick={() => handleSelectSection(section.id)}
+                  >
 
-                  {/* Selection Bounding Box with handles & Floating Toolbar */}
-                  {isSelected && !isPreviewOnly && (
-                    <div className="absolute inset-0 pointer-events-none border-2 border-amber-500 ring-2 ring-amber-400/30 z-30">
+                    {/* Selection Bounding Box with handles & Floating Toolbar */}
+                    {isSelected && !isPreviewOnly && (
+                      <div className="absolute inset-0 pointer-events-none border-2 border-amber-500 ring-2 ring-amber-400/30 z-30">
 
-                      {/* Top-Left Bounding Badge e.g. "H1 - Heading" or "Section: 02 Hero" */}
-                      <div className="absolute -top-3 left-3 bg-amber-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded shadow-sm flex items-center gap-1 pointer-events-auto">
-                        <span>{section.name || section.type}</span>
+                        {/* Top-Left Bounding Badge e.g. "H1 - Heading" or "Section: 02 Hero" */}
+                        <div className="absolute -top-3 left-3 bg-amber-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded shadow-sm flex items-center gap-1 pointer-events-auto">
+                          <span>{section.name || section.type}</span>
+                        </div>
+
+                        {/* Top-Right Dimension or Tag Label */}
+                        <div className="absolute -top-3 right-3 bg-slate-900 text-white font-mono text-[9px] px-1.5 py-0.5 rounded shadow-sm pointer-events-auto">
+                          {section.type}
+                        </div>
+
+                        {/* Inline Floating Action Toolbar (+, Delete, Settings) */}
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md text-white px-2 py-1 rounded-xl shadow-xl flex items-center gap-1 pointer-events-auto border border-slate-700">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              duplicateSection(section.id);
+                            }}
+                            className="p-1 hover:bg-white/10 rounded"
+                            title="Dupliquer la section"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteSection(section.id);
+                            }}
+                            className="p-1 hover:bg-white/10 rounded text-red-400"
+                            title="Supprimer la section"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectSection(section.id, 'design');
+                            }}
+                            className="p-1 hover:bg-white/10 rounded text-amber-400"
+                            title="Modifier le design (Ouvre le volet Design à gauche)"
+                          >
+                            <Sliders className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Four corner handles */}
+                        <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
+                        <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
+                        <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
+                        <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
                       </div>
+                    )}
 
-                      {/* Top-Right Dimension or Tag Label */}
-                      <div className="absolute -top-3 right-3 bg-slate-900 text-white font-mono text-[9px] px-1.5 py-0.5 rounded shadow-sm pointer-events-auto">
-                        {section.type}
-                      </div>
-
-                      {/* Inline Floating Action Toolbar (+, Delete, Settings) */}
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md text-white px-2 py-1 rounded-xl shadow-xl flex items-center gap-1 pointer-events-auto border border-slate-700">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            duplicateSection(section.id);
-                          }}
-                          className="p-1 hover:bg-white/10 rounded"
-                          title="Dupliquer la section"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteSection(section.id);
-                          }}
-                          className="p-1 hover:bg-white/10 rounded text-red-400"
-                          title="Supprimer la section"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectSection(section.id, 'design');
-                          }}
-                          className="p-1 hover:bg-white/10 rounded text-amber-400"
-                          title="Modifier le design (Ouvre le volet Design à gauche)"
-                        >
-                          <Sliders className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      {/* Four corner handles */}
-                      <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
-                      <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
-                      <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
-                      <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-amber-500 rounded-sm" />
-                    </div>
-                  )}
-
-                  <SectionRenderer
-                    section={section}
-                    isSelected={isSelected}
-                    onSelect={() => handleSelectSection(section.id)}
-                    onNavigatePage={(slug) => {
-                      const target = pages.find((p: any) => (slug === '' ? p.is_home === 1 || !p.slug : p.slug === slug));
-                      if (target) handleSwitchPage(target.id);
-                    }}
-                    siteTheme={site?.globalTheme}
-                    siteData={{
-                      siteId: site?.id,
-                      templateId: site?.template_id,
-                      subdomain: site?.subdomain_slug,
-                      companyInfo: site?.companyInfo,
-                      pages: pages.map((p: any) => ({ id: p.id, slug: p.slug, title: p.title, is_home: p.is_home })),
-                      products: site?.products || [],
-                      services: site?.services || [],
-                      teamMembers: site?.teamMembers || [],
-                      openingHours: site?.openingHours || [],
-                      galleryItems: site?.galleryItems || [],
-                      reviews: site?.reviews || [],
-                      bookings: site?.bookings || []
-                    }}
+                    <SectionRenderer
+                      section={section}
+                      isSelected={isSelected}
+                      onSelect={() => handleSelectSection(section.id)}
+                      onNavigatePage={(slug) => {
+                        const target = pages.find((p: any) => (slug === '' ? p.is_home === 1 || !p.slug : p.slug === slug));
+                        if (target) handleSwitchPage(target.id);
+                      }}
+                      siteTheme={site?.globalTheme}
+                      siteData={{
+                        siteId: site?.id,
+                        templateId: site?.template_id,
+                        subdomain: site?.subdomain_slug,
+                        companyInfo: site?.companyInfo,
+                        pages: pages.map((p: any) => ({ id: p.id, slug: p.slug, title: p.title, is_home: p.is_home })),
+                        products: site?.products || [],
+                        services: site?.services || [],
+                        teamMembers: site?.teamMembers || [],
+                        openingHours: site?.openingHours || [],
+                        galleryItems: site?.galleryItems || [],
+                        reviews: site?.reviews || [],
+                        bookings: site?.bookings || []
+                      }}
+                      isEditor={true}
+                      previewViewport={viewportMode}
+                    />
+                  </div>
+                );
+              });
+              if (isFahrradSite) {
+                return (
+                  <StorefrontCartShell
+                    siteId={site?.id || siteId}
+                    currency={site?.globalTheme?.currency || 'EUR'}
                     isEditor={true}
-                    previewViewport={viewportMode}
-                  />
-                </div>
-              );
-            })}
+                  >
+                    {renderedSections}
+                  </StorefrontCartShell>
+                );
+              }
+              return renderedSections;
+            })()}
           </div>
         </main>
 

@@ -119,7 +119,20 @@ export async function POST(request: Request) {
             currency: 'EUR',
             dashboardLayout: 'studio'
           })
-        : JSON.stringify({ primaryColor: '#2563eb', secondaryColor: '#0f172a', font: 'Inter', radius: '8px' });
+        : tpl.id === 'tpl-fahrrad-franke'
+          ? JSON.stringify({
+              primaryColor: '#F28611',
+              secondaryColor: '#0B131E',
+              accentColor: '#F59E0B',
+              buttonColor: '#F28611',
+              buttonTextColor: '#ffffff',
+              fontFamily: 'Montserrat',
+              bodyFont: 'Inter',
+              borderRadius: '12px',
+              currency: 'EUR',
+              dashboardLayout: 'studio'
+            })
+          : JSON.stringify({ primaryColor: '#2563eb', secondaryColor: '#0f172a', font: 'Inter', radius: '8px' });
 
       const defaultCompanyJson = tpl.id === 'tpl-aqua-pro-plombier'
         ? JSON.stringify({
@@ -130,7 +143,17 @@ export async function POST(request: Request) {
             phone: '06 12 34 56 78',
             address: '12 Rue des Artisans, 75000 Paris'
           })
-        : JSON.stringify({ companyName: customName, email: user.email, phone: '' });
+        : tpl.id === 'tpl-fahrrad-franke'
+          ? JSON.stringify({
+              companyName: customName,
+              brandName: customName,
+              subtitle: 'E-BIKES & CYCLES PREMIUM',
+              email: user.email,
+              phone: '+33 1 84 60 22 90',
+              address: '48 Avenue de la République, 75011 Paris',
+              logoUrl: '/images/fahrrad/franke-logo.png'
+            })
+          : JSON.stringify({ companyName: customName, email: user.email, phone: '' });
 
       db.prepare(`
         INSERT INTO site_instances (
@@ -191,8 +214,8 @@ export async function POST(request: Request) {
 
       if (tpl.type === 'ECOMMERCE' || tpl.type === 'HYBRID') {
         const insertProd = db.prepare(`
-          INSERT INTO site_products (id, site_id, title, slug, description, price, stock, is_featured, images_json, category_name)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO site_products (id, site_id, title, slug, description, price, compare_price, sku, stock, is_featured, images_json, category_name)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         for (const p of demoProds) {
           insertProd.run(
@@ -202,8 +225,10 @@ export async function POST(request: Request) {
             p.slug,
             p.description,
             p.price,
-            p.stock,
-            p.is_featured,
+            p.compare_price ?? null,
+            p.sku || '',
+            p.stock ?? 10,
+            p.is_featured ?? 1,
             JSON.stringify([p.image]),
             p.category_name
           );
@@ -262,7 +287,7 @@ export async function POST(request: Request) {
       for (const pid of createdPageIds) {
         await pushPageToCloud(db, siteId, pid);
       }
-      await pushCollectionsToCloud(db, siteId, ['services', 'teamMembers', 'galleryItems', 'reviews']);
+      await pushCollectionsToCloud(db, siteId, ['services', 'teamMembers', 'galleryItems', 'reviews', 'products']);
 
       createdSites.push({
         siteId,

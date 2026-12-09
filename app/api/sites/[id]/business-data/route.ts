@@ -33,6 +33,7 @@ export async function PUT(
       teamMembers,
       openingHours,
       galleryItems,
+      products,
       globalTheme,
       companyInfo,
       seoMeta,
@@ -43,7 +44,7 @@ export async function PUT(
     await withSiteWriteLock(siteId, async () => {
       await hydrateSiteFromCloud(db, siteId);
 
-      const updatedCollections: Array<'services' | 'teamMembers' | 'galleryItems' | 'openingHours'> = [];
+      const updatedCollections: Array<'services' | 'teamMembers' | 'galleryItems' | 'openingHours' | 'products'> = [];
 
       db.exec('BEGIN TRANSACTION;');
 
@@ -159,6 +160,54 @@ export async function PUT(
             );
           }
           updatedCollections.push('galleryItems');
+        }
+
+        // 6. Replace E-Commerce Products if provided (strictly isolated per site_id)
+        if (Array.isArray(products)) {
+          db.prepare('DELETE FROM site_products WHERE site_id = ?').run(siteId);
+          const insProd = db.prepare(`
+            INSERT INTO site_products (
+              id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          let pOrd = 0;
+          for (const p of products) {
+            const titleVal = (p.title || 'Produit').trim();
+            const slugVal =
+              (p.slug && p.slug.trim()) ||
+              titleVal
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/(^-|-$)+/g, '');
+            const imagesArr = Array.isArray(p.images)
+              ? p.images
+              : typeof p.images_json === 'string'
+                ? (() => {
+                    try {
+                      return JSON.parse(p.images_json);
+                    } catch {
+                      return [];
+                    }
+                  })()
+                : p.image || p.image_url
+                  ? [p.image || p.image_url]
+                  : [];
+            insProd.run(
+              p.id || `prod-${siteId}-${Date.now()}-${pOrd++}`,
+              siteId,
+              titleVal,
+              slugVal,
+              p.description || '',
+              Number(p.price ?? 0),
+              p.compare_price != null && p.compare_price !== '' ? Number(p.compare_price) : null,
+              p.sku || '',
+              Number(p.stock ?? 10),
+              JSON.stringify(imagesArr),
+              p.category_name || 'E-Bikes',
+              p.is_featured ? 1 : 0
+            );
+          }
+          updatedCollections.push('products');
         }
 
         db.exec('COMMIT;');

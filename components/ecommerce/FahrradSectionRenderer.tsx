@@ -1,0 +1,1332 @@
+'use client';
+
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  ShoppingCart,
+  Heart,
+  Eye,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Truck,
+  ShieldCheck,
+  CreditCard,
+  RotateCcw,
+  Star,
+  Phone,
+  Mail,
+  MapPin,
+  ArrowRight,
+  Menu,
+  X,
+  Check,
+  Sparkles,
+  Wrench,
+  Award,
+  Bike,
+  Send,
+  Facebook,
+  Instagram,
+  Youtube
+} from 'lucide-react';
+import { useStoreCart } from './StoreCartContext';
+import {
+  FAHRRAD_CURATED_PRODUCTS,
+  FAHRRAD_DEFAULT_CATEGORIES,
+  FAHRRAD_DEFAULT_HERO_SLIDES
+} from '@/lib/fahrrad-catalog';
+
+export interface FahrradSectionRendererProps {
+  section: {
+    id: string;
+    type: string;
+    name: string;
+    is_hidden?: boolean;
+    settings: any;
+    styles?: any;
+  };
+  isSelected?: boolean;
+  onSelect?: () => void;
+  onNavigatePage?: (slug: string) => void;
+  siteTheme?: any;
+  siteData?: {
+    siteId?: string;
+    templateId?: string;
+    subdomain?: string;
+    companyInfo?: any;
+    pages?: Array<{ id: string; slug: string; title: string; is_home?: number }>;
+    products?: any[];
+    reviews?: any[];
+  };
+  isEditor?: boolean;
+  previewViewport?: 'desktop' | 'tablet' | 'mobile';
+}
+
+export default function FahrradSectionRenderer({
+  section,
+  isSelected,
+  onSelect,
+  onNavigatePage,
+  siteTheme,
+  siteData,
+  isEditor = false,
+  previewViewport = 'desktop'
+}: FahrradSectionRendererProps) {
+  const settings = section?.settings || {};
+  const styles = section?.styles || {};
+  const companyInfo = siteData?.companyInfo || {};
+
+  const {
+    currencySymbol,
+    wishlistIds,
+    totalItems,
+    setIsCartOpen,
+    setQuickViewProduct,
+    addItem,
+    toggleWishlist
+  } = useStoreCart();
+
+  // Viewport helper matching SectionRenderer
+  const isSimMobile = previewViewport === 'mobile';
+  const isSimTablet = previewViewport === 'tablet';
+  const vp = (mobileCls: string, tabletCls: string, desktopResponsiveCls: string) => {
+    if (isSimMobile) return mobileCls;
+    if (isSimTablet) return tabletCls;
+    return desktopResponsiveCls;
+  };
+
+  // Font stack helper
+  const resolveFontStack = (fontName?: string) => {
+    if (!fontName || fontName === 'Inherit') {
+      const tf = siteTheme?.fontFamily || 'Montserrat';
+      return `"${tf}", system-ui, sans-serif`;
+    }
+    const serifFonts = ['Playfair Display', 'Cormorant Garamond', 'Lora'];
+    const isSerif = serifFonts.some((f) => f.toLowerCase() === fontName.toLowerCase());
+    return isSerif ? `"${fontName}", Georgia, serif` : `"${fontName}", system-ui, sans-serif`;
+  };
+
+  const brandColor = styles?.buttonColor || siteTheme?.primaryColor || settings.accentColor || '#F28611';
+  const accentGold = settings.accentColor || siteTheme?.accentColor || '#F59E0B';
+  const darkSurface = styles?.bgColor || siteTheme?.secondaryColor || '#0B131E';
+  const headingFontStyle: React.CSSProperties = {
+    fontFamily: resolveFontStack(styles?.fontFamily)
+  };
+  const sectionPaddingStyle: React.CSSProperties = {
+    ...(styles.paddingTop ? { paddingTop: styles.paddingTop } : {}),
+    ...(styles.paddingBottom ? { paddingBottom: styles.paddingBottom } : {}),
+    ...(styles.textColor ? { color: styles.textColor } : {})
+  };
+
+  // Navigation handler supporting internal pages, query params, and smooth scroll
+  const [activeCategory, setActiveCategory] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('category');
+    if (cat) {
+      setActiveCategory(cat);
+    }
+  }, []);
+
+  const handleLinkAction = (url?: string, e?: React.MouseEvent) => {
+    if (!url) return;
+    const raw = String(url).trim();
+    if (!raw || raw === '#') {
+      if (e) e.preventDefault();
+      return;
+    }
+
+    if (raw.startsWith('#')) {
+      if (e) e.preventDefault();
+      const targetEl = typeof document !== 'undefined' ? document.getElementById(raw.slice(1)) : null;
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    if (raw.startsWith('/')) {
+      const [pathPart, queryPart] = raw.split('?');
+      const cleanSlug = pathPart.replace(/^\/+/, '').split('#')[0];
+
+      if (queryPart) {
+        const qp = new URLSearchParams(queryPart);
+        const catParam = qp.get('category');
+        if (catParam && section.type === 'categories_grid') {
+          const productsEl = typeof document !== 'undefined' ? document.getElementById('fahrrad-products') : null;
+          if (productsEl && cleanSlug === '') {
+            if (e) e.preventDefault();
+            productsEl.scrollIntoView({ behavior: 'smooth' });
+            return;
+          }
+        }
+      }
+
+      if (isEditor && onNavigatePage) {
+        if (e) e.preventDefault();
+        onNavigatePage(cleanSlug);
+        return;
+      }
+
+      if (!isEditor && siteData?.subdomain) {
+        if (e) e.preventDefault();
+        const base = `/sites/${siteData.subdomain}`;
+        if (!cleanSlug) {
+          window.location.href = queryPart ? `${base}?${queryPart}` : base;
+        } else {
+          const pSuffix = `p=${encodeURIComponent(cleanSlug)}`;
+          window.location.href = queryPart ? `${base}?${pSuffix}&${queryPart}` : `${base}?${pSuffix}`;
+        }
+        return;
+      }
+    }
+
+    if ((raw.startsWith('http://') || raw.startsWith('https://')) && isEditor && e) {
+      e.preventDefault();
+    }
+  };
+
+  // Hero slider state
+  const slides: any[] = Array.isArray(settings.slides) && settings.slides.length > 0
+    ? settings.slides
+    : FAHRRAD_DEFAULT_HERO_SLIDES;
+
+  const [internalSlideIdx, setInternalSlideIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  const activeSlideIdx =
+    isEditor && settings.activeSlideIndex !== undefined && Number(settings.activeSlideIndex) < slides.length
+      ? Number(settings.activeSlideIndex)
+      : internalSlideIdx % slides.length;
+
+  useEffect(() => {
+    if (section.type !== 'hero' || isEditor || heroPaused || slides.length <= 1) return;
+    if (settings.enableCarousel === false) return;
+    const t = setInterval(() => {
+      setInternalSlideIdx((prev) => (prev + 1) % slides.length);
+    }, 5500);
+    return () => clearInterval(t);
+  }, [section.type, isEditor, heroPaused, slides.length, settings.enableCarousel]);
+
+  // Newsletter state
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [newsletterMsg, setNewsletterMsg] = useState('');
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim() || isEditor) return;
+    if (!siteData?.siteId) {
+      setNewsletterStatus('success');
+      setNewsletterMsg('Merci ! Vous êtes inscrit(e) à la newsletter.');
+      setNewsletterEmail('');
+      return;
+    }
+    setNewsletterStatus('submitting');
+    try {
+      const res = await fetch(`/api/sites/${siteData.siteId}/data`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entityType: 'newsletter',
+          email: newsletterEmail.trim()
+        })
+      });
+      if (!res.ok) throw new Error('Erreur inscription');
+      setNewsletterStatus('success');
+      setNewsletterMsg('Inscription confirmée ! Code promo -5% : FRANKE5');
+      setNewsletterEmail('');
+    } catch {
+      setNewsletterStatus('error');
+      setNewsletterMsg('Impossible de valider votre email pour le moment.');
+    }
+  };
+
+  // Helper to resolve first image across JSON string, array, or single URL field
+  const parseFirstImage = (p: any): string => {
+    if (p?.image && typeof p.image === 'string') return p.image;
+    if (p?.image_url && typeof p.image_url === 'string') return p.image_url;
+    if (Array.isArray(p?.images) && p.images[0]) return p.images[0];
+    if (typeof p?.images_json === 'string' && p.images_json.trim()) {
+      try {
+        const parsed = JSON.parse(p.images_json);
+        if (Array.isArray(parsed) && parsed[0]) return parsed[0];
+      } catch {
+        // ignore JSON parse error
+      }
+    }
+    return '/images/fahrrad/slide-1.png';
+  };
+
+  // Products resolution
+  const products = useMemo(() => {
+    const raw = Array.isArray(siteData?.products) && siteData.products.length > 0
+      ? siteData.products
+      : FAHRRAD_CURATED_PRODUCTS;
+    return raw.map((p: any) => ({
+      id: p.id,
+      title: p.title || p.name || 'Vélo Électrique',
+      slug: p.slug || p.id,
+      description: p.description || '',
+      price: Number(p.price || 0),
+      compare_price: Number(p.compare_price || p.comparePrice || 0),
+      sku: p.sku || '',
+      stock: Number(p.stock ?? 5),
+      category_name: p.category_name || p.categoryName || 'E-Bikes',
+      category_slug: p.category_slug || p.categorySlug || 'ebike',
+      badge: p.badge || (Number(p.is_featured) ? 'SÉLECTION 2026' : ''),
+      image: parseFirstImage(p),
+      is_featured: Number(p.is_featured ?? 0)
+    }));
+  }, [siteData?.products]);
+
+  const categoriesList = useMemo(() => {
+    const uniqueNames = Array.from(new Set(products.map((p) => p.category_name).filter(Boolean)));
+    return ['ALL', ...uniqueNames];
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    let list = products;
+    if (activeCategory && activeCategory !== 'ALL') {
+      list = list.filter(
+        (p) =>
+          p.category_name.toLowerCase() === activeCategory.toLowerCase() ||
+          p.category_slug.toLowerCase() === activeCategory.toLowerCase()
+      );
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.category_name.toLowerCase().includes(q) ||
+          (p.sku || '').toLowerCase().includes(q)
+      );
+    }
+    const maxItems = Number(settings.maxItems || 0);
+    if (maxItems > 0 && activeCategory === 'ALL' && !searchQuery.trim()) {
+      return list.slice(0, maxItems);
+    }
+    return list;
+  }, [products, activeCategory, searchQuery, settings.maxItems]);
+
+  const renderTrustIcon = (name?: string, className = 'w-5 h-5') => {
+    switch ((name || '').toLowerCase()) {
+      case 'truck':
+        return <Truck className={className} />;
+      case 'shieldcheck':
+      case 'shield':
+        return <ShieldCheck className={className} />;
+      case 'creditcard':
+        return <CreditCard className={className} />;
+      case 'rotateccw':
+        return <RotateCcw className={className} />;
+      case 'wrench':
+        return <Wrench className={className} />;
+      case 'award':
+        return <Award className={className} />;
+      case 'bike':
+        return <Bike className={className} />;
+      default:
+        return <Sparkles className={className} />;
+    }
+  };
+
+  if (!section || (section.is_hidden && !isEditor)) return null;
+
+  const wrapperClass = isEditor
+    ? `relative transition-all cursor-pointer group ${
+        isSelected ? 'ring-4 ring-blue-500 ring-offset-2 z-10' : 'hover:ring-2 hover:ring-blue-300 hover:ring-offset-1'
+      } ${section.is_hidden ? 'opacity-40' : ''}`
+    : 'relative';
+
+  return (
+    <div onClick={isEditor ? onSelect : undefined} className={wrapperClass}>
+      {isEditor && !isSelected && (
+        <div className="absolute top-2 left-2 z-30 px-2.5 py-1 rounded-md text-[11px] font-bold shadow-md transition-opacity bg-stone-900/80 text-stone-200 opacity-0 group-hover:opacity-100 pointer-events-none">
+          {section.name || section.type}
+          {Boolean(section.is_hidden) ? ' (Masqué)' : null}
+        </div>
+      )}
+
+      {/* 1. HEADER CAPSULE DARK */}
+      {section.type === 'header' && (() => {
+        const navLinks: Array<{ label: string; url: string }> =
+          Array.isArray(settings.navLinks) && settings.navLinks.length > 0
+            ? settings.navLinks
+            : [
+                { label: 'ACCUEIL', url: '/' },
+                { label: 'BOUTIQUE', url: '/boutique' },
+                { label: 'LIVRAISON', url: '/livraison' },
+                { label: 'À PROPOS', url: '/a-propos' },
+                { label: 'CONTACT', url: '/contact' }
+              ];
+        const brandName = settings.brandName || companyInfo.brandName || 'FAHRRAD FRANKE';
+        const subtitle = settings.subtitle || 'E-BIKES & CYCLES PREMIUM';
+        const logoUrl = settings.logoUrl || '/images/fahrrad/franke-logo.png';
+
+        return (
+          <header
+            className="w-full sticky top-0 z-40 border-b border-white/10 backdrop-blur-md"
+            style={{ backgroundColor: styles?.bgColor || '#0B131E' }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+              {/* Brand */}
+              <a
+                href="/"
+                onClick={(e) => handleLinkAction('/', e)}
+                className="flex items-center gap-3 shrink-0 group/logo"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 p-1.5 flex items-center justify-center overflow-hidden">
+                  <img src={logoUrl} alt={brandName} className="w-full h-full object-contain" />
+                </div>
+                <div className="leading-tight">
+                  <div className="text-sm sm:text-base font-black tracking-wider text-white uppercase" style={headingFontStyle}>
+                    {brandName}
+                  </div>
+                  {subtitle && (
+                    <div className="text-[10px] font-bold tracking-[0.18em] uppercase" style={{ color: accentGold }}>
+                      {subtitle}
+                    </div>
+                  )}
+                </div>
+              </a>
+
+              {/* Desktop Nav Capsule */}
+              <nav className={vp('hidden', 'hidden', 'hidden lg:flex items-center gap-1 bg-white/5 border border-white/10 rounded-full px-3 py-1.5')}>
+                {navLinks.map((lnk, idx) => (
+                  <a
+                    key={idx}
+                    href={lnk.url}
+                    onClick={(e) => handleLinkAction(lnk.url, e)}
+                    className="px-3.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-widest uppercase text-stone-200 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    {lnk.label}
+                  </a>
+                ))}
+              </nav>
+
+              {/* Actions: Search/Boutique + Cart */}
+              <div className="flex items-center gap-2 sm:gap-3">
+                {settings.ctaButtonText && (
+                  <a
+                    href={settings.ctaButtonLink || '/boutique'}
+                    onClick={(e) => handleLinkAction(settings.ctaButtonLink || '/boutique', e)}
+                    className={vp(
+                      'hidden',
+                      'hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-transform hover:scale-105',
+                      'hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-transform hover:scale-105'
+                    )}
+                    style={{ backgroundColor: brandColor, color: styles?.buttonTextColor || '#ffffff' }}
+                  >
+                    {settings.ctaButtonText}
+                  </a>
+                )}
+
+                {settings.showCartButton !== false && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsCartOpen(true);
+                    }}
+                    className="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <ShoppingCart className="w-4 h-4" style={{ color: accentGold }} />
+                    <span className="hidden sm:inline">Panier</span>
+                    <span
+                      className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-black flex items-center justify-center text-stone-950"
+                      style={{ backgroundColor: accentGold }}
+                    >
+                      {totalItems}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMobileNavOpen(!mobileNavOpen);
+                  }}
+                  className={vp(
+                    'p-2 rounded-xl bg-white/10 text-white hover:bg-white/20',
+                    'p-2 rounded-xl bg-white/10 text-white hover:bg-white/20',
+                    'lg:hidden p-2 rounded-xl bg-white/10 text-white hover:bg-white/20'
+                  )}
+                >
+                  {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+
+            {mobileNavOpen && (
+              <div className="lg:hidden border-t border-white/10 bg-[#0B131E] px-4 py-4 space-y-2">
+                {navLinks.map((lnk, idx) => (
+                  <a
+                    key={idx}
+                    href={lnk.url}
+                    onClick={(e) => {
+                      setMobileNavOpen(false);
+                      handleLinkAction(lnk.url, e);
+                    }}
+                    className="block px-3 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-stone-200 hover:bg-white/10"
+                  >
+                    {lnk.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </header>
+        );
+      })()}
+
+      {/* 2. HERO SLIDER 3 SLIDES */}
+      {section.type === 'hero' && (() => {
+        const currentSlide = slides[activeSlideIdx] || slides[0];
+        const titleFontFamily = settings.titleFont ? resolveFontStack(settings.titleFont) : headingFontStyle.fontFamily;
+        const subtitleFontFamily = settings.subtitleFont ? resolveFontStack(settings.subtitleFont) : undefined;
+        const titleColor = settings.titleColor || '#ffffff';
+        const titleAccentColor = settings.titleAccentColor || accentGold;
+        const subtitleColor = settings.subtitleColor || '#e7e5e4';
+
+        return (
+          <section
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+            className={`relative w-full overflow-hidden flex items-center ${vp('min-h-[540px]', 'min-h-[600px]', 'min-h-[620px] lg:min-h-[76vh]')}`}
+            style={{ backgroundColor: '#09090b' }}
+          >
+            {/* Background Slide Image */}
+            <img
+              src={currentSlide.image || '/images/fahrrad/slide-1.png'}
+              alt={currentSlide.titleWhite || 'Fahrrad Franke'}
+              className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-700"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(95deg, rgba(11,19,30,0.92) 0%, rgba(11,19,30,0.72) 48%, rgba(11,19,30,0.28) 100%)'
+              }}
+            />
+
+            <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+              <div className="max-w-2xl space-y-5">
+                {currentSlide.eyebrow && (
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md">
+                    <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: titleAccentColor }} />
+                    <span className="text-[11px] font-extrabold tracking-[0.2em] uppercase text-stone-100">
+                      {currentSlide.eyebrow}
+                    </span>
+                  </div>
+                )}
+
+                <h1
+                  className={vp(
+                    'text-3xl font-black italic uppercase tracking-tight leading-[1.05]',
+                    'text-4xl font-black italic uppercase tracking-tight leading-[1.05]',
+                    'text-4xl sm:text-5xl lg:text-6xl font-black italic uppercase tracking-tight leading-[1.02]'
+                  )}
+                  style={{ fontFamily: titleFontFamily }}
+                >
+                  <span className="block" style={{ color: titleColor }}>
+                    {currentSlide.titleWhite || 'RIDE BEYOND.'}
+                  </span>
+                  <span className="block" style={{ color: titleAccentColor }}>
+                    {currentSlide.titleGold || 'LIVE FREEDOM.'}
+                  </span>
+                </h1>
+
+                {currentSlide.description && (
+                  <p
+                    className="text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl font-medium"
+                    style={{ color: subtitleColor, ...(subtitleFontFamily ? { fontFamily: subtitleFontFamily } : {}) }}
+                  >
+                    {currentSlide.description}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  {currentSlide.ctaPrimaryText && (
+                    <a
+                      href={currentSlide.ctaPrimaryLink || '/boutique'}
+                      onClick={(e) => handleLinkAction(currentSlide.ctaPrimaryLink || '/boutique', e)}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg transition-transform hover:scale-105"
+                      style={{ backgroundColor: brandColor, color: styles?.buttonTextColor || '#0c0a09' }}
+                    >
+                      {currentSlide.ctaPrimaryText}
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                  )}
+                  {currentSlide.ctaSecondaryText && (
+                    <a
+                      href={currentSlide.ctaSecondaryLink || '/contact'}
+                      onClick={(e) => handleLinkAction(currentSlide.ctaSecondaryLink || '/contact', e)}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition-colors"
+                    >
+                      {currentSlide.ctaSecondaryText}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Controls: Frosted tags & slide navigation */}
+            <div className="absolute bottom-5 inset-x-0 z-10 px-4 sm:px-6 lg:px-8">
+              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+                {currentSlide.tags ? (
+                  <div className="px-4 py-2 rounded-full bg-black/45 border border-white/15 backdrop-blur-md text-[10px] sm:text-[11px] font-bold tracking-[0.16em] uppercase text-stone-200">
+                    {currentSlide.tags}
+                  </div>
+                ) : (
+                  <div />
+                )}
+
+                {slides.length > 1 && (
+                  <div className="flex items-center gap-3 ml-auto">
+                    <span className="text-xs font-mono font-bold text-white/80">
+                      {String(activeSlideIdx + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {slides.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setInternalSlideIdx(idx);
+                          }}
+                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            idx === activeSlideIdx ? 'w-7' : 'w-2.5 bg-white/40 hover:bg-white/70'
+                          }`}
+                          style={idx === activeSlideIdx ? { backgroundColor: accentGold } : undefined}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInternalSlideIdx((activeSlideIdx - 1 + slides.length) % slides.length);
+                        }}
+                        className="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/20 text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInternalSlideIdx((activeSlideIdx + 1) % slides.length);
+                        }}
+                        className="w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 border border-white/20 text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 3. FEATURES / TRUST BAR */}
+      {section.type === 'features' && (() => {
+        const items: any[] = Array.isArray(settings.items) && settings.items.length > 0
+          ? settings.items
+          : [
+              { icon: 'Truck', title: 'Livraison gratuite dès 150 €', description: 'Transporteur sécurisé sur RDV' },
+              { icon: 'ShieldCheck', title: 'Montage atelier certifié', description: 'Vérifié & prêt à rouler' },
+              { icon: 'CreditCard', title: 'Paiement 100 % sécurisé', description: 'CB, PayPal, Klarna, Apple Pay' },
+              { icon: 'RotateCcw', title: '30 jours satisfait ou remboursé', description: 'Garantie constructeur 2 ans' }
+            ];
+        const hasHeader = Boolean(settings.heading || settings.tagline);
+
+        if (!hasHeader) {
+          return (
+            <section
+              className="border-b border-stone-200 bg-white"
+              style={{ backgroundColor: styles?.bgColor || '#ffffff', ...sectionPaddingStyle }}
+            >
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className={vp('grid grid-cols-1 gap-4', 'grid grid-cols-2 gap-4', 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5')}>
+                  {items.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-3.5 py-2">
+                      <div
+                        className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: `${brandColor}15`, color: brandColor }}
+                      >
+                        {renderTrustIcon(item.icon, 'w-5 h-5')}
+                      </div>
+                      <div>
+                        <h3 className="text-xs sm:text-sm font-extrabold text-stone-900">{item.title}</h3>
+                        {item.description && (
+                          <p className="text-[11px] text-stone-500 mt-0.5">{item.description}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        }
+
+        return (
+          <section
+            className="py-12 bg-white"
+            style={{ backgroundColor: styles?.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="text-center max-w-2xl mx-auto space-y-2">
+                {settings.tagline && (
+                  <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: brandColor }}>
+                    {settings.tagline}
+                  </span>
+                )}
+                <h2 className="text-2xl sm:text-3xl font-black text-stone-900" style={headingFontStyle}>
+                  {settings.heading}
+                </h2>
+                {settings.description && (
+                  <p className="text-sm text-stone-500">{settings.description}</p>
+                )}
+              </div>
+              <div className={vp('grid grid-cols-1 gap-4', 'grid grid-cols-2 gap-5', 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6')}>
+                {items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-6 rounded-3xl bg-stone-50 border border-stone-200/80 hover:shadow-md transition-shadow space-y-3"
+                  >
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center"
+                      style={{ backgroundColor: `${brandColor}18`, color: brandColor }}
+                    >
+                      {renderTrustIcon(item.icon, 'w-6 h-6')}
+                    </div>
+                    <h3 className="text-base font-extrabold text-stone-900">{item.title}</h3>
+                    <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 4. CATEGORIES GRID */}
+      {section.type === 'categories_grid' && (() => {
+        const categories: any[] =
+          Array.isArray(settings.items) && settings.items.length > 0
+            ? settings.items
+            : FAHRRAD_DEFAULT_CATEGORIES;
+
+        return (
+          <section
+            className="py-14 bg-stone-50"
+            style={{ backgroundColor: styles?.bgColor || '#fafaf9', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1.5">
+                  {settings.tagline && (
+                    <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: brandColor }}>
+                      {settings.tagline}
+                    </span>
+                  )}
+                  <h2 className="text-2xl sm:text-3xl font-black text-stone-900" style={headingFontStyle}>
+                    {settings.heading || 'Parcourir par catégorie'}
+                  </h2>
+                </div>
+                {settings.ctaButtonText && (
+                  <a
+                    href={settings.ctaButtonLink || '/boutique'}
+                    onClick={(e) => handleLinkAction(settings.ctaButtonLink || '/boutique', e)}
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider hover:underline"
+                    style={{ color: brandColor }}
+                  >
+                    {settings.ctaButtonText}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+
+              <div className={vp('grid grid-cols-1 gap-4', 'grid grid-cols-2 gap-4', 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4')}>
+                {categories.map((cat, idx) => (
+                  <a
+                    key={idx}
+                    href={cat.href || '/boutique'}
+                    onClick={(e) => {
+                      if (cat.slug) setActiveCategory(cat.slug);
+                      handleLinkAction(cat.href || '/boutique', e);
+                    }}
+                    className="group/cat relative overflow-hidden rounded-3xl border border-stone-200 bg-white hover:shadow-xl transition-all flex flex-col justify-between min-h-[210px]"
+                  >
+                    <div className="relative h-32 w-full overflow-hidden bg-stone-100">
+                      <img
+                        src={cat.image || '/images/fahrrad/slide-1.png'}
+                        alt={cat.name}
+                        className="w-full h-full object-cover group-hover/cat:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="p-3.5 space-y-1">
+                      <h3 className="text-xs font-black text-stone-900 leading-snug">{cat.name}</h3>
+                      {cat.desc && <p className="text-[11px] text-stone-500 line-clamp-1">{cat.desc}</p>}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 5. PRODUCTS GRID (FILTERABLE CATALOG + WISHLIST + QUICK VIEW + ADD TO CART) */}
+      {section.type === 'products_grid' && (
+        <section
+          id="fahrrad-products"
+          className="py-14 bg-white"
+          style={{ backgroundColor: styles?.bgColor || '#ffffff', ...sectionPaddingStyle }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                {settings.tagline && (
+                  <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: brandColor }}>
+                    {settings.tagline}
+                  </span>
+                )}
+                <h2 className="text-2xl sm:text-3xl font-black text-stone-900" style={headingFontStyle}>
+                  {settings.heading || 'Nos modèles phares'}
+                </h2>
+                {settings.description && (
+                  <p className="text-sm text-stone-500 max-w-2xl">{settings.description}</p>
+                )}
+              </div>
+
+              {settings.showSearch !== false && (
+                <div className="relative w-full md:w-72">
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Rechercher un vélo, Bosch, KTM..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-full border border-stone-200 bg-stone-50 text-xs font-medium text-stone-900 outline-none focus:border-amber-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            {settings.showTabs !== false && (
+              <div className="flex flex-wrap items-center gap-2">
+                {categoriesList.map((cat) => {
+                  const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveCategory(cat);
+                      }}
+                      className={`px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+                        isActive
+                          ? 'text-white shadow-sm'
+                          : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                      }`}
+                      style={isActive ? { backgroundColor: darkSurface } : undefined}
+                    >
+                      {cat === 'ALL' ? 'Tous les vélos' : cat}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className={vp('grid grid-cols-1 gap-5', 'grid grid-cols-2 gap-5', 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6')}>
+              {filteredProducts.map((product) => {
+                const isWish = wishlistIds.includes(product.id);
+                const discountPct =
+                  product.compare_price > product.price
+                    ? Math.round(((product.compare_price - product.price) / product.compare_price) * 100)
+                    : 0;
+
+                return (
+                  <div
+                    key={product.id}
+                    className="group/prod flex flex-col bg-white rounded-3xl border border-stone-200 overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                  >
+                    <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+                      <img
+                        src={product.image}
+                        alt={product.title}
+                        className="w-full h-full object-cover group-hover/prod:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                        {product.badge && (
+                          <span
+                            className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-white shadow-xs"
+                            style={{ backgroundColor: darkSurface }}
+                          >
+                            {product.badge}
+                          </span>
+                        )}
+                        {discountPct > 0 && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white">
+                            -{discountPct}%
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="absolute top-3 right-3 flex flex-col gap-1.5">
+                        {settings.showWishlist !== false && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleWishlist(product.id);
+                            }}
+                            aria-label="Favori"
+                            className={`w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-colors cursor-pointer ${
+                              isWish ? 'bg-rose-500 text-white' : 'bg-white/90 text-stone-700 hover:bg-white'
+                            }`}
+                          >
+                            <Heart className="w-4 h-4" fill={isWish ? 'currentColor' : 'none'} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setQuickViewProduct(product);
+                          }}
+                          aria-label="Aperçu rapide"
+                          className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-stone-700 flex items-center justify-center shadow-sm cursor-pointer"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                          <span>{product.category_name}</span>
+                          <span className={product.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                            {product.stock > 0 ? `En stock (${product.stock})` : 'Rupture'}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-extrabold text-stone-900 line-clamp-2 leading-snug">
+                          {product.title}
+                        </h3>
+                        <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
+                          {product.description}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 pt-2 border-t border-stone-100">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-lg font-black text-stone-950">
+                            {product.price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} {currencySymbol}
+                          </span>
+                          {product.compare_price > product.price && (
+                            <span className="text-xs text-stone-400 line-through">
+                              {product.compare_price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} {currencySymbol}
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={product.stock <= 0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            addItem(
+                              {
+                                productId: product.id,
+                                title: product.title,
+                                slug: product.slug,
+                                price: product.price,
+                                comparePrice: product.compare_price || null,
+                                image: product.image,
+                                categoryName: product.category_name
+                              },
+                              1
+                            );
+                            setIsCartOpen(true);
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                          style={{ backgroundColor: brandColor, color: styles?.buttonTextColor || '#ffffff' }}
+                        >
+                          <ShoppingCart className="w-3.5 h-3.5" />
+                          {product.stock > 0 ? 'Ajouter au panier' : 'Indisponible'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {filteredProducts.length === 0 && (
+              <div className="text-center py-12 bg-stone-50 rounded-3xl border border-stone-200 text-stone-500 text-sm">
+                Aucun vélo ne correspond à votre recherche.
+              </div>
+            )}
+
+            {settings.buttonText && (
+              <div className="text-center pt-2">
+                <a
+                  href={settings.buttonLink || '/boutique'}
+                  onClick={(e) => handleLinkAction(settings.buttonLink || '/boutique', e)}
+                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-xs font-black uppercase tracking-wider shadow-md transition-transform hover:scale-105"
+                  style={{ backgroundColor: darkSurface, color: '#ffffff' }}
+                >
+                  {settings.buttonText}
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 6. PROMO BANNERS */}
+      {section.type === 'promo_banners' && (() => {
+        const items: any[] = Array.isArray(settings.items) ? settings.items : [];
+        if (items.length === 0) return null;
+
+        return (
+          <section
+            className="py-12 bg-stone-50"
+            style={{ backgroundColor: styles?.bgColor || '#fafaf9', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className={vp('grid grid-cols-1 gap-5', 'grid grid-cols-1 gap-6', 'grid grid-cols-1 md:grid-cols-2 gap-6')}>
+                {items.map((banner, idx) => (
+                  <div
+                    key={idx}
+                    className="relative overflow-hidden rounded-3xl min-h-[260px] flex items-end p-7 text-white shadow-md"
+                    style={{ backgroundColor: banner.bgColor || '#0B131E' }}
+                  >
+                    {banner.imageUrl && (
+                      <img
+                        src={banner.imageUrl}
+                        alt={banner.title}
+                        className="absolute inset-0 w-full h-full object-cover opacity-50"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+                    <div className="relative z-10 space-y-2.5 max-w-md">
+                      {banner.badge && (
+                        <span
+                          className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-stone-950"
+                          style={{ backgroundColor: accentGold }}
+                        >
+                          {banner.badge}
+                        </span>
+                      )}
+                      <h3 className="text-xl sm:text-2xl font-black leading-tight" style={headingFontStyle}>
+                        {banner.title}
+                      </h3>
+                      {banner.subtitle && (
+                        <p className="text-xs sm:text-sm text-stone-200 leading-relaxed">{banner.subtitle}</p>
+                      )}
+                      {banner.buttonText && (
+                        <div className="pt-2">
+                          <a
+                            href={banner.buttonLink || '/boutique'}
+                            onClick={(e) => handleLinkAction(banner.buttonLink || '/boutique', e)}
+                            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-transform hover:scale-105"
+                            style={{ backgroundColor: brandColor, color: '#ffffff' }}
+                          >
+                            {banner.buttonText}
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 7. TESTIMONIALS */}
+      {section.type === 'testimonials' && (() => {
+        const rawReviews =
+          Array.isArray(settings.items) && settings.items.length > 0
+            ? settings.items
+            : Array.isArray(siteData?.reviews)
+              ? siteData.reviews
+              : [];
+        const maxItems = Number(settings.maxItems || 3);
+        const list = rawReviews.slice(0, maxItems);
+
+        return (
+          <section
+            className="py-14 bg-white"
+            style={{ backgroundColor: styles?.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              <div className="text-center max-w-2xl mx-auto space-y-2">
+                <h2 className="text-2xl sm:text-3xl font-black text-stone-900" style={headingFontStyle}>
+                  {settings.heading || 'Ils roulent avec nos vélos'}
+                </h2>
+                {settings.description && <p className="text-sm text-stone-500">{settings.description}</p>}
+              </div>
+
+              <div className={vp('grid grid-cols-1 gap-5', 'grid grid-cols-2 gap-5', 'grid grid-cols-1 md:grid-cols-3 gap-6')}>
+                {list.map((rev: any, idx: number) => (
+                  <div
+                    key={idx}
+                    className="p-6 rounded-3xl bg-stone-50 border border-stone-200 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      {settings.showStars !== false && (
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: Number(rev.rating || 5) }).map((_, i) => (
+                            <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-sm text-stone-700 leading-relaxed italic">
+                        « {rev.comment || rev.content} »
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 pt-3 border-t border-stone-200/70">
+                      {settings.showAvatars !== false && rev.avatar_url && (
+                        <img
+                          src={rev.avatar_url}
+                          alt={rev.author_name || rev.author}
+                          className="w-10 h-10 rounded-full object-cover"
+                        />
+                      )}
+                      <div>
+                        <div className="text-xs font-extrabold text-stone-900">
+                          {rev.author_name || rev.author}
+                        </div>
+                        {rev.role && <div className="text-[11px] text-stone-500">{rev.role}</div>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 8. NEWSLETTER */}
+      {section.type === 'newsletter' && (
+        <section
+          className="py-12 bg-stone-50"
+          style={{ backgroundColor: styles?.bgColor || '#fafaf9', ...sectionPaddingStyle }}
+        >
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div
+              className="rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6"
+              style={{ backgroundColor: '#0B131E' }}
+            >
+              <div className="space-y-2 max-w-xl text-center lg:text-left">
+                <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: accentGold }}>
+                  CLUB FAHRRAD FRANKE
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black" style={headingFontStyle}>
+                  {settings.title || 'Recevez nos offres exclusives & nouveautés'}
+                </h2>
+                {settings.description && (
+                  <p className="text-xs sm:text-sm text-stone-300">{settings.description}</p>
+                )}
+              </div>
+
+              <div className="w-full lg:w-auto lg:min-w-[360px]">
+                <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="email"
+                    required
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder={settings.placeholder || 'Votre adresse e-mail...'}
+                    className="flex-1 px-4 py-3 rounded-full bg-white/10 border border-white/20 text-xs text-white placeholder:text-stone-400 outline-none focus:border-amber-400"
+                  />
+                  <button
+                    type="submit"
+                    disabled={newsletterStatus === 'submitting'}
+                    className="px-6 py-3 rounded-full text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                    style={{ backgroundColor: brandColor, color: styles?.buttonTextColor || '#ffffff' }}
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    {newsletterStatus === 'submitting' ? '...' : settings.buttonText || 'S’inscrire'}
+                  </button>
+                </form>
+                {newsletterMsg && (
+                  <p className={`text-xs mt-2 font-medium ${newsletterStatus === 'error' ? 'text-rose-400' : 'text-emerald-400'}`}>
+                    {newsletterMsg}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 9. SALON_FOOTER (5-COLUMN E-COMMERCE FOOTER) */}
+      {section.type === 'salon_footer' && (() => {
+        const brandName = settings.brandName || companyInfo.brandName || 'FAHRRAD FRANKE';
+        const phone = settings.phone || companyInfo.phone || '+33 1 84 60 22 90';
+        const email = settings.email || companyInfo.email || 'contact@fahrrad-franke.fr';
+        const address = settings.address || companyInfo.address || '48 Avenue de la République, 75011 Paris';
+        const footerLinks: Array<{ label: string; url: string }> =
+          Array.isArray(settings.footerLinks) && settings.footerLinks.length > 0
+            ? settings.footerLinks
+            : [
+                { label: 'Accueil', url: '/' },
+                { label: 'Catalogue Vélos', url: '/boutique' },
+                { label: 'Livraison & Montage', url: '/livraison' },
+                { label: 'Notre Atelier', url: '/a-propos' },
+                { label: 'Contact & SAV', url: '/contact' }
+              ];
+
+        return (
+          <footer
+            className="text-stone-300 border-t border-white/10"
+            style={{ backgroundColor: styles?.bgColor || '#0B131E', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+              <div className={vp('grid grid-cols-1 gap-8', 'grid grid-cols-2 gap-8', 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8')}>
+                {/* Col 1-2: Brand */}
+                <div className="lg:col-span-2 space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 p-1.5 flex items-center justify-center">
+                      <img src="/images/fahrrad/franke-logo.png" alt={brandName} className="w-full h-full object-contain" />
+                    </div>
+                    <div>
+                      <div className="text-base font-black text-white uppercase tracking-wider" style={headingFontStyle}>
+                        {brandName}
+                      </div>
+                      <div className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: accentGold }}>
+                        {settings.subtitle || 'E-BIKES & CYCLES PREMIUM'}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-stone-400 max-w-sm">
+                    {settings.tagline ||
+                      'Spécialiste vélos électriques Bosch, VTT carbone, Gravel et vélos cargo familiaux. Montage atelier certifié & expédition suivie.'}
+                  </p>
+                  {settings.showSocials !== false && (
+                    <div className="flex items-center gap-2.5 pt-1">
+                      <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-stone-300">
+                        <Instagram className="w-4 h-4" />
+                      </span>
+                      <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-stone-300">
+                        <Facebook className="w-4 h-4" />
+                      </span>
+                      <span className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-stone-300">
+                        <Youtube className="w-4 h-4" />
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Col 3: Boutique & Liens */}
+                {settings.showFooterNav !== false && (
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-white">
+                      {settings.footerNavTitle || 'Boutique & Liens'}
+                    </h4>
+                    <ul className="space-y-2 text-xs">
+                      {footerLinks.map((lnk, idx) => (
+                        <li key={idx}>
+                          <a
+                            href={lnk.url}
+                            onClick={(e) => handleLinkAction(lnk.url, e)}
+                            className="text-stone-400 hover:text-white transition-colors"
+                          >
+                            {lnk.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Col 4: Catégories */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-black uppercase tracking-widest text-white">Catégories</h4>
+                  <ul className="space-y-2 text-xs text-stone-400">
+                    <li>
+                      <a href="/boutique?category=E-Bikes" onClick={(e) => handleLinkAction('/boutique?category=E-Bikes', e)} className="hover:text-white">
+                        E-Bikes & Pedelecs
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/boutique?category=Mountainbikes" onClick={(e) => handleLinkAction('/boutique?category=Mountainbikes', e)} className="hover:text-white">
+                        VTT & Mountainbikes
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/boutique?category=Gravel%20%26%20Route" onClick={(e) => handleLinkAction('/boutique?category=Gravel%20%26%20Route', e)} className="hover:text-white">
+                        Gravel & Route
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/boutique?category=Cargo%20%26%20Famille" onClick={(e) => handleLinkAction('/boutique?category=Cargo%20%26%20Famille', e)} className="hover:text-white">
+                        Cargo & Famille
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Col 5: Contact */}
+                {settings.showContact !== false && (
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-white">Contact & Atelier</h4>
+                    <div className="space-y-2.5 text-xs text-stone-400">
+                      <div className="flex items-start gap-2">
+                        <Phone className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: accentGold }} />
+                        <span>{phone}</span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <Mail className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: accentGold }} />
+                        <span className="break-all">{email}</span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: accentGold }} />
+                        <span>{address}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-[11px] text-stone-500">
+                <span>{settings.copyright || `© 2026 ${brandName}. Tous droits réservés.`}</span>
+                <div className="flex flex-wrap items-center gap-4">
+                  <a href={settings.legalUrl || '/a-propos'} onClick={(e) => handleLinkAction(settings.legalUrl || '/a-propos', e)} className="hover:text-stone-300">
+                    {settings.legalLabel || 'Mentions légales'}
+                  </a>
+                  <a href={settings.privacyUrl || '/a-propos'} onClick={(e) => handleLinkAction(settings.privacyUrl || '/a-propos', e)} className="hover:text-stone-300">
+                    {settings.privacyLabel || 'Confidentialité'}
+                  </a>
+                  <a href={settings.sitemapUrl || '/livraison'} onClick={(e) => handleLinkAction(settings.sitemapUrl || '/livraison', e)} className="hover:text-stone-300">
+                    {settings.sitemapLabel || 'CGV & Retours'}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </footer>
+        );
+      })()}
+    </div>
+  );
+}

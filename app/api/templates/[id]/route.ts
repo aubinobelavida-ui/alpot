@@ -267,6 +267,36 @@ export async function GET(
         { day_of_week: 'Dimanche', is_open: 0, open_time: '09:00', close_time: '18:00' }
       ];
       isLandingOnly = false;
+    } else if (template.id === 'tpl-fahrrad-franke') {
+      demoTheme = {
+        primaryColor: '#F28611',
+        secondaryColor: '#0B131E',
+        accentColor: '#F59E0B',
+        buttonColor: '#F28611',
+        buttonTextColor: '#ffffff',
+        fontFamily: 'Montserrat',
+        bodyFont: 'Inter',
+        borderRadius: '12px',
+        currency: 'EUR'
+      };
+      demoCompanyInfo = {
+        companyName: 'FAHRRAD FRANKE',
+        brandName: 'FAHRRAD FRANKE',
+        subtitle: 'E-BIKES & CYCLES PREMIUM',
+        phone: '+33 1 84 60 22 90',
+        email: 'contact@fahrrad-franke.fr',
+        address: '48 Avenue de la République, 75011 Paris',
+        logoUrl: '/images/fahrrad/franke-logo.png',
+        facebookUrl: 'https://facebook.com',
+        instagramUrl: 'https://instagram.com',
+        youtubeUrl: 'https://youtube.com'
+      };
+      demoReviews = [
+        { id: 'rev-ff-1', author_name: 'Marc-Antoine L.', role: 'Achat : KTM Macina Style 820', rating: 5, comment: 'Livré parfaitement réglé en 4 jours. Batterie 800 Wh impressionnante sur mes trajets quotidiens.', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80', is_published: 1 },
+        { id: 'rev-ff-2', author_name: 'Claire V.', role: 'Achat : Cube Cargo Sport Hybrid', rating: 5, comment: 'Conseils irréprochables pour choisir notre vélo cargo familial. Les enfants adorent !', avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', is_published: 1 },
+        { id: 'rev-ff-3', author_name: 'Julien R.', role: 'Achat : KTM Macina Scarp SX', rating: 5, comment: 'Superbe VTT carbone ultra réactif en montée. Service client très disponible.', avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80', is_published: 1 }
+      ];
+      isLandingOnly = false;
     }
 
     return NextResponse.json(

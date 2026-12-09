@@ -1,8 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite, buildHairSalonPages, buildPlumberArtisanPages } from '@/lib/db';
+import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite, syncBojejeaFahrradSite, buildHairSalonPages, buildPlumberArtisanPages } from '@/lib/db';
+import { buildFahrradEcommercePages } from '@/lib/fahrrad-catalog';
 import { hydrateSiteFromCloud } from '@/lib/cloud-sync';
 import SectionRenderer from '@/components/editor/SectionRenderer';
+import StorefrontCartShell from '@/components/ecommerce/StorefrontCartShell';
 import Link from 'next/link';
 import { Sparkles, Globe, Phone, Mail, MapPin, AlertCircle, Home, LayoutDashboard } from 'lucide-react';
 
@@ -164,6 +166,21 @@ export default async function PublicPublishedSitePage({
         `).get(slug, slug) as any;
       } catch (e) {
         console.warn('syncBojejeaPlumberSite fallback error:', e);
+      }
+    }
+
+    if (!site && (slug.toLowerCase().includes('fahrrad') || slug.toLowerCase().includes('franke'))) {
+      try {
+        syncBojejeaFahrradSite(db);
+        site = db.prepare(`
+          SELECT * FROM site_instances
+          WHERE id = 'site-bojejea-fahrrad'
+             OR LOWER(subdomain_slug) = 'fahrrad-franke'
+             OR LOWER(subdomain_slug) = LOWER(?)
+             OR id = ?
+        `).get(slug, slug) as any;
+      } catch (e) {
+        console.warn('syncBojejeaFahrradSite fallback error:', e);
       }
     }
   }
@@ -364,7 +381,16 @@ export default async function PublicPublishedSitePage({
   if (formattedSections.length === 0) {
     try {
       const isPlumberSite = site?.template_id === 'tpl-aqua-pro-plombier';
-      const blueprintPages = isPlumberSite
+      const isFahrradSite = site?.template_id === 'tpl-fahrrad-franke';
+      const blueprintPages = isFahrradSite
+        ? buildFahrradEcommercePages({
+            brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'FAHRRAD FRANKE',
+            subtitle: companyInfo?.subtitle || 'E-BIKES & CYCLES PREMIUM',
+            phone: companyInfo?.phone || '+33 1 84 60 22 90',
+            email: companyInfo?.email || 'contact@fahrrad-franke.fr',
+            address: companyInfo?.address || '48 Avenue de la République, 75011 Paris'
+          })
+        : isPlumberSite
         ? buildPlumberArtisanPages({
             templateId: 'tpl-aqua-pro-plombier',
             brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'AQUA PRO',
@@ -448,15 +474,29 @@ export default async function PublicPublishedSitePage({
 
       {/* Published Site Content */}
       <main className="flex-1">
-        {plainSections.map((section: any) => (
-          <SectionRenderer
-            key={section.id}
-            section={section}
-            siteTheme={plainTheme}
-            siteData={plainSiteData}
-            isEditor={false}
-          />
-        ))}
+        {(site.template_id === 'tpl-fahrrad-franke' || site.type === 'ECOMMERCE') ? (
+          <StorefrontCartShell siteId={site.id} currency={plainTheme?.currency || 'EUR'} isEditor={false}>
+            {plainSections.map((section: any) => (
+              <SectionRenderer
+                key={section.id}
+                section={section}
+                siteTheme={plainTheme}
+                siteData={plainSiteData}
+                isEditor={false}
+              />
+            ))}
+          </StorefrontCartShell>
+        ) : (
+          plainSections.map((section: any) => (
+            <SectionRenderer
+              key={section.id}
+              section={section}
+              siteTheme={plainTheme}
+              siteData={plainSiteData}
+              isEditor={false}
+            />
+          ))
+        )}
       </main>
 
     </div>

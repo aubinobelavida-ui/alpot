@@ -41,6 +41,7 @@ import {
   Home,
   ChevronDown
 } from 'lucide-react';
+import FahrradSectionRenderer from '@/components/ecommerce/FahrradSectionRenderer';
 
 interface SectionRendererProps {
   section: {
@@ -144,6 +145,20 @@ export default function SectionRenderer({
   const isPlumberVariant =
     settings.layoutVariant === 'plumber' &&
     (!siteData?.templateId || siteData.templateId === 'tpl-aqua-pro-plombier');
+  const isFahrradVariant =
+    settings.layoutVariant === 'fahrrad' &&
+    (!siteData?.templateId || siteData.templateId === 'tpl-fahrrad-franke');
+  const fahrradSectionTypes = [
+    'header',
+    'hero',
+    'features',
+    'categories_grid',
+    'products_grid',
+    'promo_banners',
+    'testimonials',
+    'newsletter',
+    'salon_footer'
+  ];
   const primaryColor = siteTheme?.primaryColor || '#c5a880';
   const secondaryColor = siteTheme?.secondaryColor || '#121214';
   const globalBtnBg = siteTheme?.buttonColor || siteTheme?.primaryColor || '#c5a880';
@@ -1316,6 +1331,21 @@ export default function SectionRenderer({
   };
 
   if (!section || (section.is_hidden && !isEditor)) return null;
+
+  if (isFahrradVariant && fahrradSectionTypes.includes(section.type)) {
+    return (
+      <FahrradSectionRenderer
+        section={section}
+        isSelected={isSelected}
+        onSelect={onSelect}
+        onNavigatePage={onNavigatePage}
+        siteTheme={siteTheme}
+        siteData={siteData}
+        isEditor={isEditor}
+        previewViewport={previewViewport}
+      />
+    );
+  }
 
   // Wrapper for selection outline in editor
   const wrapperClass = isEditor
