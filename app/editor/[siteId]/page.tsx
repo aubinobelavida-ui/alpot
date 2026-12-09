@@ -30,6 +30,7 @@ import {
   FileText,
   AlertCircle,
   Scissors,
+  Wrench,
   Calendar,
   Clock,
   User,
@@ -70,6 +71,7 @@ function VisualEditorContent() {
   // Loading & site state
   const [loading, setLoading] = useState(true);
   const [site, setSite] = useState<any>(null);
+  const isPlumberSite = site?.template_id === 'tpl-aqua-pro-plombier';
   const [pages, setPages] = useState<any[]>([]);
   const [currentPageId, setCurrentPageId] = useState<string>('');
 
@@ -695,18 +697,31 @@ function VisualEditorContent() {
   };
 
   // Reusable Navigation Menu Editor for Header (navLinks) and Footer (footerLinks)
-  const NAV_LINK_PRESETS = [
-    ...pages.map((p: any) => ({
-      label: `Page : ${p.title}`,
-      url: p.is_home || !p.slug ? '/' : `/${p.slug}`
-    })),
-    { label: 'Section : Prestations', url: '#prestations' },
-    { label: 'Section : Notre équipe', url: '#equipe' },
-    { label: 'Section : Galerie', url: '#galerie' },
-    { label: 'Section : Avis', url: '#avis' },
-    { label: 'Section : Contact', url: '#contact' },
-    { label: 'Action : Réserver', url: '/reservation' }
-  ];
+  const NAV_LINK_PRESETS = isPlumberSite
+    ? [
+        ...pages.map((p: any) => ({
+          label: `Page : ${p.title}`,
+          url: p.is_home || !p.slug ? '/' : `/${p.slug}`
+        })),
+        { label: 'Section : Services', url: '#services' },
+        { label: 'Section : À propos', url: '#apropos' },
+        { label: 'Section : Réalisations', url: '#realisations' },
+        { label: 'Section : Avis clients', url: '#avis' },
+        { label: 'Section : Contact / Devis', url: '#contact' },
+        { label: 'Action : Demander un devis', url: '/contact' }
+      ]
+    : [
+        ...pages.map((p: any) => ({
+          label: `Page : ${p.title}`,
+          url: p.is_home || !p.slug ? '/' : `/${p.slug}`
+        })),
+        { label: 'Section : Prestations', url: '#prestations' },
+        { label: 'Section : Notre équipe', url: '#equipe' },
+        { label: 'Section : Galerie', url: '#galerie' },
+        { label: 'Section : Avis', url: '#avis' },
+        { label: 'Section : Contact', url: '#contact' },
+        { label: 'Action : Réserver', url: '/reservation' }
+      ];
 
   const renderNavLinksEditor = (
     settingKey: 'navLinks' | 'footerLinks',
@@ -1152,8 +1167,14 @@ function VisualEditorContent() {
             <span className="font-extrabold text-sm text-slate-900 tracking-tight truncate max-w-[180px] lg:max-w-[260px]">
               {site.companyInfo?.brandName || site.name?.split('—')[0]?.trim() || site.name}
             </span>
-            <span className="hidden xl:inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-              Salon Studio
+            <span
+              className={`hidden xl:inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                isPlumberSite
+                  ? 'bg-sky-50 text-sky-700 border-sky-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+              }`}
+            >
+              {isPlumberSite ? 'Artisan Studio' : 'Salon Studio'}
             </span>
           </div>
         </div>
@@ -1527,12 +1548,12 @@ function VisualEditorContent() {
                 <button
                   onClick={() => setActiveNavTab('salon')}
                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${activeNavTab === 'salon'
-                    ? 'bg-amber-600 text-white shadow-sm'
+                    ? (isPlumberSite ? 'bg-sky-600 text-white shadow-sm' : 'bg-amber-600 text-white shadow-sm')
                     : 'text-slate-400 hover:text-slate-800 hover:bg-slate-50'
                     }`}
-                  title="Modules Salon (Prestations, Équipe, Horaires, RDV)"
+                  title={isPlumberSite ? 'Modules Artisan (Interventions, Techniciens, Horaires, Devis)' : 'Modules Salon (Prestations, Équipe, Horaires, RDV)'}
                 >
-                  <Scissors className="w-4 h-4" />
+                  {isPlumberSite ? <Wrench className="w-4 h-4" /> : <Scissors className="w-4 h-4" />}
                 </button>
 
                 <div className="flex-1" />
@@ -1594,276 +1615,469 @@ function VisualEditorContent() {
                   </div>
                 )}
 
-                {/* DRAWER CONTENT A: CATEGORIZED BLOCS / LAYOUTS (Compact ~235px) */}
+                {/* DRAWER CONTENT A: CATEGORIZED BLOCS / LAYOUTS (Strictement isolés par thème) */}
                 {activeNavTab === 'layouts' && (
                   <div className="flex-1 overflow-y-auto p-2.5 space-y-3.5 text-xs">
+                    {isPlumberSite ? (
+                      <>
+                        <div className="space-y-1.5">
+                          <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
+                            Blocs Spécifiques Artisan
+                          </span>
 
-                    {/* Category: Blocs Salon & Rituels */}
-                    <div className="space-y-1.5">
-                      <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
-                        Blocs Spécifiques Salon
-                      </span>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              onClick={() => handleAddSection(
+                                'services_featured',
+                                'Nos Services Plomberie',
+                                { layoutVariant: 'plumber', tagline: '', heading: 'Nos services de plomberie', description: 'Des solutions sur mesure pour votre maison', maxItems: 4, showPrices: false, cardClickLink: '/contact' },
+                                { bgColor: '#ffffff', paddingTop: '64px', paddingBottom: '64px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600 shadow-xs group-hover:scale-105">
+                                <Wrench className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Services</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">4 interventions clés</span>
+                            </button>
 
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {/* 04 Prestations Vedettes */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'services_featured',
-                            'Prestations Vedettes',
-                            { tagline: 'CARTE DES SOINS', heading: 'Nos Prestations Vedettes', description: 'Chaque soin inclut un shampoing massant relaxant.' },
-                            { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-700 shadow-xs group-hover:scale-105">
-                            <Scissors className="w-3.5 h-3.5" />
+                            <button
+                              onClick={() => handleAddSection(
+                                'features',
+                                'Pourquoi nous choisir ?',
+                                {
+                                  layoutVariant: 'plumber',
+                                  heading: 'Pourquoi nous choisir ?',
+                                  description: 'Un service de qualité, pour votre satisfaction.',
+                                  items: [
+                                    { icon: 'ShieldCheck', title: 'Travail soigné et professionnel', description: '' },
+                                    { icon: 'Clock', title: 'Réactivité et ponctualité', description: '' },
+                                    { icon: 'Euro', title: 'Devis clair et transparent', description: '' },
+                                    { icon: 'Handshake', title: 'Accompagnement personnalisé', description: '' }
+                                  ]
+                                },
+                                { bgColor: '#edf6fc', paddingTop: '56px', paddingBottom: '56px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600 shadow-xs group-hover:scale-105">
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Engagements</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">4 garanties</span>
+                            </button>
+
+                            <button
+                              onClick={() => handleAddSection(
+                                'contact_form',
+                                'Demande de Devis',
+                                { tagline: 'DEVIS GRATUIT', heading: 'Décrivez votre besoin', description: 'Un artisan vous rappelle rapidement pour fixer un créneau d’intervention.', buttonText: 'Envoyer ma demande de devis', showContactInfo: true },
+                                { bgColor: '#ffffff', paddingTop: '64px', paddingBottom: '64px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex items-center gap-2 transition-all group col-span-2"
+                            >
+                              <div className="w-7 h-7 rounded-lg bg-[#008bd2] text-white flex items-center justify-center shadow-xs shrink-0">
+                                <Mail className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="truncate">
+                                <div className="font-bold text-slate-900 text-[10px] truncate">Formulaire Devis Rapide</div>
+                                <span className="text-[9px] text-slate-500 block truncate">Intervention & dépannage</span>
+                              </div>
+                            </button>
                           </div>
-                          <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Prestations</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Tarifs & durées</span>
-                        </button>
+                        </div>
 
-                        {/* 06 Notre Équipe */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'team',
-                            'Notre Équipe',
-                            { tagline: 'EXPERTS PASSIONNÉS', heading: 'Rencontrez Nos Maîtres Artisans', description: 'Une équipe de coiffeurs et barbiers dévoués.' },
-                            { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-blue-600 shadow-xs group-hover:scale-105">
-                            <User className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Notre Équipe</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Profils coiffeurs</span>
-                        </button>
+                        <div className="space-y-1.5">
+                          <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
+                            Blocs Principaux
+                          </span>
 
-                        {/* 10 Booking Engine */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'booking_engine',
-                            'Réservation en Ligne',
-                            { badgeText: 'Réservation en Temps Réel', heading: 'Réservez votre créneau en ligne', subtitle: 'Sélectionnez votre prestation, votre coiffeur et confirmez votre créneau.' },
-                            { bgColor: '#faf8f5', paddingTop: '60px', paddingBottom: '80px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex items-center gap-2 transition-all group col-span-2"
-                        >
-                          <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
-                            <Calendar className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="truncate">
-                            <div className="font-bold text-slate-900 text-[10px] truncate">Module Réservation</div>
-                            <span className="text-[9px] text-slate-500 block truncate">Parcours en 4 étapes</span>
-                          </div>
-                        </button>
-                      </div>
-                    </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              onClick={() => handleAddSection(
+                                'header',
+                                'En-tête Artisan',
+                                { layoutVariant: 'plumber', brandName: site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'AQUA PRO', phoneSubtext: 'Appel gratuit', ctaButtonText: 'Demander un devis', ctaButtonLink: '/contact' },
+                                { bgColor: '#ffffff', textColor: '#052c52' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Layout className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">En-tête</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Logo & devis</span>
+                            </button>
 
-                    {/* Category: Blocs Essentiels */}
-                    <div className="space-y-1.5">
-                      <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
-                        Blocs Principaux
-                      </span>
+                            <button
+                              onClick={() => handleAddSection(
+                                'hero',
+                                'Bannière Artisan',
+                                { layoutVariant: 'plumber', titlePrefix: 'Votre confort,', titleAccent: 'notre priorité', subtitle: 'Un artisan plombier à votre service pour tous vos travaux.', ctaPrimaryText: 'Appeler maintenant', ctaSecondaryText: 'Demander un devis', ctaSecondaryLink: '/contact', bgImageUrl: '/images/plombier/hero-faucet.png', accentColor: '#008bd2' },
+                                { bgColor: '#052c52', paddingTop: '60px', paddingBottom: '60px', textColor: '#ffffff' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600 shadow-xs">
+                                <Sparkles className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Hero Artisan</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Bannière vague</span>
+                            </button>
 
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {/* 01 Header */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'header',
-                            'En-tête & Menu',
-                            { brandName: site?.name?.split('—')[0]?.trim() || 'Mon Salon', ctaButtonText: 'Prendre Rendez-vous' },
-                            { bgColor: '#ffffff', textColor: '#0f172a' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                            <Layout className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">En-tête</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Logo & menu</span>
-                        </button>
+                            <button
+                              onClick={() => handleAddSection(
+                                'presentation',
+                                'Un artisan de confiance',
+                                { layoutVariant: 'plumber', tagline: '', heading: 'Un artisan de confiance', description: 'Fort de plusieurs années d’expérience, nous intervenons rapidement en neuf comme en rénovation.', buttonText: 'En savoir plus', buttonLink: '/a-propos', imageUrl: '/images/plombier/about-bathroom.png', highlights: ['Intervention rapide', 'Matériel de qualité', 'Respect des délais'] },
+                                { bgColor: '#ffffff', paddingTop: '64px', paddingBottom: '64px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <FileText className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">À propos</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Confiance & chantier</span>
+                            </button>
 
-                        {/* 02 Hero */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'hero',
-                            'Hero Bannière',
-                            { title: 'Titre de votre salon', subtitle: 'Une atmosphère exclusive pour sublimer votre style.', ctaPrimaryText: 'Réserver un créneau', bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80', overlayOpacity: 55 },
-                            { paddingTop: '90px', paddingBottom: '90px', textColor: '#ffffff' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                            <Sparkles className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière Hero</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Grande photo</span>
-                        </button>
+                            <button
+                              onClick={() => handleAddSection(
+                                'gallery',
+                                'Nos Réalisations',
+                                { tagline: 'CHANTIERS RÉCENTS', heading: 'Nos dernières réalisations' },
+                                { bgColor: '#ffffff', paddingTop: '64px', paddingBottom: '64px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Maximize2 className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Réalisations</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Photos chantiers</span>
+                            </button>
 
-                        {/* 03 Présentation Salon */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'presentation',
-                            'Présentation du Salon',
-                            { tagline: 'NOTRE MAISON', heading: 'Un savoir-faire d’artisanat', description: 'Une passion du geste juste et des finitions soignées.', imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80' },
-                            { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                            <FileText className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Présentation</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Histoire & photo</span>
-                        </button>
+                            <button
+                              onClick={() => handleAddSection(
+                                'testimonials',
+                                'Ils nous font confiance',
+                                { layoutVariant: 'plumber', heading: 'Ils nous font confiance' },
+                                { bgColor: '#f8fafc', paddingTop: '64px', paddingBottom: '64px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-500 shadow-xs">
+                                <Star className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Avis Clients</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Notes & maisons</span>
+                            </button>
 
-                        {/* 05 Galerie */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'gallery',
-                            'Galerie Photos',
-                            { tagline: 'RÉALISATIONS', heading: 'Nos Coupes & Réalisations' },
-                            { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                            <Maximize2 className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Galerie</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Photos réalisations</span>
-                        </button>
+                            <button
+                              onClick={() => handleAddSection(
+                                'cta_banner',
+                                'Bandeau Urgence',
+                                { layoutVariant: 'plumber', title: 'Besoin d’un plombier rapidement ?', subtitle: 'Contactez-nous dès maintenant pour un devis gratuit.', buttonText: site?.companyInfo?.phone || '06 12 34 56 78', buttonLink: 'tel:0612345678' },
+                                { bgColor: '#052c52', textColor: '#ffffff', paddingTop: '32px', paddingBottom: '32px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-500 shadow-xs">
+                                <Send className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bandeau Urgence</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Appel rapide</span>
+                            </button>
 
-                        {/* 07 Témoignages */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'testimonials',
-                            'Avis & Témoignages',
-                            { tagline: 'AVIS CERTIFIÉS', heading: 'Ce que pensent nos clients', items: [{ author: 'Julien B.', content: 'Coupe remarquable et détente absolue.', rating: 5 }] },
-                            { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-500 shadow-xs">
-                            <Star className="w-3.5 h-3.5" />
+                            <button
+                              onClick={() => handleAddSection(
+                                'salon_footer',
+                                'Pied de Page Artisan',
+                                { layoutVariant: 'plumber', tagline: 'Votre artisan plombier de confiance.', serviceArea: 'Toute la région', copyright: `© ${new Date().getFullYear()} ${site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'AQUA PRO'}. Tous droits réservés.` },
+                                { bgColor: '#052647', textColor: '#e2e8f0' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group col-span-2"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Clock className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Pied de Page Artisan</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Zone d’intervention & contact</span>
+                            </button>
                           </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Témoignages</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Avis clients 5*</span>
-                        </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Category: Blocs Salon & Rituels */}
+                        <div className="space-y-1.5">
+                          <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
+                            Blocs Spécifiques Salon
+                          </span>
 
-                        {/* 09 Footer & Horaires */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'salon_footer',
-                            'Pied de Page & Horaires',
-                            { copyright: `© ${new Date().getFullYear()} ${site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'Mon Salon'}.` },
-                            { bgColor: '#121214', textColor: '#94a3b8' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
-                            <Clock className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Pied de Page</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Horaires & contact</span>
-                        </button>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {/* 04 Prestations Vedettes */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'services_featured',
+                                'Prestations Vedettes',
+                                { tagline: 'CARTE DES SOINS', heading: 'Nos Prestations Vedettes', description: 'Chaque soin inclut un shampoing massant relaxant.' },
+                                { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-700 shadow-xs group-hover:scale-105">
+                                <Scissors className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Prestations</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Tarifs & durées</span>
+                            </button>
 
-                        {/* 08 CTA Banner */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'cta_banner',
-                            'Bannière Appel à l’Action',
-                            { title: 'Prenez rendez-vous dès aujourd’hui', subtitle: 'Offrez-vous une expérience beauté unique.', buttonText: 'Réserver maintenant', buttonLink: '/reservation', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
-                            { bgColor: '#121214', textColor: '#ffffff', paddingTop: '60px', paddingBottom: '60px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-600 shadow-xs">
-                            <Send className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière CTA</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Appel à l’action</span>
-                        </button>
+                            {/* 06 Notre Équipe */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'team',
+                                'Notre Équipe',
+                                { tagline: 'EXPERTS PASSIONNÉS', heading: 'Rencontrez Nos Maîtres Artisans', description: 'Une équipe de coiffeurs et barbiers dévoués.' },
+                                { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-blue-600 shadow-xs group-hover:scale-105">
+                                <User className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] leading-tight truncate w-full">Notre Équipe</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Profils coiffeurs</span>
+                            </button>
 
-                        {/* Hero Simple (sous-pages) */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'hero_simple',
-                            'Bannière Simple',
-                            { tagline: 'NOTRE MAISON', title: 'Titre de la page', subtitle: 'Une présentation claire et élégante pour vos visiteurs.', ctaPrimaryText: 'Prendre rendez-vous', ctaPrimaryLink: '/reservation', bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80', overlayOpacity: 55 },
-                            { bgColor: '#0f172a', textColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-xs">
-                            <Type className="w-3.5 h-3.5" />
+                            {/* 10 Booking Engine */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'booking_engine',
+                                'Réservation en Ligne',
+                                { badgeText: 'Réservation en Temps Réel', heading: 'Réservez votre créneau en ligne', subtitle: 'Sélectionnez votre prestation, votre coiffeur et confirmez votre créneau.' },
+                                { bgColor: '#faf8f5', paddingTop: '60px', paddingBottom: '80px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex items-center gap-2 transition-all group col-span-2"
+                            >
+                              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                                <Calendar className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="truncate">
+                                <div className="font-bold text-slate-900 text-[10px] truncate">Module Réservation</div>
+                                <span className="text-[9px] text-slate-500 block truncate">Parcours en 4 étapes</span>
+                              </div>
+                            </button>
                           </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière Simple</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">En-tête de page</span>
-                        </button>
+                        </div>
 
-                        {/* Points Clés / Engagements */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'features',
-                            'Points Clés & Valeurs',
-                            {
-                              tagline: 'NOS ENGAGEMENTS',
-                              heading: 'Pourquoi nous choisir',
-                              description: 'Des standards de qualité reconnus au service de votre image.',
-                              items: [
-                                { icon: 'ShieldCheck', title: 'Qualité Certifiée', description: 'Des produits rigoureusement sélectionnés.' },
-                                { icon: 'Sparkles', title: 'Savoir-Faire', description: 'Des techniques actuelles et sur-mesure.' },
-                                { icon: 'Award', title: 'Satisfaction', description: 'Votre confort avant tout.' }
-                              ]
-                            },
-                            { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-emerald-600 shadow-xs">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Points Clés</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Valeurs & atouts</span>
-                        </button>
+                        {/* Category: Blocs Essentiels */}
+                        <div className="space-y-1.5">
+                          <span className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400 block">
+                            Blocs Principaux
+                          </span>
 
-                        {/* Grille Produits Boutique */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'products_grid',
-                            'Catalogue Produits',
-                            { tagline: 'E-BOUTIQUE', heading: 'Nos Produits & Soins', description: 'Découvrez notre sélection disponible en boutique.', maxItems: 8 },
-                            { bgColor: '#faf8f5', paddingTop: '70px', paddingBottom: '70px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-violet-600 shadow-xs">
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Produits</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Grille boutique</span>
-                        </button>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {/* 01 Header */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'header',
+                                'En-tête & Menu',
+                                { brandName: site?.name?.split('—')[0]?.trim() || 'Mon Salon', ctaButtonText: 'Prendre Rendez-vous' },
+                                { bgColor: '#ffffff', textColor: '#0f172a' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Layout className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">En-tête</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Logo & menu</span>
+                            </button>
 
-                        {/* Formulaire de Contact */}
-                        <button
-                          onClick={() => handleAddSection(
-                            'contact_form',
-                            'Formulaire de Contact',
-                            { tagline: 'CONTACT DIRECT', heading: 'Envoyez-nous un message', description: 'Notre équipe vous répond rapidement.', buttonText: 'Envoyer le message', showContactInfo: true },
-                            { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
-                          )}
-                          className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600 shadow-xs">
-                            <Mail className="w-3.5 h-3.5" />
+                            {/* 02 Hero */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'hero',
+                                'Hero Bannière',
+                                { title: 'Titre de votre salon', subtitle: 'Une atmosphère exclusive pour sublimer votre style.', ctaPrimaryText: 'Réserver un créneau', bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80', overlayOpacity: 55 },
+                                { paddingTop: '90px', paddingBottom: '90px', textColor: '#ffffff' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Sparkles className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière Hero</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Grande photo</span>
+                            </button>
+
+                            {/* 03 Présentation Salon */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'presentation',
+                                'Présentation du Salon',
+                                { tagline: 'NOTRE MAISON', heading: 'Un savoir-faire d’artisanat', description: 'Une passion du geste juste et des finitions soignées.', imageUrl: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80' },
+                                { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <FileText className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Présentation</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Histoire & photo</span>
+                            </button>
+
+                            {/* 05 Galerie */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'gallery',
+                                'Galerie Photos',
+                                { tagline: 'RÉALISATIONS', heading: 'Nos Coupes & Réalisations' },
+                                { bgColor: '#ffffff', paddingTop: '80px', paddingBottom: '80px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Maximize2 className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Galerie</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Photos réalisations</span>
+                            </button>
+
+                            {/* 07 Témoignages */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'testimonials',
+                                'Avis & Témoignages',
+                                { tagline: 'AVIS CERTIFIÉS', heading: 'Ce que pensent nos clients', items: [{ author: 'Julien B.', content: 'Coupe remarquable et détente absolue.', rating: 5 }] },
+                                { bgColor: '#f8fafc', paddingTop: '80px', paddingBottom: '80px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-500 shadow-xs">
+                                <Star className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Témoignages</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Avis clients 5*</span>
+                            </button>
+
+                            {/* 09 Footer & Horaires */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'salon_footer',
+                                'Pied de Page & Horaires',
+                                { copyright: `© ${new Date().getFullYear()} ${site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'Mon Salon'}.` },
+                                { bgColor: '#121214', textColor: '#94a3b8' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-xs">
+                                <Clock className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Pied de Page</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Horaires & contact</span>
+                            </button>
+
+                            {/* 08 CTA Banner */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'cta_banner',
+                                'Bannière Appel à l’Action',
+                                { title: 'Prenez rendez-vous dès aujourd’hui', subtitle: 'Offrez-vous une expérience beauté unique.', buttonText: 'Réserver maintenant', buttonLink: '/reservation', imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80' },
+                                { bgColor: '#121214', textColor: '#ffffff', paddingTop: '60px', paddingBottom: '60px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-amber-600 shadow-xs">
+                                <Send className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière CTA</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Appel à l’action</span>
+                            </button>
+
+                            {/* Hero Simple (sous-pages) */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'hero_simple',
+                                'Bannière Simple',
+                                { tagline: 'NOTRE MAISON', title: 'Titre de la page', subtitle: 'Une présentation claire et élégante pour vos visiteurs.', ctaPrimaryText: 'Prendre rendez-vous', ctaPrimaryLink: '/reservation', bgImageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1400&q=80', overlayOpacity: 55 },
+                                { bgColor: '#0f172a', textColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-xs">
+                                <Type className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Bannière Simple</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">En-tête de page</span>
+                            </button>
+
+                            {/* Points Clés / Engagements */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'features',
+                                'Points Clés & Valeurs',
+                                {
+                                  tagline: 'NOS ENGAGEMENTS',
+                                  heading: 'Pourquoi nous choisir',
+                                  description: 'Des standards de qualité reconnus au service de votre image.',
+                                  items: [
+                                    { icon: 'ShieldCheck', title: 'Qualité Certifiée', description: 'Des produits rigoureusement sélectionnés.' },
+                                    { icon: 'Sparkles', title: 'Savoir-Faire', description: 'Des techniques actuelles et sur-mesure.' },
+                                    { icon: 'Award', title: 'Satisfaction', description: 'Votre confort avant tout.' }
+                                  ]
+                                },
+                                { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-emerald-600 shadow-xs">
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Points Clés</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Valeurs & atouts</span>
+                            </button>
+
+                            {/* Grille Produits Boutique */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'products_grid',
+                                'Catalogue Produits',
+                                { tagline: 'E-BOUTIQUE', heading: 'Nos Produits & Soins', description: 'Découvrez notre sélection disponible en boutique.', maxItems: 8 },
+                                { bgColor: '#faf8f5', paddingTop: '70px', paddingBottom: '70px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-violet-600 shadow-xs">
+                                <ShoppingBag className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Produits</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Grille boutique</span>
+                            </button>
+
+                            {/* Formulaire de Contact */}
+                            <button
+                              onClick={() => handleAddSection(
+                                'contact_form',
+                                'Formulaire de Contact',
+                                { tagline: 'CONTACT DIRECT', heading: 'Envoyez-nous un message', description: 'Notre équipe vous répond rapidement.', buttonText: 'Envoyer le message', showContactInfo: true },
+                                { bgColor: '#ffffff', paddingTop: '70px', paddingBottom: '70px' }
+                              )}
+                              className="p-2 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl text-left flex flex-col items-start gap-1 transition-all group"
+                            >
+                              <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sky-600 shadow-xs">
+                                <Mail className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="font-bold text-slate-800 text-[10px] truncate w-full">Formulaire</div>
+                              <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Contact & devis</span>
+                            </button>
                           </div>
-                          <div className="font-bold text-slate-800 text-[10px] truncate w-full">Formulaire</div>
-                          <span className="text-[9px] text-slate-400 block leading-none truncate w-full">Contact & devis</span>
-                        </button>
-                      </div>
-                    </div>
+                        </div>
+                      </>
+                    )}
 
                     {/* Arborescence des sections actives sur la page */}
                     <div className="pt-4 border-t border-slate-200 space-y-2">
@@ -2512,31 +2726,6 @@ function VisualEditorContent() {
                               {/* DÉDIÉ 01. EN-TÊTE & NAVIGATION : LOGO, NOM COMMERCIAL, MENUS, BOUTON, TOP BAR */}
                               {selectedSection.type === 'header' ? (
                                 <div className="space-y-4">
-                                  {/* Style d'en-tête */}
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’en-tête</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Classique' },
-                                        { id: 'plumber', label: 'Artisan Plombier' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
                                   {/* Section 1 : Logo & Identité Visuelle */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                                     <div className="flex items-center justify-between border-b border-stone-200 pb-2">
@@ -2658,7 +2847,7 @@ function VisualEditorContent() {
                                       />
                                     </div>
 
-                                    {selectedSection.settings?.layoutVariant === 'plumber' && (
+                                    {isPlumberSite && (
                                       <div>
                                         <label className="block text-[11px] font-bold text-stone-700 mb-1">
                                           Sous-texte téléphone
@@ -2677,14 +2866,23 @@ function VisualEditorContent() {
                                   {/* Section 2 : Menus de navigation de l'En-tête */}
                                   {renderNavLinksEditor(
                                     'navLinks',
-                                    [
-                                      { label: 'Accueil', url: '/' },
-                                      { label: 'Prestations', url: '#prestations' },
-                                      { label: 'Notre équipe', url: '#equipe' },
-                                      { label: 'Galerie', url: '#galerie' },
-                                      { label: 'Avis', url: '#avis' },
-                                      { label: 'Contact', url: '#contact' }
-                                    ],
+                                    isPlumberSite
+                                      ? [
+                                          { label: 'Accueil', url: '/' },
+                                          { label: 'Services', url: '/services' },
+                                          { label: 'À propos', url: '/a-propos' },
+                                          { label: 'Réalisations', url: '/realisations' },
+                                          { label: 'Avis clients', url: '/#avis' },
+                                          { label: 'Contact', url: '/contact' }
+                                        ]
+                                      : [
+                                          { label: 'Accueil', url: '/' },
+                                          { label: 'Prestations', url: '#prestations' },
+                                          { label: 'Notre équipe', url: '#equipe' },
+                                          { label: 'Galerie', url: '#galerie' },
+                                          { label: 'Avis', url: '#avis' },
+                                          { label: 'Contact', url: '#contact' }
+                                        ],
                                     'Menu de navigation (En-tête)'
                                   )}
 
@@ -2776,35 +2974,10 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'hero' ? (
                                 <div className="space-y-4">
-                                  {/* Style de bannière Hero */}
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style de bannière</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Classique Carrousel' },
-                                        { id: 'plumber', label: 'Artisan Split Vague' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
-                                  {selectedSection.settings?.layoutVariant === 'plumber' ? (
+                                  {isPlumberSite ? (
                                     <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3.5">
                                       <div className="border-b border-stone-200 pb-2">
-                                        <span className="text-xs font-bold text-stone-900">Bannière Artisan Split Vague</span>
+                                        <span className="text-xs font-bold text-stone-900">Bannière Principale</span>
                                       </div>
 
                                       <div>
@@ -3381,48 +3554,26 @@ function VisualEditorContent() {
                                 </div>
                               ) : (selectedSection.type === 'salon_footer' || selectedSection.type === 'footer') ? (
                                 <div className="space-y-4">
-                                  {/* Style de pied de page */}
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style de pied de page</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Classique' },
-                                        { id: 'plumber', label: 'Artisan 5 Colonnes' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                    {selectedSection.settings?.layoutVariant === 'plumber' && (
-                                      <div className="space-y-2.5 pt-2 border-t border-stone-200">
-                                        <div>
-                                          <label className="block text-[10px] font-bold text-stone-600 mb-1">Slogan court italique</label>
-                                          <input
-                                            type="text"
-                                            value={selectedSection.settings?.tagline !== undefined ? selectedSection.settings.tagline : 'Votre artisan plombier de confiance.'}
-                                            onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
-                                            className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
-                                          />
-                                        </div>
-                                        <div>
-                                          <label className="block text-[10px] font-bold text-stone-600 mb-1">Zone d’intervention</label>
-                                          <input
-                                            type="text"
-                                            value={selectedSection.settings?.serviceArea !== undefined ? selectedSection.settings.serviceArea : 'Toute la région'}
-                                            onChange={(e) => updateSelectedSetting('serviceArea', e.target.value)}
-                                            className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
-                                          />
+                                  {isPlumberSite && (
+                                    <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                      <span className="text-[11px] font-bold text-stone-700 block">Informations Artisan (Pied de page)</span>
+                                      <div>
+                                        <label className="block text-[10px] font-bold text-stone-600 mb-1">Slogan court italique</label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.tagline !== undefined ? selectedSection.settings.tagline : 'Votre artisan plombier de confiance.'}
+                                          onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-bold text-stone-600 mb-1">Zone d’intervention</label>
+                                        <input
+                                          type="text"
+                                          value={selectedSection.settings?.serviceArea !== undefined ? selectedSection.settings.serviceArea : 'Toute la région'}
+                                          onChange={(e) => updateSelectedSetting('serviceArea', e.target.value)}
+                                          className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500"
+                                        />
                                         </div>
                                         <div>
                                           <label className="block text-[10px] font-bold text-stone-600 mb-1">Horaires affichés</label>
@@ -3451,9 +3602,8 @@ function VisualEditorContent() {
                                             className="w-4 h-4 accent-amber-600 cursor-pointer"
                                           />
                                         </label>
-                                      </div>
-                                    )}
-                                  </div>
+                                    </div>
+                                  )}
 
                                   {/* Bloc 1 : Identité & Coordonnées globales */}
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
@@ -3689,31 +3839,6 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'presentation' ? (
                                 <div className="space-y-4">
-                                  {/* Style de mise en page */}
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style de mise en page</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Classique' },
-                                        { id: 'plumber', label: 'Artisan Confiance' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Présentation / À propos</span>
@@ -3744,7 +3869,7 @@ function VisualEditorContent() {
                                         rows={4}
                                         value={selectedSection.settings?.description !== undefined ? selectedSection.settings.description : ''}
                                         onChange={(e) => updateSelectedSetting('description', e.target.value)}
-                                        placeholder="Présentez votre salon..."
+                                        placeholder={isPlumberSite ? 'Présentez votre entreprise...' : 'Présentez votre salon...'}
                                         className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs leading-relaxed outline-none focus:border-amber-500 text-stone-700 resize-y"
                                       />
                                     </div>
@@ -3761,12 +3886,16 @@ function VisualEditorContent() {
                                       value={selectedSection.settings?.imageUrl || ''}
                                       onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
                                       aspectRatio="video"
-                                      quickOptions={[
-                                        { label: 'Salle de Bain Luxe', url: '/images/plombier/about-bathroom.png' },
-                                        { label: 'Robinet Chrome', url: '/images/plombier/hero-faucet.png' },
-                                        { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
-                                        { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' }
-                                      ]}
+                                      quickOptions={isPlumberSite
+                                        ? [
+                                            { label: 'Salle de Bain Luxe', url: '/images/plombier/about-bathroom.png' },
+                                            { label: 'Robinet Chrome', url: '/images/plombier/hero-faucet.png' },
+                                            { label: 'Installation Sanitaire', url: '/images/plombier/service-sanitaire.png' }
+                                          ]
+                                        : [
+                                            { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
+                                            { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' }
+                                          ]}
                                     />
                                   </div>
 
@@ -3998,31 +4127,6 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'services_featured' ? (
                                 <div className="space-y-4">
-                                  {/* Style d'affichage */}
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’affichage</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Salon 6 col.' },
-                                        { id: 'plumber', label: 'Artisan 4 col. Photo + Icône' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Présentation des prestations</span>
@@ -4063,7 +4167,7 @@ function VisualEditorContent() {
                                             type="button"
                                             onClick={() => updateSelectedSetting('maxItems', o.v)}
                                             className={`py-1.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
-                                              (selectedSection.settings?.maxItems ?? (selectedSection.settings?.layoutVariant === 'plumber' ? 4 : 6)) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
+                                              (selectedSection.settings?.maxItems ?? (isPlumberSite ? 4 : 6)) === o.v ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200'
                                             }`}
                                           >
                                             {o.l}
@@ -4075,14 +4179,14 @@ function VisualEditorContent() {
                                       <span>Afficher les tarifs</span>
                                       <input
                                         type="checkbox"
-                                        checked={selectedSection.settings?.layoutVariant === 'plumber'
+                                        checked={isPlumberSite
                                           ? selectedSection.settings?.showPrices === true
                                           : selectedSection.settings?.showPrices !== false}
                                         onChange={(e) => updateSelectedSetting('showPrices', e.target.checked)}
                                         className="w-4 h-4 accent-amber-600"
                                       />
                                     </label>
-                                    {selectedSection.settings?.layoutVariant === 'plumber' && (
+                                    {isPlumberSite && (
                                       <div>
                                         <label className="block text-[10px] font-bold text-stone-600 mb-1">Lien au clic d’une carte</label>
                                         <input
@@ -4115,41 +4219,16 @@ function VisualEditorContent() {
                                   </div>
                                   <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-1.5">
                                     <div className="text-[11px] font-bold text-blue-900">
-                                      Source des prestations : Espace Propriétaire ({(site?.services || []).length})
+                                      Source des {isPlumberSite ? 'services' : 'prestations'} : Espace Propriétaire ({(site?.services || []).length})
                                     </div>
                                     <Link href={`/dashboard/sites/${siteId}`} className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:underline">
                                       <ExternalLink className="w-3 h-3" />
-                                      <span>Gérer les soins et tarifs dans l’Espace Propriétaire</span>
+                                      <span>{isPlumberSite ? 'Gérer les interventions et tarifs' : 'Gérer les soins et tarifs'} dans l’Espace Propriétaire</span>
                                     </Link>
                                   </div>
                                 </div>
                               ) : selectedSection.type === 'testimonials' ? (
                                 <div className="space-y-4">
-                                  {/* Style d'affichage */}
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’affichage</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Classique' },
-                                        { id: 'plumber', label: 'Cartes Artisan' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
                                     <div className="border-b border-stone-200 pb-2">
                                       <span className="text-xs font-bold text-stone-900">Présentation des témoignages</span>
@@ -4218,26 +4297,6 @@ function VisualEditorContent() {
                                   <div className="border-b border-stone-200 pb-2 flex items-center justify-between">
                                     <span className="text-xs font-bold text-stone-900">Bannière Appel à l’Action</span>
                                   </div>
-                                  <div className="grid grid-cols-2 gap-1.5">
-                                    {[
-                                      { id: 'classic', label: 'Pleine largeur' },
-                                      { id: 'plumber', label: 'Bannière Arrondie Artisan' }
-                                    ].map((v) => {
-                                      const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                      return (
-                                        <button
-                                          key={v.id}
-                                          type="button"
-                                          onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                          className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                            isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                          }`}
-                                        >
-                                          {v.label}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
                                   <div>
                                     <label className="block text-[11px] font-bold text-stone-700 mb-1">Titre</label>
                                     <input
@@ -4259,17 +4318,19 @@ function VisualEditorContent() {
                                   <ButtonLinkControl
                                     label="Bouton"
                                     pages={pages}
-                                    buttonText={selectedSection.settings?.buttonText !== undefined ? selectedSection.settings.buttonText : 'Réserver maintenant'}
-                                    buttonLink={selectedSection.settings?.buttonLink !== undefined ? selectedSection.settings.buttonLink : '/reservation'}
+                                    buttonText={selectedSection.settings?.buttonText !== undefined ? selectedSection.settings.buttonText : (isPlumberSite ? '06 12 34 56 78' : 'Réserver maintenant')}
+                                    buttonLink={selectedSection.settings?.buttonLink !== undefined ? selectedSection.settings.buttonLink : (isPlumberSite ? 'tel:0612345678' : '/reservation')}
                                     onTextChange={(t) => updateSelectedSetting('buttonText', t)}
                                     onLinkChange={(l) => updateSelectedSetting('buttonLink', l)}
                                   />
-                                  <ImageFrameControl
-                                    label="Image latérale (optionnelle)"
-                                    value={selectedSection.settings?.imageUrl || ''}
-                                    onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
-                                    aspectRatio="square"
-                                  />
+                                  {!isPlumberSite && (
+                                    <ImageFrameControl
+                                      label="Image latérale (optionnelle)"
+                                      value={selectedSection.settings?.imageUrl || ''}
+                                      onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
+                                      aspectRatio="square"
+                                    />
+                                  )}
                                 </div>
                               ) : selectedSection.type === 'booking_engine' ? (
                                 <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
@@ -4353,29 +4414,6 @@ function VisualEditorContent() {
                                 </div>
                               ) : selectedSection.type === 'features' ? (
                                 <div className="space-y-3">
-                                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
-                                    <span className="text-[11px] font-bold text-stone-700 block">Style d’affichage</span>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                      {[
-                                        { id: 'classic', label: 'Grille cartes' },
-                                        { id: 'plumber', label: 'Bandeau Horizontal Artisan' }
-                                      ].map((v) => {
-                                        const isActive = (selectedSection.settings?.layoutVariant || 'classic') === v.id;
-                                        return (
-                                          <button
-                                            key={v.id}
-                                            type="button"
-                                            onClick={() => updateSelectedSetting('layoutVariant', v.id)}
-                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                                              isActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
-                                            }`}
-                                          >
-                                            {v.label}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
                                   <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
                                     <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Points Clés & Valeurs</span>
                                     <input
@@ -4676,11 +4714,17 @@ function VisualEditorContent() {
                                       onChange={(url) => updateSelectedSettings({ bgImageUrl: url }, true)}
                                       aspectRatio="video"
                                       placeholderText="URL de l'image de fond (ex: https://...)"
-                                      quickOptions={[
-                                        { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
-                                        { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
-                                        { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
-                                      ]}
+                                      quickOptions={isPlumberSite
+                                        ? [
+                                            { label: 'Robinet Chrome', url: '/images/plombier/hero-faucet.png' },
+                                            { label: 'Salle de Bain Luxe', url: '/images/plombier/about-bathroom.png' },
+                                            { label: 'Dépannage Plomberie', url: '/images/plombier/service-depannage.png' }
+                                          ]
+                                        : [
+                                            { label: 'Salon Chic', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80' },
+                                            { label: 'Salon Lumineux', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1920&q=80' },
+                                            { label: 'Minimaliste', url: 'https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?auto=format&fit=crop&w=1920&q=80' }
+                                          ]}
                                     />
                                   )}
 
@@ -4692,12 +4736,19 @@ function VisualEditorContent() {
                                       onChange={(url) => updateSelectedSettings({ imageUrl: url }, true)}
                                       aspectRatio="video"
                                       placeholderText="URL de l'image d'illustration (ex: https://...)"
-                                      quickOptions={[
-                                        { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
-                                        { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
-                                        { label: 'Slide 1', url: '/images/slides/slide-1.png' },
-                                        { label: 'Slide 2', url: '/images/slides/slide-2.png' }
-                                      ]}
+                                      quickOptions={isPlumberSite
+                                        ? [
+                                            { label: 'Salle de Bain Luxe', url: '/images/plombier/about-bathroom.png' },
+                                            { label: 'Installation Sanitaire', url: '/images/plombier/service-sanitaire.png' },
+                                            { label: 'Chauffe-eau', url: '/images/plombier/service-chauffe-eau.png' },
+                                            { label: 'Chauffage', url: '/images/plombier/service-chauffage.png' }
+                                          ]
+                                        : [
+                                            { label: 'Intérieur Salon', url: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=80' },
+                                            { label: 'Fauteuils & Miroirs', url: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=80' },
+                                            { label: 'Slide 1', url: '/images/slides/slide-1.png' },
+                                            { label: 'Slide 2', url: '/images/slides/slide-2.png' }
+                                          ]}
                                     />
                                   )}
                                 </>
@@ -4932,7 +4983,7 @@ function VisualEditorContent() {
                                 type="text"
                                 value={site?.companyInfo?.brandName !== undefined ? site.companyInfo.brandName : (site?.name?.split('—')[0]?.trim() || '')}
                                 onChange={(e) => updateGlobalIdentity({ brandName: e.target.value })}
-                                placeholder="Ex: BENIE COIFFURE"
+                                placeholder={isPlumberSite ? 'Ex: AQUA PRO' : 'Ex: BENIE COIFFURE'}
                                 className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500"
                               />
                             </div>
@@ -4978,48 +5029,93 @@ function VisualEditorContent() {
                             </div>
                           </div>
 
-                          {/* Préréglages de palette */}
+                          {/* Préréglages de palette (strictement isolés par thème) */}
                           <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2">
                             <span className="text-[11px] font-bold text-stone-800 block">Préréglages de palette</span>
                             <div className="grid grid-cols-2 gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => updateGlobalTheme({
-                                  primaryColor: '#008bd2',
-                                  secondaryColor: '#052c52',
-                                  buttonColor: '#f29100',
-                                  buttonTextColor: '#ffffff',
-                                  fontFamily: 'Montserrat',
-                                  bodyFont: 'Inter'
-                                }, true)}
-                                className="p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-all cursor-pointer"
-                              >
-                                <div className="flex items-center gap-1.5 mb-1">
-                                  <span className="w-2.5 h-2.5 rounded-full bg-[#052c52]" />
-                                  <span className="w-2.5 h-2.5 rounded-full bg-[#008bd2]" />
-                                  <span className="w-2.5 h-2.5 rounded-full bg-[#f29100]" />
-                                </div>
-                                <div className="text-[10px] font-bold text-slate-900">AQUA PRO Plomberie</div>
-                              </button>
+                              {isPlumberSite ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateGlobalTheme({
+                                      primaryColor: '#008bd2',
+                                      secondaryColor: '#052c52',
+                                      buttonColor: '#f29100',
+                                      buttonTextColor: '#ffffff',
+                                      fontFamily: 'Montserrat',
+                                      bodyFont: 'Inter'
+                                    }, true)}
+                                    className="p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#052c52]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#008bd2]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#f29100]" />
+                                    </div>
+                                    <div className="text-[10px] font-bold text-slate-900">AQUA PRO Original</div>
+                                  </button>
 
-                              <button
-                                type="button"
-                                onClick={() => updateGlobalTheme({
-                                  primaryColor: '#c5a880',
-                                  secondaryColor: '#121214',
-                                  buttonColor: '#c5a880',
-                                  buttonTextColor: '#1c1917',
-                                  fontFamily: 'Playfair Display',
-                                  bodyFont: 'Inter'
-                                }, true)}
-                                className="p-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-left transition-all cursor-pointer"
-                              >
-                                <div className="flex items-center gap-1.5 mb-1">
-                                  <span className="w-2.5 h-2.5 rounded-full bg-[#121214]" />
-                                  <span className="w-2.5 h-2.5 rounded-full bg-[#c5a880]" />
-                                </div>
-                                <div className="text-[10px] font-bold text-slate-900">HairStudio Luxe</div>
-                              </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateGlobalTheme({
+                                      primaryColor: '#0284c7',
+                                      secondaryColor: '#0f172a',
+                                      buttonColor: '#ea580c',
+                                      buttonTextColor: '#ffffff',
+                                      fontFamily: 'Montserrat',
+                                      bodyFont: 'Inter'
+                                    }, true)}
+                                    className="p-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-left transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#0f172a]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#0284c7]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c]" />
+                                    </div>
+                                    <div className="text-[10px] font-bold text-slate-900">Marine & Cuivre</div>
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateGlobalTheme({
+                                      primaryColor: '#c5a880',
+                                      secondaryColor: '#121214',
+                                      buttonColor: '#c5a880',
+                                      buttonTextColor: '#1c1917',
+                                      fontFamily: 'Playfair Display',
+                                      bodyFont: 'Inter'
+                                    }, true)}
+                                    className="p-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-left transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#121214]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#c5a880]" />
+                                    </div>
+                                    <div className="text-[10px] font-bold text-slate-900">HairStudio Luxe</div>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => updateGlobalTheme({
+                                      primaryColor: '#b08d57',
+                                      secondaryColor: '#1c1917',
+                                      buttonColor: '#b08d57',
+                                      buttonTextColor: '#ffffff',
+                                      fontFamily: 'Cormorant Garamond',
+                                      bodyFont: 'Inter'
+                                    }, true)}
+                                    className="p-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-left transition-all cursor-pointer"
+                                  >
+                                    <div className="flex items-center gap-1.5 mb-1">
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#1c1917]" />
+                                      <span className="w-2.5 h-2.5 rounded-full bg-[#b08d57]" />
+                                    </div>
+                                    <div className="text-[10px] font-bold text-slate-900">Or & Champagne</div>
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
 
@@ -5078,14 +5174,14 @@ function VisualEditorContent() {
                         className={`flex-1 py-1 text-[10px] font-bold rounded-lg ${salonModuleTab === 'services' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
                           }`}
                       >
-                        Soins
+                        {isPlumberSite ? 'Services' : 'Soins'}
                       </button>
                       <button
                         onClick={() => setSalonModuleTab('team')}
                         className={`flex-1 py-1 text-[10px] font-bold rounded-lg ${salonModuleTab === 'team' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
                           }`}
                       >
-                        Équipe
+                        {isPlumberSite ? 'Techniciens' : 'Équipe'}
                       </button>
                       <button
                         onClick={() => setSalonModuleTab('hours')}
@@ -5099,7 +5195,7 @@ function VisualEditorContent() {
                         className={`flex-1 py-1 text-[10px] font-bold rounded-lg ${salonModuleTab === 'bookings' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
                           }`}
                       >
-                        RDV
+                        {isPlumberSite ? 'Devis' : 'RDV'}
                       </button>
                     </div>
 
@@ -5108,10 +5204,10 @@ function VisualEditorContent() {
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-[11px] uppercase tracking-wider text-slate-400">
-                            Prestations du Salon
+                            {isPlumberSite ? 'Interventions Artisan' : 'Prestations du Salon'}
                           </span>
-                          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                            {(site?.services || []).length} soins
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isPlumberSite ? 'text-sky-700 bg-sky-50' : 'text-amber-700 bg-amber-50'}`}>
+                            {(site?.services || []).length} {isPlumberSite ? 'services' : 'soins'}
                           </span>
                         </div>
 
@@ -5226,7 +5322,7 @@ function VisualEditorContent() {
                           type="text"
                           value={site?.companyInfo?.brandName !== undefined ? site.companyInfo.brandName : (site?.name?.split('—')[0]?.trim() || '')}
                           onChange={(e) => updateGlobalIdentity({ brandName: e.target.value })}
-                          placeholder="Ex: BENIE COIFFURE"
+                          placeholder={isPlumberSite ? 'Ex: AQUA PRO' : 'Ex: BENIE COIFFURE'}
                           className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none focus:border-amber-500 text-stone-900"
                         />
                       </div>
@@ -5237,7 +5333,7 @@ function VisualEditorContent() {
                           type="text"
                           value={site?.companyInfo?.subtitle !== undefined ? site.companyInfo.subtitle : ''}
                           onChange={(e) => updateGlobalIdentity({ subtitle: e.target.value })}
-                          placeholder="Ex: Beauté & Élégance"
+                          placeholder={isPlumberSite ? 'Ex: PLOMBERIE & CHAUFFAGE' : 'Ex: Beauté & Élégance'}
                           className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-amber-500 text-stone-700"
                         />
                       </div>
@@ -5372,7 +5468,7 @@ function VisualEditorContent() {
                       </span>
 
                       <div>
-                        <label className="block font-bold text-slate-700 mb-1">Devise du salon</label>
+                        <label className="block font-bold text-slate-700 mb-1">{isPlumberSite ? 'Devise de l’entreprise' : 'Devise du salon'}</label>
                         <select
                           value={site?.globalTheme?.currency || 'EUR'}
                           onChange={(e) => updateGlobalTheme({ currency: e.target.value }, true)}
@@ -5545,6 +5641,7 @@ function VisualEditorContent() {
                     siteTheme={site?.globalTheme}
                     siteData={{
                       siteId: site?.id,
+                      templateId: site?.template_id,
                       subdomain: site?.subdomain_slug,
                       companyInfo: site?.companyInfo,
                       pages: pages.map((p: any) => ({ id: p.id, slug: p.slug, title: p.title, is_home: p.is_home })),

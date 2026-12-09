@@ -295,6 +295,7 @@ function PreviewContent() {
                   }}
                   siteData={{
                     siteId: demoSiteId || undefined,
+                    templateId: template.id,
                     companyInfo: demoCompanyInfo,
                     products: demoProducts,
                     services: demoServices,

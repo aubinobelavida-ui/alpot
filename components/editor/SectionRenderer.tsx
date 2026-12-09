@@ -57,6 +57,7 @@ interface SectionRendererProps {
   siteTheme?: any;
   siteData?: {
     siteId?: string;
+    templateId?: string;
     subdomain?: string;
     companyInfo?: any;
     pages?: Array<{ id: string; slug: string; title: string; is_home?: number }>;
@@ -140,6 +141,9 @@ export default function SectionRenderer({
 }: SectionRendererProps) {
   const settings = section?.settings || {};
   const styles = section?.styles || {};
+  const isPlumberVariant =
+    settings.layoutVariant === 'plumber' &&
+    (!siteData?.templateId || siteData.templateId === 'tpl-aqua-pro-plombier');
   const primaryColor = siteTheme?.primaryColor || '#c5a880';
   const secondaryColor = siteTheme?.secondaryColor || '#121214';
   const globalBtnBg = siteTheme?.buttonColor || siteTheme?.primaryColor || '#c5a880';
@@ -322,10 +326,10 @@ export default function SectionRenderer({
   // État aperçu lightbox pour la mosaïque galerie
   const [previewGalleryItem, setPreviewGalleryItem] = useState<any>(null);
 
-  // Fallback services tailored to layoutVariant ('plumber' vs 'classic')
+  // Fallback services tailored to isPlumberVariant vs classic
   const servicesList = (siteData?.services && siteData.services.length > 0)
     ? siteData.services
-    : settings.layoutVariant === 'plumber'
+    : isPlumberVariant
       ? [
           {
             id: 'srv-plumb-1',
@@ -483,7 +487,7 @@ export default function SectionRenderer({
     : [];
   const reviewsItems = publishedReviews.length > 0
     ? publishedReviews
-    : (settings.items || (settings.layoutVariant === 'plumber'
+    : (settings.items || (isPlumberVariant
       ? [
           {
             author: 'Sophie Martin',
@@ -1392,7 +1396,7 @@ export default function SectionRenderer({
           handleLinkAction(null, ctaLinkVal);
         };
 
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
           const phoneSubtextVal = settings.phoneSubtext !== undefined ? settings.phoneSubtext : 'Appel gratuit';
@@ -1838,7 +1842,7 @@ export default function SectionRenderer({
           02. HERO / GRANDE BANNIÈRE SPLIT 2 COLONNES AVEC SLIDER MULTI-SLIDES
           ========================================================================= */}
       {section.type === 'hero' && (() => {
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const heroTitlePrefix = settings.titlePrefix !== undefined ? settings.titlePrefix : (settings.title || 'Votre confort,');
           const heroTitleAccent = settings.titleAccent !== undefined ? settings.titleAccent : 'notre priorité';
           const heroSubtitle = settings.subtitle !== undefined
@@ -2251,7 +2255,7 @@ export default function SectionRenderer({
           03. NOS PRESTATIONS — GRILLE ADAPTATIVE MOBILE (2) / TABLETTE (3) / DESKTOP (6)
           ========================================================================= */}
       {section.type === 'services_featured' && (() => {
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const maxPlumberServices = Number(settings.maxItems) === 0 ? servicesList.length : (Number(settings.maxItems) || 4);
           const displayedPlumberServices = servicesList.slice(0, maxPlumberServices);
           const showPricesPlumber = settings.showPrices === true;
@@ -2484,7 +2488,7 @@ export default function SectionRenderer({
         const showHighlights = settings.showHighlights !== false && presentationHighlights.length > 0;
         const safeActiveIdx = activeHighlightIndex % Math.max(1, presentationHighlights.length);
 
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
           const plumberChecklist = Array.isArray(settings.highlights) && settings.highlights.length > 0
@@ -3140,7 +3144,7 @@ export default function SectionRenderer({
         const showStars = settings.showStars !== false;
         const showAvatars = settings.showAvatars !== false;
 
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           return (
             <section
               id="avis"
@@ -3276,7 +3280,7 @@ export default function SectionRenderer({
           08. CALL TO ACTION / BANNIÈRE SOMBRE PRE-FOOTER
           ========================================================================= */}
       {section.type === 'cta_banner' && (() => {
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const navyBg = styles.bgColor || secondaryColor || '#062d54';
           const plumberBtnBg = section.styles?.buttonColor || section.settings?.buttonColor || siteTheme?.buttonColor || '#f29100';
           const plumberBtnText = section.styles?.buttonTextColor || section.settings?.buttonTextColor || '#ffffff';
@@ -3517,7 +3521,7 @@ export default function SectionRenderer({
           handleLinkAction(e, url);
         };
 
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const footerBg = styles.bgColor || '#052647';
           const taglineVal = settings.tagline !== undefined ? settings.tagline : 'Votre artisan plombier de confiance.';
           const serviceAreaVal = settings.serviceArea !== undefined ? settings.serviceArea : 'Toute la région';
@@ -3984,7 +3988,7 @@ export default function SectionRenderer({
       {section.type === 'features' && (() => {
         const featuresList = Array.isArray(settings.items) && settings.items.length > 0
           ? settings.items
-          : settings.layoutVariant === 'plumber'
+          : isPlumberVariant
             ? [
                 { icon: 'ShieldCheck', title: 'Travail soigné et professionnel', description: '' },
                 { icon: 'Clock', title: 'Réactivité et ponctualité', description: '' },
@@ -3997,7 +4001,7 @@ export default function SectionRenderer({
                 { icon: 'Award', title: 'Satisfaction Garantie', description: 'Des finitions soignées pour un résultat à la hauteur.' }
               ];
 
-        if (settings.layoutVariant === 'plumber') {
+        if (isPlumberVariant) {
           const bandBg = styles.bgColor || '#edf6fc';
           const iconHex = primaryColor || '#008bd2';
           return (

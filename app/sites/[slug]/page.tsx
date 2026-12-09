@@ -402,6 +402,7 @@ export default async function PublicPublishedSitePage({
   const plainTheme = toPlain(globalTheme);
   const plainSiteData = toPlain({
     siteId: site.id,
+    templateId: site.template_id,
     subdomain: site.subdomain_slug,
     companyInfo,
     pages: pages.map((p: any) => ({
