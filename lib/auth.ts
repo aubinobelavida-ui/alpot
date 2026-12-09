@@ -85,6 +85,7 @@ export async function verifySiteAccess(siteId: string, user: AuthUser | null): P
       row.subdomain_slug === 'benie-coiffure' ||
       row.subdomain_slug === 'baron-coiffure-bojejea' ||
       row.subdomain_slug === 'aqua-pro-plomberie' ||
+      row.subdomain_slug === 'cycle-store' ||
       row.subdomain_slug === 'fahrrad-franke')
   ) {
     try {

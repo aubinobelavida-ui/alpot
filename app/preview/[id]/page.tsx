@@ -35,6 +35,7 @@ function PreviewContent() {
 
   // Active page slug in preview ('' = Home/Landing)
   const [activePageSlug, setActivePageSlug] = useState<string>(initialPage);
+  const [activeProductSlug, setActiveProductSlug] = useState<string>(searchParams.get('product') || '');
 
   // Responsive device simulation
   const [viewportMode, setViewportMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
@@ -297,13 +298,22 @@ function PreviewContent() {
                     <SectionRenderer
                       key={section.id || idx}
                       section={section}
-                      onNavigatePage={(slug) => setActivePageSlug(slug)}
+                      onNavigatePage={(rawTarget) => {
+                        const [slugPart, qs] = String(rawTarget || '').split('?');
+                        setActivePageSlug(slugPart);
+                        if (qs) {
+                          const p = new URLSearchParams(qs).get('product');
+                          if (p) setActiveProductSlug(p);
+                        }
+                        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
                       siteTheme={demoTheme || {
                         primaryColor: '#F28611'
                       }}
                       siteData={{
                         siteId: demoSiteId || undefined,
                         templateId: template.id,
+                        activeProductSlug: activeProductSlug || undefined,
                         pages: availablePages,
                         companyInfo: demoCompanyInfo,
                         products: demoProducts,

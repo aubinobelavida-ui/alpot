@@ -151,7 +151,7 @@ export async function POST(request: Request) {
               email: user.email,
               phone: '+33 1 84 60 22 90',
               address: '48 Avenue de la République, 75011 Paris',
-              logoUrl: '/images/fahrrad/franke-logo.png'
+              logoUrl: '/images/fahrrad/cycle-store-logo.svg'
             })
           : JSON.stringify({ companyName: customName, email: user.email, phone: '' });
 

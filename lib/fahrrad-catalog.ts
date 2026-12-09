@@ -1,4 +1,4 @@
-// Complete E-Commerce Catalog & Page Blueprint ported from ffahrrad (Franke Fahrrad)
+// Generic E-Commerce Bike Catalog & Page Blueprint for CYCLE STORE
 // Strictly modular & compartmentalized per site_id for tpl-fahrrad-franke
 
 export interface FahrradProductSeed {
@@ -14,212 +14,301 @@ export interface FahrradProductSeed {
   category_slug: string;
   badge: string;
   image: string;
+  gallery?: string[];
+  specs?: Array<{ label: string; value: string }>;
   is_featured: number;
 }
+
+export const CYCLE_STORE_HERO_SLIDE_2 =
+  'https://images.unsplash.com/photo-1544191696-102dbdaeeaa0?auto=format&fit=crop&w=1800&q=85';
 
 export const FAHRRAD_CURATED_PRODUCTS: FahrradProductSeed[] = [
   {
     id: 'ff-prod-ebike-1',
-    title: 'KTM Macina City 610 Belt - 625 Wh - 28"',
-    slug: 'ktm-macina-city-610-belt-625-wh',
+    title: 'VeloNova City Pulse 625',
+    slug: 'velonova-city-pulse-625',
     description:
-      'Vélo électrique urbain haut de gamme à courroie silencieuse, moteur Bosch Performance Line et batterie 625 Wh intégrée.',
-    price: 2099.99,
-    compare_price: 2414.99,
-    sku: 'FF-KTM-610',
+      'Vélo électrique urbain à courroie silencieuse, moteur central 75 Nm et batterie 625 Wh intégrée au cadre aluminium.',
+    price: 2190.0,
+    compare_price: 2490.0,
+    sku: 'CS-EBIKE-625',
     stock: 9,
     category_name: 'E-Bikes',
     category_slug: 'ebike',
     badge: 'TOP E-BIKE',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813594/lenha/woocommerce-import/mbdo02qlcq8uc12unml9.jpg',
+      'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=1200&q=80',
+    gallery: [
+      'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=1200&q=80',
+      '/images/fahrrad/slide-1.png'
+    ],
+    specs: [
+      { label: 'Motorisation', value: 'Moteur central 75 Nm haute efficience' },
+      { label: 'Batterie', value: 'Lithium-Ion 625 Wh amovible' },
+      { label: 'Autonomie estimée', value: 'Jusqu’à 125 km en mode Eco' },
+      { label: 'Transmission', value: 'Courroie carbone & moyeu 8 vitesses' },
+      { label: 'Freinage', value: 'Disques hydrauliques 180 mm' },
+      { label: 'Poids total', value: '22,4 kg' }
+    ],
     is_featured: 1
   },
   {
     id: 'ff-prod-ebike-2',
-    title: 'KTM Macina Style 820 XL - 800 Wh - 2026',
-    slug: 'ktm-macina-style-820-xl-800-wh',
+    title: 'AeroGlide Touring 800',
+    slug: 'aeroglide-touring-800',
     description:
-      'Autonomie record de 800 Wh, cadre confort à enjambement bas et suspension pneumatique pour longues randonnées.',
-    price: 2973.89,
-    compare_price: 3419.97,
-    sku: 'FF-KTM-820',
+      'Autonomie record de 800 Wh, cadre confort à enjambement facile et fourche pneumatique verrouillable pour longues distances.',
+    price: 2890.0,
+    compare_price: 3350.0,
+    sku: 'CS-EBIKE-800',
     stock: 6,
     category_name: 'E-Bikes',
     category_slug: 'ebike',
     badge: 'AUTONOMIE 800 WH',
-    image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813578/lenha/woocommerce-import/hnvuqgzva4h8zp6zxqot.jpg',
+    image: '/images/fahrrad/slide-1.png',
+    gallery: [
+      '/images/fahrrad/slide-1.png',
+      'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=1200&q=80'
+    ],
+    specs: [
+      { label: 'Motorisation', value: 'Assistance centrale 85 Nm Smart' },
+      { label: 'Batterie', value: 'Longue autonomie 800 Wh intégrée' },
+      { label: 'Autonomie estimée', value: 'Jusqu’à 160 km' },
+      { label: 'Suspension', value: 'Fourche air 80 mm verrouillable' },
+      { label: 'Éclairage', value: 'LED haute intensité 100 Lux' },
+      { label: 'Poids total', value: '24,1 kg' }
+    ],
     is_featured: 1
   },
   {
     id: 'ff-prod-ebike-3',
-    title: 'KTM Macina Multi CX - 725 Wh - Longtail',
-    slug: 'ktm-macina-multi-cx-725-wh',
+    title: 'UrbanVolt Compact Fold',
+    slug: 'urbanvolt-compact-fold',
     description:
-      'E-Bike polyvalent Bosch Cargo Line 85 Nm avec porte-bagages renforcé et batterie longue distance 725 Wh.',
-    price: 3173.37,
-    compare_price: 3649.38,
-    sku: 'FF-KTM-MCX',
-    stock: 5,
+      'E-Bike compact urbain pliable en 10 secondes, idéal pour trajets multimodaux train + bureau avec porte-bagages MIK.',
+    price: 1790.0,
+    compare_price: 2050.0,
+    sku: 'CS-FOLD-500',
+    stock: 8,
     category_name: 'E-Bikes',
     category_slug: 'ebike',
-    badge: 'BOSCH 85 NM',
+    badge: 'COMPACT URBAIN',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794812696/lenha/woocommerce-import/nun4t67bycnxnresetzc.jpg',
+      'https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Motorisation', value: 'Moteur moyeu silencieux 55 Nm' },
+      { label: 'Batterie', value: '500 Wh intégrée dans la tige' },
+      { label: 'Roues', value: '20 pouces renforcées anti-crevaison' },
+      { label: 'Pliage', value: 'Système sécurisé 2 leviers' },
+      { label: 'Poids total', value: '17,9 kg' }
+    ],
     is_featured: 1
   },
   {
     id: 'ff-prod-mtb-1',
-    title: 'KTM Macina Scarp SX Master - 400 Wh - Fully',
-    slug: 'ktm-macina-scarp-sx-master-fully',
+    title: 'TrailPeak Summit Carbon 29"',
+    slug: 'trailpeak-summit-carbon-29',
     description:
-      'VTT tout-suspendu carbone léger 29 pouces avec motorisation Bosch Performance SX et transmission Shimano XT.',
-    price: 4073.79,
-    compare_price: 4684.86,
-    sku: 'FF-MTB-SCARP',
+      'VTT tout-suspendu carbone 29 pouces avec cinématique progressive 150 mm, tige de selle télescopique et transmission 12 vitesses.',
+    price: 3990.0,
+    compare_price: 4590.0,
+    sku: 'CS-MTB-SUMMIT',
     stock: 4,
     category_name: 'Mountainbikes',
     category_slug: 'mtb',
-    badge: 'MTB DEAL',
+    badge: 'MTB PRO',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813306/lenha/woocommerce-import/mmhesogv7fqx671lsflx.jpg',
+      'https://images.unsplash.com/photo-1544191696-102dbdaeeaa0?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Cadre', value: 'Carbone monocoque Full Suspension 150 mm' },
+      { label: 'Motorisation', value: 'Couple 85 Nm mode Trail adaptatif' },
+      { label: 'Transmission', value: '12 vitesses précision montagne' },
+      { label: 'Freinage', value: '4 pistons hydrauliques 203/203 mm' },
+      { label: 'Roues', value: '29" Tubeless Ready' }
+    ],
     is_featured: 1
   },
   {
     id: 'ff-prod-mtb-2',
-    title: 'KTM Macina Chacana 792 - 750 Wh - 29" Fully',
-    slug: 'ktm-macina-chacana-792-750-wh',
+    title: 'RidgeLine Enduro Pro 750',
+    slug: 'ridgeline-enduro-pro-750',
     description:
-      'VTT électrique all-mountain avec débattement 130 mm, batterie 750 Wh et freins hydrauliques 4 pistons.',
-    price: 3123.99,
-    compare_price: 3592.59,
-    sku: 'FF-MTB-792',
+      'VTT électrique all-mountain taillé pour les sentiers techniques avec batterie 750 Wh et freins 4 pistons haute endurance.',
+    price: 3250.0,
+    compare_price: 3750.0,
+    sku: 'CS-MTB-750',
     stock: 7,
     category_name: 'Mountainbikes',
     category_slug: 'mtb',
     badge: '-13% PROMO',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813250/lenha/woocommerce-import/ysnkopwymxuw28ivvnq0.jpg',
+      'https://images.unsplash.com/photo-1576435728678-68d0fbf94e91?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Débattement', value: '140 mm avant / 130 mm arrière' },
+      { label: 'Batterie', value: '750 Wh longue autonomie' },
+      { label: 'Pneumatiques', value: '29 x 2.40 grip all-terrain' },
+      { label: 'Poids total', value: '23,6 kg' }
+    ],
     is_featured: 1
   },
   {
     id: 'ff-prod-mtb-3',
-    title: 'KTM Macina Lycan 771 - 750 Wh - 27,5"',
-    slug: 'ktm-macina-lycan-771-750-wh',
+    title: 'TerraForce Hardtail 27.5"',
+    slug: 'terraforce-hardtail-27-5',
     description:
-      'Agilité maximale sur singletrails techniques grâce aux roues 27,5" et au couple généreux du Bosch CX.',
-    price: 2049.97,
-    compare_price: 2357.47,
-    sku: 'FF-MTB-771',
+      'VTT semi-rigide agile et joueur sur singletrails forestiers, cadre hydroformé léger et composants fiables tout temps.',
+    price: 1890.0,
+    compare_price: 2190.0,
+    sku: 'CS-MTB-275',
     stock: 11,
     category_name: 'Mountainbikes',
     category_slug: 'mtb',
     badge: 'BESTSELLER',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813139/lenha/woocommerce-import/kgpx2dzpnjkmlcfzacxv.jpg',
+      'https://images.unsplash.com/photo-1511994298241-608e28f14fde?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Cadre', value: 'Aluminium 6061 géométrie Trail' },
+      { label: 'Fourche', value: '120 mm débattement hydraulique' },
+      { label: 'Transmission', value: '1x11 vitesses Shadow Plus' },
+      { label: 'Roues', value: '27.5" double paroi renforcées' }
+    ],
     is_featured: 1
   },
   {
     id: 'ff-prod-gravel-1',
-    title: 'KTM Macina Gravelator SX Elite - 400 Wh',
-    slug: 'ktm-macina-gravelator-sx-elite',
+    title: 'StradaX Carbon Gravel',
+    slug: 'stradax-carbon-gravel',
     description:
-      'Gravel électrique ultraléger pensé pour la vitesse sur asphalte, chemins blancs et aventures bikepacking.',
-    price: 3263.32,
-    compare_price: 3752.82,
-    sku: 'FF-GRV-ELITE',
+      'Gravel bike carbone polyvalent pour route rapide, pistes blanches et bikepacking grâce aux multiples points de fixation.',
+    price: 2490.0,
+    compare_price: 2850.0,
+    sku: 'CS-GRV-CRB',
     stock: 5,
     category_name: 'Gravel & Route',
     category_slug: 'gravel',
     badge: 'GRAVEL PRO',
-    image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813468/lenha/woocommerce-import/qd2m0xr2kiont9ynehst.jpg',
+    image: '/images/fahrrad/slide-3.jpg',
+    specs: [
+      { label: 'Cadre', value: 'Carbone haute modulation passage pneus 45 mm' },
+      { label: 'Transmission', value: '2x11 vitesses spécial Gravel' },
+      { label: 'Freinage', value: 'Disques hydrauliques Flat-Mount' },
+      { label: 'Poids total', value: '9,1 kg' }
+    ],
     is_featured: 1
   },
   {
-    id: 'ff-prod-gravel-2',
-    title: 'KTM X-Strada Prime - Gravel Carbone 28"',
-    slug: 'ktm-x-strada-prime-carbone',
+    id: 'ff-prod-road-1',
+    title: 'Veloce Aero SL',
+    slug: 'veloce-aero-sl',
     description:
-      'Vélo gravel musculaire en carbone haute précision avec groupe Shimano GRX et dégagement pneus 45 mm.',
-    price: 2282.87,
-    compare_price: 2625.3,
-    sku: 'FF-GRV-STRADA',
-    stock: 8,
+      'Vélo de route aérodynamique à câblerie intégrée, rigidité optimale au pédalage et freinage à disques haute précision.',
+    price: 2790.0,
+    compare_price: 3190.0,
+    sku: 'CS-ROAD-AERO',
+    stock: 6,
     category_name: 'Gravel & Route',
     category_slug: 'gravel',
-    badge: 'CARBONE',
+    badge: 'EDITION LIMITÉE',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813558/lenha/woocommerce-import/pizztlfkikijv9k3sb6d.jpg',
-    is_featured: 1
+      'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Cadre', value: 'Carbone profilé aéro câblerie interne' },
+      { label: 'Roues', value: 'Jantes profil 40 mm tubeless' },
+      { label: 'Transmission', value: '2x12 vitesses semi-compacte' },
+      { label: 'Poids total', value: '7,9 kg' }
+    ],
+    is_featured: 0
   },
   {
-    id: 'ff-prod-trek-1',
-    title: 'KTM Macina Tour CX 510 - 500 Wh',
-    slug: 'ktm-macina-tour-cx-510-500-wh',
+    id: 'ff-prod-city-1',
+    title: 'NordicPath Comfort 28"',
+    slug: 'nordicpath-comfort-28',
     description:
-      'Compagnon idéal des trajets quotidiens : éclairage LED puissant, garde-boue, porte-bagages Racktime et tige suspendue.',
-    price: 1649.94,
-    compare_price: 1897.43,
-    sku: 'FF-TRK-510',
+      'Vélo de trekking tout équipé pour la ville et les sorties dominicales : garde-boue, éclairage dynamo et position dorsale reposante.',
+    price: 1190.0,
+    compare_price: 1390.0,
+    sku: 'CS-TRK-28',
     stock: 14,
-    category_name: 'Trekking & City',
-    category_slug: 'trekking',
-    badge: 'KOMFORT TOUR',
-    image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813564/lenha/woocommerce-import/wh264zigeibfiyagsbel.jpg',
-    is_featured: 1
-  },
-  {
-    id: 'ff-prod-trek-2',
-    title: 'KTM Macina Cross P510 - 500 Wh - Trapèze',
-    slug: 'ktm-macina-cross-p510-500-wh',
-    description:
-      'Hybride VTC sportif avec fourche blocable et géométrie ergonomique pour ville et sentiers forestiers.',
-    price: 1368.54,
-    compare_price: 1573.82,
-    sku: 'FF-TRK-P510',
-    stock: 10,
     category_name: 'Trekking & City',
     category_slug: 'trekking',
     badge: 'PRIX DOUX',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813533/lenha/woocommerce-import/usf8pcmofkklyigftxww.jpg',
+      'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Cadre', value: 'Aluminium confort enjambement bas' },
+      { label: 'Équipement', value: 'Porte-bagages 25 kg + antivol cadre' },
+      { label: 'Transmission', value: '24 vitesses polyvalentes' },
+      { label: 'Roues', value: '28" bandes réfléchissantes' }
+    ],
+    is_featured: 1
+  },
+  {
+    id: 'ff-prod-city-2',
+    title: 'MetroLine Classic Belt',
+    slug: 'metroline-classic-belt',
+    description:
+      'Vélotaf élégant zéro entretien avec courroie propre, moyeu intégré 8 vitesses et selle ergonomique haute résilience.',
+    price: 1450.0,
+    compare_price: 1650.0,
+    sku: 'CS-CTY-BELT',
+    stock: 10,
+    category_name: 'Trekking & City',
+    category_slug: 'trekking',
+    badge: 'ZÉRO ENTRETIEN',
+    image:
+      'https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Transmission', value: 'Courroie sans graisse ni rouille' },
+      { label: 'Moyeu', value: '8 vitesses intégrées étanches' },
+      { label: 'Éclairage', value: 'Moyeu dynamo toujours actif' },
+      { label: 'Poids total', value: '14,8 kg' }
+    ],
     is_featured: 0
   },
   {
     id: 'ff-prod-cargo-1',
-    title: 'Cube Cargo Sport Hybrid 500 - Long John',
-    slug: 'cube-cargo-sport-hybrid-500',
+    title: 'CargoFlow Family Box',
+    slug: 'cargoflow-family-box',
     description:
-      'Vélo cargo familial avec caisse EPP sécurisée pour 2 enfants, moteur Bosch Cargo Line et freins Magura.',
-    price: 2979.95,
-    compare_price: 3426.94,
-    sku: 'FF-CRG-CUBE5',
-    stock: 6,
+      'Vélo cargo biporteur électrique sécurisé pour transporter jusqu’à 2 enfants et vos courses sans effort en côte.',
+    price: 3490.0,
+    compare_price: 3990.0,
+    sku: 'CS-CRG-BOX',
+    stock: 3,
     category_name: 'Cargo & Famille',
     category_slug: 'cargo',
-    badge: 'CARGO DEAL',
+    badge: 'CARGO PRO',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794812720/lenha/woocommerce-import/flpbuaalghmbfshdjkqr.jpg',
-    is_featured: 1
+      'https://images.unsplash.com/photo-1559348349-86f1f65817fe?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Charge utile', value: '180 kg dont 2 places ceinturées' },
+      { label: 'Motorisation', value: 'Cargo 85 Nm couple immédiat' },
+      { label: 'Batterie', value: '625 Wh amovible verrouillable' },
+      { label: 'Freinage', value: '4 pistons hydrauliques lourde charge' }
+    ],
+    is_featured: 0
   },
   {
     id: 'ff-prod-cargo-2',
-    title: 'Carqon Cruise E2 - 500 Wh - Biporteur',
-    slug: 'carqon-cruise-e2-500-wh',
+    title: 'CarryMax Longtail Duo',
+    slug: 'carrymax-longtail-duo',
     description:
-      'Biporteur premium avec portière latérale enfant, transmission courroie Gates sans entretien et double suspension.',
-    price: 3399.95,
-    compare_price: 3909.94,
-    sku: 'FF-CRG-CRUISE',
+      'Longtail compact agile en ville comme un vélo classique, avec banc arrière coussiné, repose-pieds et double batterie prête.',
+    price: 2990.0,
+    compare_price: 3490.0,
+    sku: 'CS-CRG-DUO',
     stock: 4,
     category_name: 'Cargo & Famille',
     category_slug: 'cargo',
     badge: 'FAMILLE',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794812738/lenha/woocommerce-import/frgcxxvutal9pgfuprfg.jpg',
+      'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=1200&q=80',
+    specs: [
+      { label: 'Capacité arrière', value: '2 enfants ou 80 kg de charge' },
+      { label: 'Motorisation', value: 'Assistance centrale 85 Nm' },
+      { label: 'Béquille', value: 'Double centrale ultra stable' },
+      { label: 'Batterie', value: 'Dual-battery compatible jusqu’à 1000 Wh' }
+    ],
     is_featured: 0
   }
 ];
@@ -228,10 +317,10 @@ export const FAHRRAD_DEFAULT_CATEGORIES = [
   {
     name: 'E-Bikes & Pedelecs',
     slug: 'E-Bikes',
-    desc: 'Moteurs Bosch & Shimano',
+    desc: 'Assistance intelligente',
     href: '/boutique?category=E-Bikes',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813594/lenha/woocommerce-import/mbdo02qlcq8uc12unml9.jpg'
+      'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=800&q=80'
   },
   {
     name: 'Mountainbikes (MTB)',
@@ -239,15 +328,14 @@ export const FAHRRAD_DEFAULT_CATEGORIES = [
     desc: 'Hardtail & Tout-suspendu',
     href: '/boutique?category=Mountainbikes',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813306/lenha/woocommerce-import/mmhesogv7fqx671lsflx.jpg'
+      'https://images.unsplash.com/photo-1544191696-102dbdaeeaa0?auto=format&fit=crop&w=800&q=80'
   },
   {
     name: 'Gravel & Route',
     slug: 'Gravel & Route',
     desc: 'Vitesse & Tous chemins',
     href: '/boutique?category=Gravel%20%26%20Route',
-    image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813533/lenha/woocommerce-import/usf8pcmofkklyigftxww.jpg'
+    image: '/images/fahrrad/slide-3.jpg'
   },
   {
     name: 'Trekking & City',
@@ -255,7 +343,7 @@ export const FAHRRAD_DEFAULT_CATEGORIES = [
     desc: 'Confort & Quotidien',
     href: '/boutique?category=Trekking%20%26%20City',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813564/lenha/woocommerce-import/wh264zigeibfiyagsbel.jpg'
+      'https://images.unsplash.com/photo-1532298229144-0ec0c57515c7?auto=format&fit=crop&w=800&q=80'
   },
   {
     name: 'Cargo & Famille',
@@ -263,15 +351,14 @@ export const FAHRRAD_DEFAULT_CATEGORIES = [
     desc: 'Biporteurs & Longtail',
     href: '/boutique?category=Cargo%20%26%20Famille',
     image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794812720/lenha/woocommerce-import/flpbuaalghmbfshdjkqr.jpg'
+      'https://images.unsplash.com/photo-1559348349-86f1f65817fe?auto=format&fit=crop&w=800&q=80'
   },
   {
     name: 'Tous les modèles',
     slug: 'ALL',
     desc: 'Catalogue complet 2026',
     href: '/boutique',
-    image:
-      'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813578/lenha/woocommerce-import/hnvuqgzva4h8zp6zxqot.jpg'
+    image: '/images/fahrrad/slide-1.png'
   }
 ];
 
@@ -279,21 +366,21 @@ export const FAHRRAD_DEFAULT_HERO_SLIDES = [
   {
     id: 'slide-1',
     image: '/images/fahrrad/slide-1.png',
-    eyebrow: 'FAHRRAD FRANKE · E-BIKES & VÉLOS PREMIUM 2026',
+    eyebrow: 'CYCLE STORE · E-BIKES & VÉLOS PREMIUM 2026',
     titleWhite: 'RIDE BEYOND.',
     titleGold: 'LIVE FREEDOM.',
     description:
-      'Découvrez notre collection de vélos électriques Bosch Smart System, VTT carbone et Gravel livrés 100 % montés et réglés.',
+      'Découvrez notre collection de vélos électriques intelligents, VTT carbone et Gravel livrés 100 % montés et réglés.',
     ctaPrimaryText: 'Découvrir les vélos',
     ctaPrimaryLink: '/boutique',
     ctaSecondaryText: 'Top E-Bikes',
     ctaSecondaryLink: '/boutique?category=E-Bikes',
-    tags: 'BOSCH SMART SYSTEM · SHIMANO XT · GARANTIE 2 ANS'
+    tags: 'ASSISTANCE 85 NM · CADRE GARANTI 2 ANS · PRÊT À ROULER'
   },
   {
     id: 'slide-2',
-    image: '/images/fahrrad/slide-2.jpg',
-    eyebrow: 'BOSCH PERFORMANCE CX · AUTONOMIE MAXIMALE',
+    image: CYCLE_STORE_HERO_SLIDE_2,
+    eyebrow: 'NOUVELLE GAMME E-MTB · AUTONOMIE MAXIMALE',
     titleWhite: 'PLEINE PUISSANCE.',
     titleGold: 'CHAQUE SENTIER.',
     description:
@@ -307,25 +394,26 @@ export const FAHRRAD_DEFAULT_HERO_SLIDES = [
   {
     id: 'slide-3',
     image: '/images/fahrrad/slide-3.jpg',
-    eyebrow: 'GRAVEL & VTT · FREINS HYDRAULIQUES SHIMANO',
+    eyebrow: 'GRAVEL & ROUTE · PRÉCISION CARBONE',
     titleWhite: 'PURE VITESSE.',
     titleGold: 'CONTRÔLE TOTAL.',
     description:
-      'Cadres légers, transmissions haute précision et pneus 29 pouces robustes pour la route, le gravier et l’enduro.',
+      'Cadres légers, transmissions haute précision et freinage hydraulique pour la route, le gravier et les longues sorties.',
     ctaPrimaryText: 'Explorer Gravel & VTT',
-    ctaPrimaryLink: '/boutique?category=Mountainbikes',
+    ctaPrimaryLink: '/boutique?category=Gravel%20%26%20Route',
     ctaSecondaryText: 'Livraison & Atelier',
     ctaSecondaryLink: '/livraison',
-    tags: 'SHIMANO DEORE · ROUES 29" · MEILLEUR PRIX GARANTI'
+    tags: 'CARBONE HAUTE LÉGÈRETÉ · FREINS HYDRAULIQUES · SAV ATELIER'
   }
 ];
 
 export function buildFahrradEcommercePages(cfg: any = {}) {
-  const brandName = cfg.brandName || 'FAHRRAD FRANKE';
+  const brandName = cfg.brandName || 'CYCLE STORE';
   const subtitle = cfg.subtitle || 'E-BIKES & CYCLES PREMIUM';
   const phone = cfg.phone || '+33 1 84 60 22 90';
-  const email = cfg.email || 'contact@fahrrad-franke.fr';
+  const email = cfg.email || 'contact@cyclestore.fr';
   const address = cfg.address || '48 Avenue de la République, 75011 Paris';
+  const logoUrl = cfg.logoUrl || '/images/fahrrad/cycle-store-logo.svg';
 
   const navLinks = [
     { label: 'ACCUEIL', url: '/' },
@@ -344,7 +432,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
       subtitle,
       phone,
       email,
-      logoUrl: '/images/fahrrad/franke-logo.png',
+      logoUrl,
       navLinks,
       showSearch: true,
       showWishlist: true,
@@ -367,8 +455,9 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
       layoutVariant: 'fahrrad',
       brandName,
       subtitle,
+      logoUrl,
       tagline:
-        'Spécialiste vélos électriques Bosch, VTT carbone, Gravel et vélos cargo familiaux. Montage atelier certifié & expédition suivie.',
+        'Boutique en ligne spécialisée en vélos électriques, VTT carbone, Gravel et vélos cargo familiaux. Montage atelier certifié & livraison suivie.',
       phone,
       email,
       address,
@@ -380,6 +469,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
       footerLinks: [
         { label: 'Accueil', url: '/' },
         { label: 'Catalogue Vélos', url: '/boutique' },
+        { label: 'Exemple Fiche Produit', url: '/produit' },
         { label: 'Livraison & Montage', url: '/livraison' },
         { label: 'Notre Atelier', url: '/a-propos' },
         { label: 'Contact & SAV', url: '/contact' }
@@ -400,7 +490,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
   };
 
   return [
-    // PAGE 1: ACCUEIL (Landing Page complète ffahrrad)
+    // PAGE 1: ACCUEIL
     {
       slug: '',
       title: 'Accueil',
@@ -455,9 +545,9 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
           name: '05. Catalogue Produits avec Onglets',
           settings: {
             layoutVariant: 'fahrrad',
-            tagline: 'SÉLECTION 2026',
+            tagline: 'SÉLECTION DÉMO 2026',
             heading: 'Nos modèles phares & meilleures offres',
-            description: 'Filtrez par univers et ajoutez directement au panier avec livraison suivie.',
+            description: 'Cliquez sur un vélo pour ouvrir sa fiche détaillée ou ajoutez-le directement au panier.',
             maxItems: 8,
             showTabs: true,
             showSearch: false,
@@ -474,12 +564,12 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
             layoutVariant: 'fahrrad',
             items: [
               {
-                badge: 'BOSCH SMART SYSTEM',
-                title: 'Jusqu’à -15 % sur la gamme E-Bikes 2026',
-                subtitle: 'Batteries 625 Wh à 800 Wh, couple 85 Nm et garantie constructeur incluse.',
+                badge: 'COLLECTION E-BIKE 2026',
+                title: 'Jusqu’à -15 % sur nos modèles électriques',
+                subtitle: 'Batteries haute capacité jusqu’à 800 Wh, couple 85 Nm et garantie constructeur 2 ans.',
                 buttonText: 'Profiter des offres',
                 buttonLink: '/boutique?category=E-Bikes',
-                imageUrl: '/images/fahrrad/slide-2.jpg',
+                imageUrl: CYCLE_STORE_HERO_SLIDE_2,
                 bgColor: '#0B131E'
               },
               {
@@ -501,7 +591,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
           settings: {
             layoutVariant: 'fahrrad',
             heading: 'Ils roulent avec nos vélos',
-            description: 'Des centaines de cyclistes satisfaits partout en Europe.',
+            description: 'Des centaines de cyclistes satisfaits partout en France & Europe.',
             maxItems: 3,
             showStars: true,
             showAvatars: true,
@@ -509,21 +599,21 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
             items: [
               {
                 author_name: 'Marc-Antoine L.',
-                role: 'Achat : KTM Macina Style 820',
+                role: 'Achat : AeroGlide Touring 800',
                 comment: 'Livré parfaitement réglé en 4 jours. Batterie 800 Wh impressionnante sur mes trajets quotidiens.',
                 rating: 5,
                 avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'
               },
               {
                 author_name: 'Claire V.',
-                role: 'Achat : Cube Cargo Sport Hybrid',
+                role: 'Achat : CargoFlow Family Box',
                 comment: 'Conseils irréprochables pour choisir notre vélo cargo familial. Les enfants adorent !',
                 rating: 5,
                 avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80'
               },
               {
                 author_name: 'Julien R.',
-                role: 'Achat : KTM Macina Scarp SX',
+                role: 'Achat : TrailPeak Summit Carbon',
                 comment: 'Superbe VTT carbone ultra réactif en montée. Service client très disponible.',
                 rating: 5,
                 avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80'
@@ -575,7 +665,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
             layoutVariant: 'fahrrad',
             tagline: 'TOUS NOS MODÈLES',
             heading: 'Choisissez votre prochain vélo',
-            description: 'Recherchez un modèle, filtrez par catégorie ou ajoutez directement au panier.',
+            description: 'Recherchez un modèle, filtrez par catégorie, consultez la fiche produit ou ajoutez au panier.',
             maxItems: 0,
             showTabs: true,
             showSearch: true,
@@ -587,12 +677,54 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
       ]
     },
 
-    // PAGE 3: LIVRAISON & ATELIER
+    // PAGE 3: FICHE PRODUIT (SINGLE PRODUCT PAGE)
+    {
+      slug: 'produit',
+      title: 'Fiche Produit',
+      is_home: 0,
+      sort_order: 2,
+      sections: [
+        headerSection,
+        {
+          type: 'product_detail',
+          name: 'Fiche Produit Complète',
+          settings: {
+            layoutVariant: 'fahrrad',
+            demoProductSlug: '',
+            showFrameSizes: true,
+            frameSizes: ['S (155–168 cm)', 'M (168–178 cm)', 'L (178–188 cm)', 'XL (188–200 cm)'],
+            showColors: true,
+            colors: [
+              { name: 'Noir Mat', hex: '#18181b' },
+              { name: 'Bleu Glacier', hex: '#1d4ed8' },
+              { name: 'Sable Désert', hex: '#d97706' }
+            ],
+            showSpecs: true,
+            showShippingGuarantee: true,
+            shippingNote: 'Livraison offerte dès 150 € · Monté et réglé sur 24 points en atelier',
+            warrantyNote: 'Garantie cadre & motorisation 2 ans · Retour sous 30 jours',
+            addToCartText: 'Ajouter au panier',
+            showRelatedProducts: true,
+            relatedHeading: 'Modèles similaires'
+          },
+          styles: {
+            bgColor: '#ffffff',
+            buttonColor: '#F28611',
+            buttonTextColor: '#ffffff',
+            paddingTop: '36px',
+            paddingBottom: '64px'
+          }
+        },
+        footerSection
+      ]
+    },
+
+    // PAGE 4: LIVRAISON & ATELIER
     {
       slug: 'livraison',
       title: 'Livraison & Atelier',
       is_home: 0,
-      sort_order: 2,
+      sort_order: 3,
       sections: [
         headerSection,
         {
@@ -631,12 +763,12 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
       ]
     },
 
-    // PAGE 4: À PROPOS
+    // PAGE 5: À PROPOS
     {
       slug: 'a-propos',
       title: 'À propos',
       is_home: 0,
-      sort_order: 3,
+      sort_order: 4,
       sections: [
         headerSection,
         {
@@ -646,7 +778,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
             tagline: 'PASSION & SAVOIR-FAIRE',
             title: `L’univers ${brandName}`,
             subtitle: 'Des techniciens passionnés dédiés à la mobilité électrique et sportive depuis plus de 15 ans.',
-            bgImageUrl: '/images/fahrrad/slide-2.jpg',
+            bgImageUrl: CYCLE_STORE_HERO_SLIDE_2,
             overlayOpacity: 60
           },
           styles: { bgColor: '#0B131E', textColor: '#ffffff', buttonColor: '#F28611', buttonTextColor: '#ffffff' }
@@ -656,13 +788,13 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
           name: 'Notre Histoire Cycle',
           settings: {
             tagline: 'NOTRE ATELIER',
-            heading: 'Conseil d’experts & grandes marques certifiées',
-            description: `Chez ${brandName}, nous sélectionnons exclusivement les meilleurs cadres KTM, Cube, Carqon et systèmes Bosch pour vous offrir fiabilité, autonomie et plaisir durable.`,
-            imageUrl: '/images/fahrrad/slide-2.jpg',
+            heading: 'Conseil d’experts & préparation atelier certifiée',
+            description: `Chez ${brandName}, chaque modèle est sélectionné, testé et préparé dans nos ateliers pour offrir fiabilité, autonomie et plaisir durable sur chaque kilomètre.`,
+            imageUrl: CYCLE_STORE_HERO_SLIDE_2,
             buttonText: 'Voir les vélos',
             buttonLink: '/boutique',
             highlights: [
-              { icon: 'ShieldCheck', title: 'Partenaire officiel Bosch eBike', desc: 'Diagnostics et mises à jour certifiées.' },
+              { icon: 'ShieldCheck', title: 'Atelier certifié E-Bikes', desc: 'Diagnostics moteur et mises à jour logicielles.' },
               { icon: 'Award', title: 'Plus de 4 000 vélos livrés', desc: 'Note client moyenne de 4,9 / 5.' },
               { icon: 'Heart', title: 'SAV réactif en France & Europe', desc: 'Pièces détachées en stock permanent.' }
             ]
@@ -673,12 +805,12 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
       ]
     },
 
-    // PAGE 5: CONTACT
+    // PAGE 6: CONTACT
     {
       slug: 'contact',
       title: 'Contact',
       is_home: 0,
-      sort_order: 4,
+      sort_order: 5,
       sections: [
         headerSection,
         {
@@ -687,7 +819,7 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
           settings: {
             tagline: 'CONSEIL & DEVIS PERSONNALISÉ',
             title: 'Contactez nos experts cycle',
-            subtitle: 'Une question sur une taille de cadre, une batterie Bosch ou un suivi de commande ?',
+            subtitle: 'Une question sur une taille de cadre, une batterie ou un suivi de commande ?',
             bgImageUrl: '/images/fahrrad/slide-1.png',
             overlayOpacity: 65
           },

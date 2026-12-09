@@ -27,7 +27,9 @@ import {
   Send,
   Facebook,
   Instagram,
-  Youtube
+  Youtube,
+  ArrowLeft,
+  SlidersHorizontal
 } from 'lucide-react';
 import { useStoreCart } from './StoreCartContext';
 import {
@@ -57,6 +59,7 @@ export interface FahrradSectionRendererProps {
     pages?: Array<{ id: string; slug: string; title: string; is_home?: number }>;
     products?: any[];
     reviews?: any[];
+    activeProductSlug?: string;
   };
   isEditor?: boolean;
   previewViewport?: 'desktop' | 'tablet' | 'mobile';
@@ -122,6 +125,12 @@ export default function FahrradSectionRenderer({
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [urlProductSlug, setUrlProductSlug] = useState<string>('');
+  const [selectedSize, setSelectedSize] = useState<string>('M (168–178 cm)');
+  const [selectedColor, setSelectedColor] = useState<string>('Noir Mat');
+  const [detailQty, setDetailQty] = useState<number>(1);
+  const [activeDetailTab, setActiveDetailTab] = useState<'description' | 'specs' | 'shipping'>('specs');
+  const [selectedGalleryIdx, setSelectedGalleryIdx] = useState<number>(0);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -129,6 +138,10 @@ export default function FahrradSectionRenderer({
     const cat = params.get('category');
     if (cat) {
       setActiveCategory(cat);
+    }
+    const prod = params.get('product');
+    if (prod) {
+      setUrlProductSlug(prod);
     }
   }, []);
 
@@ -164,9 +177,9 @@ export default function FahrradSectionRenderer({
         }
       }
 
-      if (isEditor && onNavigatePage) {
+      if (onNavigatePage) {
         if (e) e.preventDefault();
-        onNavigatePage(cleanSlug);
+        onNavigatePage(queryPart ? `${cleanSlug}?${queryPart}` : cleanSlug);
         return;
       }
 
@@ -236,7 +249,7 @@ export default function FahrradSectionRenderer({
       });
       if (!res.ok) throw new Error('Erreur inscription');
       setNewsletterStatus('success');
-      setNewsletterMsg('Inscription confirmée ! Code promo -5% : FRANKE5');
+      setNewsletterMsg('Inscription confirmée ! Code promo -5% : CYCLE5');
       setNewsletterEmail('');
     } catch {
       setNewsletterStatus('error');
@@ -265,22 +278,67 @@ export default function FahrradSectionRenderer({
     const raw = Array.isArray(siteData?.products) && siteData.products.length > 0
       ? siteData.products
       : FAHRRAD_CURATED_PRODUCTS;
-    return raw.map((p: any) => ({
-      id: p.id,
-      title: p.title || p.name || 'Vélo Électrique',
-      slug: p.slug || p.id,
-      description: p.description || '',
-      price: Number(p.price || 0),
-      compare_price: Number(p.compare_price || p.comparePrice || 0),
-      sku: p.sku || '',
-      stock: Number(p.stock ?? 5),
-      category_name: p.category_name || p.categoryName || 'E-Bikes',
-      category_slug: p.category_slug || p.categorySlug || 'ebike',
-      badge: p.badge || (Number(p.is_featured) ? 'SÉLECTION 2026' : ''),
-      image: parseFirstImage(p),
-      is_featured: Number(p.is_featured ?? 0)
-    }));
+    return raw.map((p: any) => {
+      const seedMatch = FAHRRAD_CURATED_PRODUCTS.find(
+        (sp) => sp.slug === p.slug || sp.sku === p.sku || sp.title === p.title
+      );
+      const firstImage = parseFirstImage(p);
+      const gallery =
+        Array.isArray(p.gallery) && p.gallery.length > 0
+          ? p.gallery
+          : seedMatch?.gallery && seedMatch.gallery.length > 0
+            ? seedMatch.gallery
+            : [firstImage, '/images/fahrrad/slide-1.png', '/images/fahrrad/slide-3.jpg'].filter(
+                (v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx
+              );
+      const specs =
+        Array.isArray(p.specs) && p.specs.length > 0
+          ? p.specs
+          : seedMatch?.specs || [
+              { label: 'Catégorie', value: p.category_name || 'Cycles' },
+              { label: 'Référence SKU', value: p.sku || 'CS-2026' },
+              { label: 'Disponibilité', value: Number(p.stock ?? 5) > 0 ? 'Prêt à expédier' : 'Sur commande' },
+              { label: 'Préparation', value: 'Montage & réglage 24 points atelier' },
+              { label: 'Garantie', value: '2 ans constructeur cadre & composants' }
+            ];
+      return {
+        id: p.id,
+        title: p.title || p.name || 'Vélo Électrique',
+        slug: p.slug || p.id,
+        description: p.description || '',
+        price: Number(p.price || 0),
+        compare_price: Number(p.compare_price || p.comparePrice || 0),
+        sku: p.sku || '',
+        stock: Number(p.stock ?? 5),
+        category_name: p.category_name || p.categoryName || 'E-Bikes',
+        category_slug: p.category_slug || p.categorySlug || 'ebike',
+        badge: p.badge || (Number(p.is_featured) ? 'SÉLECTION 2026' : ''),
+        image: firstImage,
+        gallery,
+        specs,
+        is_featured: Number(p.is_featured ?? 0)
+      };
+    });
   }, [siteData?.products]);
+
+  const resolvedProductSlug = siteData?.activeProductSlug || urlProductSlug || settings.demoProductSlug || '';
+  const detailProduct = useMemo(() => {
+    if (!products.length) return null;
+    if (resolvedProductSlug) {
+      const found = products.find(
+        (p) =>
+          p.slug?.toLowerCase() === resolvedProductSlug.toLowerCase() ||
+          String(p.id).toLowerCase() === resolvedProductSlug.toLowerCase()
+      );
+      if (found) return found;
+    }
+    return products[0];
+  }, [products, resolvedProductSlug]);
+
+  useEffect(() => {
+    setDetailQty(1);
+    setSelectedGalleryIdx(0);
+  }, [detailProduct?.id]);
 
   const categoriesList = useMemo(() => {
     const uniqueNames = Array.from(new Set(products.map((p) => p.category_name).filter(Boolean)));
@@ -364,9 +422,9 @@ export default function FahrradSectionRenderer({
                 { label: 'À PROPOS', url: '/a-propos' },
                 { label: 'CONTACT', url: '/contact' }
               ];
-        const brandName = settings.brandName || companyInfo.brandName || 'FAHRRAD FRANKE';
+        const brandName = settings.brandName || companyInfo.brandName || 'CYCLE STORE';
         const subtitle = settings.subtitle || 'E-BIKES & CYCLES PREMIUM';
-        const logoUrl = settings.logoUrl || '/images/fahrrad/franke-logo.png';
+        const logoUrl = settings.logoUrl || companyInfo.logoUrl || '/images/fahrrad/cycle-store-logo.svg';
 
         return (
           <header
@@ -503,7 +561,7 @@ export default function FahrradSectionRenderer({
             {/* Background Slide Image */}
             <img
               src={currentSlide.image || '/images/fahrrad/slide-1.png'}
-              alt={currentSlide.titleWhite || 'Fahrrad Franke'}
+              alt={currentSlide.titleWhite || 'Cycle Store'}
               className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-700"
             />
             <div
@@ -817,7 +875,7 @@ export default function FahrradSectionRenderer({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Rechercher un vélo, Bosch, KTM..."
+                    placeholder="Rechercher un vélo, E-Bike, Gravel..."
                     className="w-full pl-10 pr-4 py-2.5 rounded-full border border-stone-200 bg-stone-50 text-xs font-medium text-stone-900 outline-none focus:border-amber-500"
                   />
                 </div>
@@ -863,7 +921,16 @@ export default function FahrradSectionRenderer({
                     key={product.id}
                     className="group/prod flex flex-col bg-white rounded-3xl border border-stone-200 overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+                    <div
+                      onClick={(e) => {
+                        if (!isEditor) {
+                          e.stopPropagation();
+                          setUrlProductSlug(product.slug);
+                          handleLinkAction(`/produit?product=${encodeURIComponent(product.slug)}`, e);
+                        }
+                      }}
+                      className={`relative aspect-[4/3] bg-stone-100 overflow-hidden ${!isEditor ? 'cursor-pointer' : ''}`}
+                    >
                       <img
                         src={product.image}
                         alt={product.title}
@@ -923,12 +990,35 @@ export default function FahrradSectionRenderer({
                             {product.stock > 0 ? `En stock (${product.stock})` : 'Rupture'}
                           </span>
                         </div>
-                        <h3 className="text-sm font-extrabold text-stone-900 line-clamp-2 leading-snug">
+                        <h3
+                          onClick={(e) => {
+                            if (!isEditor) {
+                              e.stopPropagation();
+                              setUrlProductSlug(product.slug);
+                              handleLinkAction(`/produit?product=${encodeURIComponent(product.slug)}`, e);
+                            }
+                          }}
+                          className={`text-sm font-extrabold text-stone-900 line-clamp-2 leading-snug ${!isEditor ? 'cursor-pointer hover:text-[#F28611] transition-colors' : ''}`}
+                        >
                           {product.title}
                         </h3>
                         <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                           {product.description}
                         </p>
+                        {!isEditor && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setUrlProductSlug(product.slug);
+                              handleLinkAction(`/produit?product=${encodeURIComponent(product.slug)}`, e);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#F28611] hover:underline cursor-pointer pt-0.5"
+                          >
+                            <span>Voir la fiche</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </button>
+                        )}
                       </div>
 
                       <div className="space-y-3 pt-2 border-t border-stone-100">
@@ -1139,7 +1229,7 @@ export default function FahrradSectionRenderer({
             >
               <div className="space-y-2 max-w-xl text-center lg:text-left">
                 <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: accentGold }}>
-                  CLUB FAHRRAD FRANKE
+                  CLUB CYCLE STORE
                 </span>
                 <h2 className="text-xl sm:text-2xl font-black" style={headingFontStyle}>
                   {settings.title || 'Recevez nos offres exclusives & nouveautés'}
@@ -1182,10 +1272,11 @@ export default function FahrradSectionRenderer({
 
       {/* 9. SALON_FOOTER (5-COLUMN E-COMMERCE FOOTER) */}
       {section.type === 'salon_footer' && (() => {
-        const brandName = settings.brandName || companyInfo.brandName || 'FAHRRAD FRANKE';
+        const brandName = settings.brandName || companyInfo.brandName || 'CYCLE STORE';
         const phone = settings.phone || companyInfo.phone || '+33 1 84 60 22 90';
-        const email = settings.email || companyInfo.email || 'contact@fahrrad-franke.fr';
+        const email = settings.email || companyInfo.email || 'contact@cyclestore.fr';
         const address = settings.address || companyInfo.address || '48 Avenue de la République, 75011 Paris';
+        const footerLogoUrl = settings.logoUrl || companyInfo.logoUrl || '/images/fahrrad/cycle-store-logo.svg';
         const footerLinks: Array<{ label: string; url: string }> =
           Array.isArray(settings.footerLinks) && settings.footerLinks.length > 0
             ? settings.footerLinks
@@ -1208,7 +1299,7 @@ export default function FahrradSectionRenderer({
                 <div className="lg:col-span-2 space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 p-1.5 flex items-center justify-center">
-                      <img src="/images/fahrrad/franke-logo.png" alt={brandName} className="w-full h-full object-contain" />
+                      <img src={footerLogoUrl} alt={brandName} className="w-full h-full object-contain" />
                     </div>
                     <div>
                       <div className="text-base font-black text-white uppercase tracking-wider" style={headingFontStyle}>
@@ -1325,6 +1416,453 @@ export default function FahrradSectionRenderer({
               </div>
             </div>
           </footer>
+        );
+      })()}
+
+      {/* 10. PRODUCT_DETAIL (SINGLE PRODUCT PAGE INTERACTIVE) */}
+      {section.type === 'product_detail' && detailProduct && (() => {
+        const frameSizes: string[] =
+          Array.isArray(settings.frameSizes) && settings.frameSizes.length > 0
+            ? settings.frameSizes
+            : ['S (155–168 cm)', 'M (168–178 cm)', 'L (178–188 cm)', 'XL (188–200 cm)'];
+        const colors: Array<{ name: string; hex: string }> =
+          Array.isArray(settings.colors) && settings.colors.length > 0
+            ? settings.colors
+            : [
+                { name: 'Noir Mat', hex: '#18181b' },
+                { name: 'Bleu Glacier', hex: '#1d4ed8' },
+                { name: 'Sable Désert', hex: '#d97706' }
+              ];
+        const gallery: string[] =
+          Array.isArray(detailProduct.gallery) && detailProduct.gallery.length > 0
+            ? detailProduct.gallery
+            : [detailProduct.image];
+        const mainImg = gallery[selectedGalleryIdx] || detailProduct.image;
+        const discountPct =
+          detailProduct.compare_price > detailProduct.price
+            ? Math.round(((detailProduct.compare_price - detailProduct.price) / detailProduct.compare_price) * 100)
+            : 0;
+        const isWish = wishlistIds.includes(detailProduct.id);
+        const relatedProducts = products
+          .filter((p) => p.id !== detailProduct.id)
+          .sort((a, b) =>
+            a.category_name === detailProduct.category_name && b.category_name !== detailProduct.category_name ? -1 : 0
+          )
+          .slice(0, 4);
+
+        const activeSizeLabel = settings.showFrameSizes !== false ? selectedSize : '';
+        const activeColorLabel = settings.showColors !== false ? selectedColor : '';
+        const optionParts = [activeSizeLabel, activeColorLabel].filter(Boolean);
+        const cartTitle = optionParts.length > 0 ? `${detailProduct.title} (${optionParts.join(' · ')})` : detailProduct.title;
+
+        return (
+          <section
+            className="py-10 bg-white"
+            style={{ backgroundColor: styles?.bgColor || '#ffffff', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+              {/* Breadcrumb + Back */}
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="/"
+                    onClick={(e) => handleLinkAction('/', e)}
+                    className="hover:text-stone-900 font-semibold"
+                  >
+                    Accueil
+                  </a>
+                  <span>/</span>
+                  <a
+                    href="/boutique"
+                    onClick={(e) => handleLinkAction('/boutique', e)}
+                    className="hover:text-stone-900 font-semibold"
+                  >
+                    Boutique
+                  </a>
+                  <span>/</span>
+                  <span className="font-semibold text-stone-700">{detailProduct.category_name}</span>
+                  <span>/</span>
+                  <span className="font-bold text-stone-950 truncate max-w-[240px]">{detailProduct.title}</span>
+                </div>
+                <a
+                  href="/boutique"
+                  onClick={(e) => handleLinkAction('/boutique', e)}
+                  className="inline-flex items-center gap-1.5 font-bold text-stone-700 hover:text-stone-950"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Retour au catalogue</span>
+                </a>
+              </div>
+
+              {/* Main 2-column Showcase */}
+              <div className={vp('grid grid-cols-1 gap-8', 'grid grid-cols-1 gap-8', 'grid grid-cols-1 lg:grid-cols-12 gap-10 items-start')}>
+                {/* Left: Image & Gallery */}
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-stone-100 border border-stone-200 shadow-sm">
+                    <img
+                      src={mainImg}
+                      alt={detailProduct.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-4 left-4 flex flex-wrap gap-2">
+                      {detailProduct.badge && (
+                        <span
+                          className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider text-white"
+                          style={{ backgroundColor: darkSurface }}
+                        >
+                          {detailProduct.badge}
+                        </span>
+                      )}
+                      {discountPct > 0 && (
+                        <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-600 text-white">
+                          -{discountPct}% ÉCONOMIE
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {gallery.length > 1 && (
+                    <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                      {gallery.map((imgUrl, gIdx) => (
+                        <button
+                          key={gIdx}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedGalleryIdx(gIdx);
+                          }}
+                          className={`w-20 h-16 rounded-2xl overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
+                            selectedGalleryIdx === gIdx
+                              ? 'border-[#F28611] shadow-sm scale-[1.03]'
+                              : 'border-stone-200 opacity-75 hover:opacity-100'
+                          }`}
+                        >
+                          <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Buy Box */}
+                <div className="lg:col-span-5 space-y-5 bg-stone-50/70 border border-stone-200 rounded-3xl p-6 sm:p-7">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider">
+                      <span style={{ color: brandColor }}>{detailProduct.category_name}</span>
+                      {detailProduct.sku && <span className="font-mono text-stone-400">REF : {detailProduct.sku}</span>}
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-stone-950 leading-tight" style={headingFontStyle}>
+                      {detailProduct.title}
+                    </h1>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <div className="flex items-center gap-0.5 text-amber-400">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className="w-4 h-4 fill-amber-400" />
+                        ))}
+                      </div>
+                      <span className="text-xs font-semibold text-stone-500">4,9 / 5 • Avis vérifiés atelier</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200 flex items-baseline justify-between gap-4">
+                    <div>
+                      <div className="text-3xl font-black text-stone-950">
+                        {detailProduct.price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} {currencySymbol}
+                      </div>
+                      {detailProduct.compare_price > detailProduct.price && (
+                        <div className="text-xs text-stone-400 line-through">
+                          {detailProduct.compare_price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} {currencySymbol}
+                        </div>
+                      )}
+                    </div>
+                    <span
+                      className={`px-3 py-1 rounded-full text-[11px] font-extrabold ${
+                        detailProduct.stock > 0
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {detailProduct.stock > 0 ? `En stock (${detailProduct.stock} unités)` : 'Rupture temporaire'}
+                    </span>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    {detailProduct.description}
+                  </p>
+
+                  {/* Frame Size Selector */}
+                  {settings.showFrameSizes !== false && frameSizes.length > 0 && (
+                    <div className="space-y-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-stone-700 block">
+                        Taille du cadre
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {frameSizes.map((sz) => (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedSize(sz);
+                            }}
+                            className={`px-3 py-2 rounded-xl text-[11px] font-bold border text-left transition-all cursor-pointer ${
+                              selectedSize === sz
+                                ? 'bg-[#0B131E] text-white border-[#0B131E] shadow-xs'
+                                : 'bg-white text-stone-700 border-stone-200 hover:border-stone-400'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Color Selector */}
+                  {settings.showColors !== false && colors.length > 0 && (
+                    <div className="space-y-2">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-stone-700 block">
+                        Coloris : <strong className="text-stone-950">{selectedColor}</strong>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {colors.map((c) => (
+                          <button
+                            key={c.name}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedColor(c.name);
+                            }}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-all ${
+                              selectedColor === c.name
+                                ? 'border-[#F28611] bg-white ring-2 ring-orange-200'
+                                : 'border-stone-200 bg-white hover:border-stone-400'
+                            }`}
+                          >
+                            <span
+                              className="w-3.5 h-3.5 rounded-full border border-black/15"
+                              style={{ backgroundColor: c.hex }}
+                            />
+                            <span>{c.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Qty + Add to cart + Wishlist */}
+                  <div className="flex items-center gap-3 pt-1">
+                    <div className="flex items-center bg-white border border-stone-200 rounded-xl overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailQty((q) => Math.max(1, q - 1));
+                        }}
+                        className="px-3 py-3 text-sm font-black text-stone-700 hover:bg-stone-100 cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <span className="px-3 text-xs font-black text-stone-950 min-w-[28px] text-center">
+                        {detailQty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailQty((q) => Math.min(Math.max(1, detailProduct.stock), q + 1));
+                        }}
+                        className="px-3 py-3 text-sm font-black text-stone-700 hover:bg-stone-100 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={detailProduct.stock <= 0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addItem(
+                          {
+                            productId: detailProduct.id,
+                            title: cartTitle,
+                            slug: detailProduct.slug,
+                            price: detailProduct.price,
+                            comparePrice: detailProduct.compare_price || null,
+                            image: detailProduct.image,
+                            categoryName: detailProduct.category_name
+                          },
+                          detailQty
+                        );
+                        setIsCartOpen(true);
+                      }}
+                      className="flex-1 py-3.5 px-5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-opacity hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                      style={{ backgroundColor: brandColor, color: styles?.buttonTextColor || '#ffffff' }}
+                    >
+                      <ShoppingCart className="w-4 h-4" />
+                      <span>{detailProduct.stock > 0 ? settings.addToCartText || 'Ajouter au panier' : 'Indisponible'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleWishlist(detailProduct.id);
+                      }}
+                      className={`p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                        isWish
+                          ? 'bg-rose-500 border-rose-500 text-white'
+                          : 'bg-white border-stone-200 text-stone-700 hover:border-stone-400'
+                      }`}
+                      aria-label="Ajouter aux favoris"
+                    >
+                      <Heart className="w-4 h-4" fill={isWish ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+
+                  {/* Shipping & Warranty Reassurance */}
+                  {settings.showShippingGuarantee !== false && (
+                    <div className="space-y-2 pt-2 border-t border-stone-200 text-xs text-stone-600">
+                      <div className="flex items-start gap-2.5">
+                        <Truck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: brandColor }} />
+                        <span>{settings.shippingNote || 'Livraison offerte dès 150 € · Monté et réglé sur 24 points en atelier'}</span>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: brandColor }} />
+                        <span>{settings.warrantyNote || 'Garantie cadre & motorisation 2 ans · Retour sous 30 jours'}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Technical Specs & Tabs */}
+              {settings.showSpecs !== false && (
+                <div className="bg-stone-50 border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-4">
+                    {[
+                      { id: 'specs', label: 'Fiche technique' },
+                      { id: 'description', label: 'Présentation détaillée' },
+                      { id: 'shipping', label: 'Livraison & Montage atelier' }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveDetailTab(tab.id as any);
+                        }}
+                        className={`px-4 py-2 rounded-full text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-all ${
+                          activeDetailTab === tab.id
+                            ? 'bg-[#0B131E] text-white'
+                            : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-100'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {activeDetailTab === 'specs' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {(detailProduct.specs || []).map((sp: any, idx: number) => (
+                        <div
+                          key={idx}
+                          className="p-3.5 rounded-2xl bg-white border border-stone-200 flex items-center justify-between gap-4 text-xs"
+                        >
+                          <span className="font-bold text-stone-500 flex items-center gap-2">
+                            <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: brandColor }} />
+                            {sp.label}
+                          </span>
+                          <span className="font-extrabold text-stone-900 text-right">{sp.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeDetailTab === 'description' && (
+                    <div className="text-sm text-stone-700 leading-relaxed max-w-3xl space-y-3">
+                      <p>{detailProduct.description}</p>
+                      <p>
+                        Chaque exemplaire préparé par nos techniciens est contrôlé sur banc atelier (couple de serrage,
+                        tension des rayons, alignement des freins et mise à jour électronique).
+                      </p>
+                    </div>
+                  )}
+
+                  {activeDetailTab === 'shipping' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-1.5">
+                        <Truck className="w-5 h-5" style={{ color: brandColor }} />
+                        <div className="font-extrabold text-stone-900">Transporteur spécialisé</div>
+                        <p className="text-stone-500">Prise de rendez-vous par SMS sous 3 à 5 jours ouvrés.</p>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-1.5">
+                        <Wrench className="w-5 h-5" style={{ color: brandColor }} />
+                        <div className="font-extrabold text-stone-900">Prêt à rouler à 98 %</div>
+                        <p className="text-stone-500">Seules les pédales et l’orientation du cintre restent à ajuster.</p>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-1.5">
+                        <RotateCcw className="w-5 h-5" style={{ color: brandColor }} />
+                        <div className="font-extrabold text-stone-900">Essai 30 jours</div>
+                        <p className="text-stone-500">Satisfait ou remboursé, retour pris en charge.</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Related Products */}
+              {settings.showRelatedProducts !== false && relatedProducts.length > 0 && (
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl sm:text-2xl font-black text-stone-900" style={headingFontStyle}>
+                      {settings.relatedHeading || 'Modèles similaires'}
+                    </h2>
+                    <a
+                      href="/boutique"
+                      onClick={(e) => handleLinkAction('/boutique', e)}
+                      className="text-xs font-extrabold uppercase tracking-wider hover:underline"
+                      style={{ color: brandColor }}
+                    >
+                      Tout voir
+                    </a>
+                  </div>
+                  <div className={vp('grid grid-cols-1 gap-4', 'grid grid-cols-2 gap-4', 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5')}>
+                    {relatedProducts.map((rel) => (
+                      <div
+                        key={rel.id}
+                        onClick={(e) => {
+                          if (!isEditor) {
+                            e.stopPropagation();
+                            setUrlProductSlug(rel.slug);
+                            handleLinkAction(`/produit?product=${encodeURIComponent(rel.slug)}`, e);
+                          }
+                        }}
+                        className="rounded-3xl bg-white border border-stone-200 overflow-hidden hover:shadow-lg transition-all cursor-pointer group/rel"
+                      >
+                        <div className="aspect-[4/3] bg-stone-100 overflow-hidden">
+                          <img
+                            src={rel.image}
+                            alt={rel.title}
+                            className="w-full h-full object-cover group-hover/rel:scale-105 transition-transform duration-500"
+                          />
+                        </div>
+                        <div className="p-4 space-y-1.5">
+                          <div className="text-[10px] font-bold uppercase text-stone-400">{rel.category_name}</div>
+                          <div className="text-sm font-extrabold text-stone-900 line-clamp-1">{rel.title}</div>
+                          <div className="text-sm font-black" style={{ color: brandColor }}>
+                            {rel.price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} {currencySymbol}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
         );
       })()}
     </div>

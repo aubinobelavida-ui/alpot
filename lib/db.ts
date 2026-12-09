@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 // Using Node.js 22+ native SQLite DatabaseSync
 import { DatabaseSync } from 'node:sqlite';
-import { FAHRRAD_CURATED_PRODUCTS, buildFahrradEcommercePages } from './fahrrad-catalog';
+import { FAHRRAD_CURATED_PRODUCTS, CYCLE_STORE_HERO_SLIDE_2, buildFahrradEcommercePages } from './fahrrad-catalog';
 
 let dbInstance: DatabaseSync | null = null;
 
@@ -604,10 +604,10 @@ function seedInitialData(db: DatabaseSync) {
     },
     {
       id: 'tpl-fahrrad-franke',
-      name: 'FAHRRAD FRANKE — Boutique E-Bikes & Vélos',
-      slug: 'fahrrad-franke-boutique-ebikes',
-      headline: 'Boutique e-commerce complète dédiée aux E-Bikes Bosch, VTT carbone, Gravel et vélos cargo familiaux.',
-      description: 'Le premier thème e-commerce complet de la plateforme : slider héro 3 slides cinématique, barre de confiance, explorateur de catégories, catalogue filtrable avec panier tiroir, tunnel de commande complet et espace propriétaire dédié.',
+      name: 'CYCLE STORE — Boutique E-Bikes & Vélos',
+      slug: 'cycle-store-boutique-ebikes',
+      headline: 'Boutique e-commerce générique clé en main dédiée aux vélos électriques, VTT carbone, Gravel et vélos cargo familiaux.',
+      description: 'Thème e-commerce complet personnalisable : slider héro 3 slides cinématique, barre de confiance, explorateur de catégories, catalogue filtrable, Fiche Produit complète, panier tiroir et espace propriétaire dédié.',
       price: 279.00,
       category_id: 'ecommerce',
       sub_category_id: 'velos-mobilite',
@@ -616,16 +616,16 @@ function seedInitialData(db: DatabaseSync) {
       features_json: JSON.stringify([
         'Slider Hero plein écran 3 slides personnalisable + typographie/couleurs',
         'Catalogue produits filtrable par catégorie avec recherche & favoris',
+        'Fiche Produit complète (tailles, coloris, fiche technique & produits similaires)',
         'Panier tiroir interactif avec livraison offerte dès 150 € et tunnel de commande',
-        'Gestion complète des stocks, commandes et produits dans l’Espace Propriétaire',
-        'Site multi-pages complet : Accueil, Boutique, Livraison, À propos, Contact'
+        'Gestion complète des stocks, commandes et produits dans l’Espace Propriétaire'
       ]),
       screenshots: [
         { page_name: 'Accueil & Slider 3 Slides', image_url: '/images/fahrrad/slide-1.png', sort_order: 1 },
-        { page_name: 'E-Bikes Bosch Smart System', image_url: '/images/fahrrad/slide-2.jpg', sort_order: 2 },
-        { page_name: 'Gravel & VTT Carbone', image_url: '/images/fahrrad/slide-3.jpg', sort_order: 3 },
-        { page_name: 'Catalogue KTM & Cube', image_url: 'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794813594/lenha/woocommerce-import/mbdo02qlcq8uc12unml9.jpg', sort_order: 4 },
-        { page_name: 'Vélos Cargo & Famille', image_url: 'https://res.cloudinary.com/ih3hdf0k/image/upload/v1794812720/lenha/woocommerce-import/flpbuaalghmbfshdjkqr.jpg', sort_order: 5 }
+        { page_name: 'Univers E-Bikes & Trail', image_url: CYCLE_STORE_HERO_SLIDE_2, sort_order: 2 },
+        { page_name: 'Gravel & Route Carbone', image_url: '/images/fahrrad/slide-3.jpg', sort_order: 3 },
+        { page_name: 'Catalogue & Fiche Produit', image_url: 'https://images.unsplash.com/photo-1571068316344-75bc76f77890?auto=format&fit=crop&w=1200&q=80', sort_order: 4 },
+        { page_name: 'Vélos Cargo & Famille', image_url: 'https://images.unsplash.com/photo-1559348349-86f1f65817fe?auto=format&fit=crop&w=1200&q=80', sort_order: 5 }
       ]
     },
     {
@@ -1545,7 +1545,7 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
         const fallbackHash = '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
         db.prepare(`
           INSERT OR IGNORE INTO users (id, email, password_hash, full_name, role)
-          VALUES (?, 'bojejea@gmail.com', ?, 'Fahrrad Franke Boutique', 'CLIENT')
+          VALUES (?, 'bojejea@gmail.com', ?, 'Cycle Store Boutique', 'CLIENT')
         `).run(effectiveUserId, fallbackHash);
       }
     }
@@ -1561,23 +1561,40 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
     `).run(orderItemIdFahrrad, orderIdFahrrad);
 
     const compInfo = JSON.stringify({
-      companyName: 'FAHRRAD FRANKE',
-      brandName: 'FAHRRAD FRANKE',
+      companyName: 'CYCLE STORE',
+      brandName: 'CYCLE STORE',
       subtitle: 'E-BIKES & CYCLES PREMIUM',
       phone: '+33 1 84 60 22 90',
-      email: 'contact@fahrrad-franke.fr',
+      email: 'contact@cyclestore.fr',
       address: '48 Avenue de la République, 75011 Paris',
-      logoUrl: '/images/fahrrad/franke-logo.png'
+      logoUrl: '/images/fahrrad/cycle-store-logo.svg'
     });
 
-    const existingSite = db.prepare('SELECT id FROM site_instances WHERE id = ?').get(fahrradSiteId) as { id: string } | undefined;
+    const seoMetaJson = JSON.stringify({
+      title: 'CYCLE STORE — Boutique E-Bikes, VTT, Gravel & Cargo',
+      description: 'Boutique en ligne de vélos électriques intelligents, VTT carbone et vélos cargo livrés 100 % montés et réglés.'
+    });
+
+    const existingSite = db.prepare('SELECT id, name, subdomain_slug, company_info_json FROM site_instances WHERE id = ?').get(fahrradSiteId) as any;
+    const needsRebrandMigration = Boolean(
+      existingSite && (
+        String(existingSite.name || '').includes('FAHRRAD') ||
+        String(existingSite.subdomain_slug || '') === 'fahrrad-franke' ||
+        String(existingSite.company_info_json || '').includes('FAHRRAD') ||
+        String(existingSite.company_info_json || '').includes('franke-logo.png')
+      )
+    );
+    const hasRealProductLeak = Boolean(
+      (db.prepare("SELECT count(*) as count FROM site_products WHERE site_id = ? AND (title LIKE '%KTM%' OR title LIKE '%Cube%' OR title LIKE '%Carqon%')").get(fahrradSiteId) as any)?.count > 0
+    );
+
     if (!existingSite) {
       db.prepare(`
         INSERT INTO site_instances (
           id, user_id, template_id, order_item_id, name, subdomain_slug,
           status, type, global_theme_json, seo_meta_json, company_info_json
         ) VALUES (
-          ?, ?, 'tpl-fahrrad-franke', ?, 'FAHRRAD FRANKE — Boutique E-Bikes & Vélos', 'fahrrad-franke',
+          ?, ?, 'tpl-fahrrad-franke', ?, 'CYCLE STORE — Boutique E-Bikes & Vélos', 'cycle-store',
           'PUBLISHED', 'ECOMMERCE', ?, ?, ?
         )
       `).run(
@@ -1599,25 +1616,34 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
           timezone: 'Europe/Paris',
           dashboardLayout: 'studio'
         }),
-        JSON.stringify({
-          title: 'FAHRRAD FRANKE — Boutique E-Bikes, VTT, Gravel & Cargo',
-          description: 'Vélos électriques Bosch Smart System, VTT carbone et vélos cargo livrés 100 % montés et réglés.'
-        }),
+        seoMetaJson,
         compInfo
       );
+    } else if (needsRebrandMigration) {
+      db.prepare(`
+        UPDATE site_instances
+        SET user_id = ?, name = ?, subdomain_slug = 'cycle-store', seo_meta_json = ?, company_info_json = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(effectiveUserId, 'CYCLE STORE — Boutique E-Bikes & Vélos', seoMetaJson, compInfo, fahrradSiteId);
     } else {
       db.prepare('UPDATE site_instances SET user_id = ? WHERE id = ?').run(effectiveUserId, fahrradSiteId);
     }
 
+    const pages = buildFahrradEcommercePages({
+      brandName: 'CYCLE STORE',
+      subtitle: 'E-BIKES & CYCLES PREMIUM',
+      phone: '+33 1 84 60 22 90',
+      email: 'contact@cyclestore.fr',
+      address: '48 Avenue de la République, 75011 Paris',
+      logoUrl: '/images/fahrrad/cycle-store-logo.svg'
+    });
+
     const existingSecCount = db.prepare('SELECT count(*) as count FROM site_sections WHERE site_id = ?').get(fahrradSiteId) as any;
-    if (!existingSecCount || existingSecCount.count === 0) {
-      const pages = buildFahrradEcommercePages({
-        brandName: 'FAHRRAD FRANKE',
-        subtitle: 'E-BIKES & CYCLES PREMIUM',
-        phone: '+33 1 84 60 22 90',
-        email: 'contact@fahrrad-franke.fr',
-        address: '48 Avenue de la République, 75011 Paris'
-      });
+    if (!existingSecCount || existingSecCount.count === 0 || needsRebrandMigration) {
+      if (needsRebrandMigration) {
+        db.prepare('DELETE FROM site_sections WHERE site_id = ?').run(fahrradSiteId);
+        db.prepare('DELETE FROM site_pages WHERE site_id = ?').run(fahrradSiteId);
+      }
 
       let pIdx = 0;
       for (const bpPage of pages) {
@@ -1645,10 +1671,41 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
           secOrder++;
         }
       }
+    } else {
+      // Ensure Single Product Page exists even on already-migrated DBs
+      const produitBp = pages.find((p) => p.slug === 'produit');
+      const produitPageId = `page-${fahrradSiteId}-produit`;
+      const existingProduitPage = db.prepare('SELECT id FROM site_pages WHERE id = ?').get(produitPageId);
+      if (!existingProduitPage && produitBp) {
+        db.prepare(`
+          INSERT OR IGNORE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+          VALUES (?, ?, ?, ?, 0, ?, 1)
+        `).run(produitPageId, fahrradSiteId, produitBp.slug, produitBp.title, produitBp.sort_order);
+        let secOrder = 0;
+        for (const s of produitBp.sections) {
+          db.prepare(`
+            INSERT OR IGNORE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+          `).run(
+            `sec-${produitPageId}-${secOrder}`,
+            produitPageId,
+            fahrradSiteId,
+            s.type,
+            s.name,
+            secOrder,
+            JSON.stringify(s.settings),
+            JSON.stringify(s.styles)
+          );
+          secOrder++;
+        }
+      }
     }
 
     const existingProdCount = db.prepare('SELECT count(*) as count FROM site_products WHERE site_id = ?').get(fahrradSiteId) as any;
-    if (!existingProdCount || existingProdCount.count === 0) {
+    if (!existingProdCount || existingProdCount.count === 0 || hasRealProductLeak || needsRebrandMigration) {
+      if (hasRealProductLeak || needsRebrandMigration) {
+        db.prepare('DELETE FROM site_products WHERE site_id = ?').run(fahrradSiteId);
+      }
       const insProd = db.prepare(`
         INSERT OR IGNORE INTO site_products (
           id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured
@@ -1673,11 +1730,11 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
     }
 
     db.prepare(`
-      INSERT OR IGNORE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
+      INSERT OR REPLACE INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
       VALUES
-      ('rev-ff-1', ?, 'Marc-Antoine L.', 5, 'Livré parfaitement réglé en 4 jours. Batterie 800 Wh impressionnante sur mes trajets quotidiens.', 'Il y a 3 jours', 'KTM Macina Style 820', 1),
-      ('rev-ff-2', ?, 'Claire V.', 5, 'Conseils irréprochables pour choisir notre vélo cargo familial. Les enfants adorent !', 'Il y a 1 semaine', 'Cube Cargo Sport Hybrid', 1),
-      ('rev-ff-3', ?, 'Julien R.', 5, 'Superbe VTT carbone ultra réactif en montée. Service client très disponible.', 'Il y a 2 semaines', 'KTM Macina Scarp SX', 1)
+      ('rev-ff-1', ?, 'Marc-Antoine L.', 5, 'Livré parfaitement réglé en 4 jours. Batterie 800 Wh impressionnante sur mes trajets quotidiens.', 'Il y a 3 jours', 'AeroGlide Touring 800', 1),
+      ('rev-ff-2', ?, 'Claire V.', 5, 'Conseils irréprochables pour choisir notre vélo cargo familial. Les enfants adorent !', 'Il y a 1 semaine', 'CargoFlow Family Box', 1),
+      ('rev-ff-3', ?, 'Julien R.', 5, 'Superbe VTT carbone ultra réactif en montée. Service client très disponible.', 'Il y a 2 semaines', 'TrailPeak Summit Carbon', 1)
     `).run(fahrradSiteId, fahrradSiteId, fahrradSiteId);
 
     const now = new Date();
@@ -1688,22 +1745,22 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
     };
 
     db.prepare(`
-      INSERT OR IGNORE INTO site_store_orders (
+      INSERT OR REPLACE INTO site_store_orders (
         id, site_id, order_number, customer_name, customer_email, customer_phone, shipping_address,
         items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, created_at
       ) VALUES
-      ('sord-ff-1', ?, 'FF-2026-1041', 'Marc-Antoine Lefèvre', 'ma.lefevre@gmail.com', '06 42 19 88 10', '18 Rue des Lilas, 69003 Lyon', ?, 2973.89, 0, 2973.89, 'EUR', 'card', 'DELIVERED', ?),
-      ('sord-ff-2', ?, 'FF-2026-1042', 'Claire Vermeulen', 'claire.vermeulen@orange.fr', '06 71 05 33 49', '9 Avenue Jean Jaurès, 33000 Bordeaux', ?, 2979.95, 0, 2979.95, 'EUR', 'paypal', 'SHIPPED', ?),
-      ('sord-ff-3', ?, 'FF-2026-1043', 'Julien Roche', 'j.roche@outlook.fr', '06 89 44 21 02', '42 Boulevard Voltaire, 75011 Paris', ?, 2099.99, 0, 2099.99, 'EUR', 'card', 'PAID', ?)
+      ('sord-ff-1', ?, 'CS-2026-1041', 'Marc-Antoine Lefèvre', 'ma.lefevre@gmail.com', '06 42 19 88 10', '18 Rue des Lilas, 69003 Lyon', ?, 2890.00, 0, 2890.00, 'EUR', 'card', 'DELIVERED', ?),
+      ('sord-ff-2', ?, 'CS-2026-1042', 'Claire Vermeulen', 'claire.vermeulen@orange.fr', '06 71 05 33 49', '9 Avenue Jean Jaurès, 33000 Bordeaux', ?, 3490.00, 0, 3490.00, 'EUR', 'paypal', 'SHIPPED', ?),
+      ('sord-ff-3', ?, 'CS-2026-1043', 'Julien Roche', 'j.roche@outlook.fr', '06 89 44 21 02', '42 Boulevard Voltaire, 75011 Paris', ?, 2190.00, 0, 2190.00, 'EUR', 'card', 'PAID', ?)
     `).run(
       fahrradSiteId,
-      JSON.stringify([{ productId: 'ff-prod-ebike-2', title: 'KTM Macina Style 820 XL - 800 Wh - 2026', price: 2973.89, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[1].image }]),
+      JSON.stringify([{ productId: 'ff-prod-ebike-2', title: 'AeroGlide Touring 800', price: 2890.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[1].image }]),
       fmtIso(5),
       fahrradSiteId,
-      JSON.stringify([{ productId: 'ff-prod-cargo-1', title: 'Cube Cargo Sport Hybrid 500 - Long John', price: 2979.95, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[10].image }]),
+      JSON.stringify([{ productId: 'ff-prod-cargo-1', title: 'CargoFlow Family Box', price: 3490.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[10].image }]),
       fmtIso(2),
       fahrradSiteId,
-      JSON.stringify([{ productId: 'ff-prod-ebike-1', title: 'KTM Macina City 610 Belt - 625 Wh - 28"', price: 2099.99, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[0].image }]),
+      JSON.stringify([{ productId: 'ff-prod-ebike-1', title: 'VeloNova City Pulse 625', price: 2190.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[0].image }]),
       fmtIso(0)
     );
 
@@ -1940,10 +1997,10 @@ function getTemplateBlueprintPages(templateId: string, type: string, templateNam
     });
   }
 
-  // 9. FAHRRAD FRANKE — BOUTIQUE E-COMMERCE E-BIKES & VÉLOS
+  // 9. CYCLE STORE — BOUTIQUE E-COMMERCE VÉLOS
   if (templateId === 'tpl-fahrrad-franke') {
     return buildFahrradEcommercePages({
-      brandName: brandName || 'FAHRRAD FRANKE'
+      brandName: brandName || 'CYCLE STORE'
     });
   }
 

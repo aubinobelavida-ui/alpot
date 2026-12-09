@@ -280,21 +280,21 @@ export async function GET(
         currency: 'EUR'
       };
       demoCompanyInfo = {
-        companyName: 'FAHRRAD FRANKE',
-        brandName: 'FAHRRAD FRANKE',
+        companyName: 'CYCLE STORE',
+        brandName: 'CYCLE STORE',
         subtitle: 'E-BIKES & CYCLES PREMIUM',
         phone: '+33 1 84 60 22 90',
-        email: 'contact@fahrrad-franke.fr',
+        email: 'contact@cyclestore.fr',
         address: '48 Avenue de la République, 75011 Paris',
-        logoUrl: '/images/fahrrad/franke-logo.png',
+        logoUrl: '/images/fahrrad/cycle-store-logo.svg',
         facebookUrl: 'https://facebook.com',
         instagramUrl: 'https://instagram.com',
         youtubeUrl: 'https://youtube.com'
       };
       demoReviews = [
-        { id: 'rev-ff-1', author_name: 'Marc-Antoine L.', role: 'Achat : KTM Macina Style 820', rating: 5, comment: 'Livré parfaitement réglé en 4 jours. Batterie 800 Wh impressionnante sur mes trajets quotidiens.', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80', is_published: 1 },
-        { id: 'rev-ff-2', author_name: 'Claire V.', role: 'Achat : Cube Cargo Sport Hybrid', rating: 5, comment: 'Conseils irréprochables pour choisir notre vélo cargo familial. Les enfants adorent !', avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', is_published: 1 },
-        { id: 'rev-ff-3', author_name: 'Julien R.', role: 'Achat : KTM Macina Scarp SX', rating: 5, comment: 'Superbe VTT carbone ultra réactif en montée. Service client très disponible.', avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80', is_published: 1 }
+        { id: 'rev-ff-1', author_name: 'Marc-Antoine L.', role: 'Achat : AeroGlide Touring 800', rating: 5, comment: 'Livré parfaitement réglé en 4 jours. Batterie 800 Wh impressionnante sur mes trajets quotidiens.', avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80', is_published: 1 },
+        { id: 'rev-ff-2', author_name: 'Claire V.', role: 'Achat : CargoFlow Family Box', rating: 5, comment: 'Conseils irréprochables pour choisir notre vélo cargo familial. Les enfants adorent !', avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80', is_published: 1 },
+        { id: 'rev-ff-3', author_name: 'Julien R.', role: 'Achat : TrailPeak Summit Carbon', rating: 5, comment: 'Superbe VTT carbone ultra réactif en montée. Service client très disponible.', avatar_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80', is_published: 1 }
       ];
       isLandingOnly = false;
     }

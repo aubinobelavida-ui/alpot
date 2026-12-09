@@ -57,7 +57,7 @@ export async function generateMetadata({
       } else {
         pageMeta = db.prepare('SELECT title, seo_title, seo_description FROM site_pages WHERE site_id = ? ORDER BY is_home DESC, sort_order ASC LIMIT 1').get(site.id);
       }
-    } catch {}
+    } catch { }
 
     const title = (pageMeta?.seo_title && pageMeta.seo_title.trim())
       ? pageMeta.seo_title
@@ -100,10 +100,11 @@ export default async function PublicPublishedSitePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ p?: string; draft?: string }>;
+  searchParams: Promise<{ p?: string; draft?: string; product?: string }>;
 }) {
   let slug = '';
   let pageSlug: string | undefined = undefined;
+  let productSlug: string | undefined = undefined;
   let isDraftPreview = false;
 
   try {
@@ -111,6 +112,7 @@ export default async function PublicPublishedSitePage({
     slug = decodeURIComponent(resolvedParams?.slug || '').trim();
     const resolvedSearch = searchParams ? await searchParams : {};
     pageSlug = resolvedSearch?.p;
+    productSlug = resolvedSearch?.product;
     isDraftPreview = resolvedSearch?.draft === '1';
   } catch (err) {
     console.error('Error resolving params in PublicPublishedSitePage:', err);
@@ -169,12 +171,13 @@ export default async function PublicPublishedSitePage({
       }
     }
 
-    if (!site && (slug.toLowerCase().includes('fahrrad') || slug.toLowerCase().includes('franke'))) {
+    if (!site && (slug.toLowerCase().includes('cycle') || slug.toLowerCase().includes('fahrrad') || slug.toLowerCase().includes('franke'))) {
       try {
         syncBojejeaFahrradSite(db);
         site = db.prepare(`
           SELECT * FROM site_instances
           WHERE id = 'site-bojejea-fahrrad'
+             OR LOWER(subdomain_slug) = 'cycle-store'
              OR LOWER(subdomain_slug) = 'fahrrad-franke'
              OR LOWER(subdomain_slug) = LOWER(?)
              OR id = ?
@@ -384,14 +387,14 @@ export default async function PublicPublishedSitePage({
       const isFahrradSite = site?.template_id === 'tpl-fahrrad-franke';
       const blueprintPages = isFahrradSite
         ? buildFahrradEcommercePages({
-            brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'FAHRRAD FRANKE',
-            subtitle: companyInfo?.subtitle || 'E-BIKES & CYCLES PREMIUM',
-            phone: companyInfo?.phone || '+33 1 84 60 22 90',
-            email: companyInfo?.email || 'contact@fahrrad-franke.fr',
-            address: companyInfo?.address || '48 Avenue de la République, 75011 Paris'
-          })
+          brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'CYCLE STORE',
+          subtitle: companyInfo?.subtitle || 'E-BIKES & CYCLES PREMIUM',
+          phone: companyInfo?.phone || '+33 1 84 60 22 90',
+          email: companyInfo?.email || 'contact@cyclestore.fr',
+          address: companyInfo?.address || '48 Avenue de la République, 75011 Paris'
+        })
         : isPlumberSite
-        ? buildPlumberArtisanPages({
+          ? buildPlumberArtisanPages({
             templateId: 'tpl-aqua-pro-plombier',
             brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'AQUA PRO',
             subtitle: companyInfo?.subtitle || 'PLOMBERIE & CHAUFFAGE',
@@ -400,7 +403,7 @@ export default async function PublicPublishedSitePage({
             address: companyInfo?.address || '12 Rue des Artisans, 75000 Paris',
             primaryColor: globalTheme?.primaryColor || '#008bd2'
           })
-        : buildHairSalonPages({
+          : buildHairSalonPages({
             templateId: site?.template_id || 'tpl-luxe-barber',
             brandName: companyInfo?.brandName || site.name?.split('—')[0]?.trim() || 'BENIE COIFFURE',
             primaryColor: globalTheme?.primaryColor || '#c5a880'
@@ -430,6 +433,7 @@ export default async function PublicPublishedSitePage({
     siteId: site.id,
     templateId: site.template_id,
     subdomain: site.subdomain_slug,
+    activeProductSlug: productSlug || '',
     companyInfo,
     pages: pages.map((p: any) => ({
       id: p.id,

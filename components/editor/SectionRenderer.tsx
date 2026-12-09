@@ -69,6 +69,7 @@ interface SectionRendererProps {
     galleryItems?: any[];
     reviews?: any[];
     bookings?: any[];
+    activeProductSlug?: string;
   };
   isEditor?: boolean;
   previewViewport?: 'desktop' | 'tablet' | 'mobile';
@@ -154,6 +155,7 @@ export default function SectionRenderer({
     'features',
     'categories_grid',
     'products_grid',
+    'product_detail',
     'promo_banners',
     'testimonials',
     'newsletter',

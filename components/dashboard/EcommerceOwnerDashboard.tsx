@@ -93,9 +93,9 @@ export default function EcommerceOwnerDashboard({
           ? 'CFA'
           : '€';
 
-  const brandName = site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'FAHRRAD FRANKE';
+  const brandName = site?.companyInfo?.brandName || site?.name?.split('—')[0]?.trim() || 'CYCLE STORE';
   const brandSubtitle = site?.companyInfo?.subtitle || 'E-BIKES & CYCLES PREMIUM';
-  const logoUrl = site?.companyInfo?.logoUrl || '/images/fahrrad/franke-logo.png';
+  const logoUrl = site?.companyInfo?.logoUrl || '/images/fahrrad/cycle-store-logo.svg';
 
   const products: any[] = useMemo(() => site?.products || [], [site?.products]);
   const storeOrders: any[] = useMemo(() => site?.storeOrders || [], [site?.storeOrders]);
@@ -346,7 +346,7 @@ export default function EcommerceOwnerDashboard({
     brandName: site?.companyInfo?.brandName || brandName,
     subtitle: site?.companyInfo?.subtitle || brandSubtitle,
     phone: site?.companyInfo?.phone || '+33 1 84 60 22 90',
-    email: site?.companyInfo?.email || 'contact@fahrrad-franke.fr',
+    email: site?.companyInfo?.email || 'contact@cyclestore.fr',
     address: site?.companyInfo?.address || '48 Avenue de la République, 75011 Paris'
   });
   const [savingSettings, setSavingSettings] = useState(false);
@@ -465,7 +465,7 @@ export default function EcommerceOwnerDashboard({
             <span>Éditeur Visuel</span>
           </button>
           <a
-            href={`/sites/${site?.subdomain_slug || 'fahrrad-franke'}`}
+            href={`/sites/${site?.subdomain_slug || 'cycle-store'}`}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold flex items-center justify-center gap-2"
@@ -1120,7 +1120,7 @@ export default function EcommerceOwnerDashboard({
                   required
                   value={prodForm.title}
                   onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })}
-                  placeholder="Ex: KTM Macina Style 820 XL"
+                  placeholder="Ex: AeroGlide Touring 800"
                   className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:border-[#F28611]"
                 />
               </div>
