@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getDb } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
+import { deleteAllSiteDataFromCloud } from '@/lib/cloud-sync';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,13 +34,14 @@ export async function POST(request: Request) {
         SELECT id FROM site_instances 
         WHERE user_id = ? 
            OR LOWER(user_id) IN (SELECT LOWER(id) FROM users WHERE LOWER(email) = LOWER(?))
-           OR (? = 'bojejea@gmail.com' AND id = 'site-bojejea-baron')
+           OR (? = 'bojejea@gmail.com' AND id IN ('site-bojejea-baron', 'site-bojejea-aquapro'))
       `).all(user.id, user.email, user.email.toLowerCase()) as { id: string }[];
 
       const siteIds = ownedSites.map(s => s.id);
 
       for (const siteId of siteIds) {
-        // Delete child tables for each site
+        // Delete child tables for each site (including compartmentalized media)
+        db.prepare('DELETE FROM site_media WHERE site_id = ?').run(siteId);
         db.prepare('DELETE FROM site_bookings WHERE site_id = ?').run(siteId);
         db.prepare('DELETE FROM site_services WHERE site_id = ?').run(siteId);
         db.prepare('DELETE FROM site_team_members WHERE site_id = ?').run(siteId);
@@ -63,7 +65,12 @@ export async function POST(request: Request) {
 
       db.exec('COMMIT;');
 
-      // 4. Clear authentication session cookie
+      // 4. Purge cloud tables (including cloud_site_media) on Turso
+      for (const siteId of siteIds) {
+        await deleteAllSiteDataFromCloud(siteId);
+      }
+
+      // 5. Clear authentication session cookie
       const cookieStore = await cookies();
       cookieStore.delete('helpot_session');
 

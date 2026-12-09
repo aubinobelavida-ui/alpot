@@ -23,7 +23,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: numb
 }
 
 /**
- * Downscales and compresses large raster images client-side before upload to stay lightweight and fast.
+ * Downscales and compresses large raster images client-side before saving in Turso `site_media`.
  */
 export async function compressImageFile(
   file: File,
@@ -103,60 +103,20 @@ export async function compressImageFile(
 }
 
 /**
- * Compresses the image and uploads it directly to Cloudinary (when signed upload is configured)
- * or falls back to the server `/api/upload` endpoint.
+ * Compresses the image and uploads it into Turso/SQLite `site_media` strictly scoped to `siteId`.
  */
 export async function uploadMediaFile(
   file: File,
-  options?: { folder?: string }
-): Promise<{ url: string; provider: string; warning?: string }> {
+  options: { siteId: string }
+): Promise<{ url: string; id?: string; storage: string }> {
+  if (!options?.siteId) {
+    throw new Error('Identifiant de site (siteId) manquant pour téléverser le média.');
+  }
+
   const preparedFile = await compressImageFile(file);
-
-  // 1. Try direct browser -> Cloudinary upload via signed parameters (bypasses Vercel 4.5 MB body limit)
-  try {
-    const sigRes = await fetch('/api/upload/signature', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ folder: options?.folder || '' }),
-    });
-
-    if (sigRes.ok) {
-      const sigData = await sigRes.json();
-      if (sigData?.configured && sigData?.uploadUrl && sigData?.signature) {
-        const cloudForm = new FormData();
-        cloudForm.append('file', preparedFile);
-        cloudForm.append('api_key', sigData.apiKey);
-        cloudForm.append('timestamp', String(sigData.timestamp));
-        cloudForm.append('folder', sigData.folder);
-        cloudForm.append('signature', sigData.signature);
-
-        const cloudRes = await fetch(sigData.uploadUrl, {
-          method: 'POST',
-          body: cloudForm,
-        });
-        const cloudJson = await cloudRes.json().catch(() => ({}));
-        if (cloudRes.ok && cloudJson?.secure_url) {
-          return {
-            url: cloudJson.secure_url,
-            provider: 'cloudinary',
-          };
-        }
-        throw new Error(cloudJson?.error?.message || 'Échec du téléversement direct vers Cloudinary');
-      }
-    }
-  } catch (err: any) {
-    // If Cloudinary direct upload threw explicitly, rethrow unless signature simply wasn't configured
-    if (err?.message && err.message.includes('Cloudinary')) {
-      throw err;
-    }
-  }
-
-  // 2. Fallback to server /api/upload route (handles server Cloudinary upload or local public/uploads)
   const formData = new FormData();
+  formData.append('siteId', options.siteId);
   formData.append('file', preparedFile);
-  if (options?.folder) {
-    formData.append('folder', options.folder);
-  }
 
   const res = await fetch('/api/upload', {
     method: 'POST',
@@ -170,7 +130,7 @@ export async function uploadMediaFile(
 
   return {
     url: data.url,
-    provider: data.provider || 'local',
-    warning: data.warning,
+    id: data.id,
+    storage: data.storage || 'turso-media',
   };
 }

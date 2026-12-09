@@ -1064,9 +1064,9 @@ ${brandName}`
 
     try {
       setUploadingLogo(true);
-      const { url, warning } = await uploadMediaFile(file);
+      const { url } = await uploadMediaFile(file, { siteId });
       setLogoUrl(url);
-      triggerToast(warning ? `Logo téléversé (${warning})` : 'Logo téléversé avec succès');
+      triggerToast('Logo téléversé avec succès');
     } catch (err: any) {
       triggerToast(err.message || 'Erreur lors de l’importation');
     } finally {
@@ -1101,7 +1101,7 @@ ${brandName}`
 
     try {
       setUploadingBanner(true);
-      const { url } = await uploadMediaFile(file);
+      const { url } = await uploadMediaFile(file, { siteId });
       await handleUpdateBannerImage(url);
     } catch (err: any) {
       triggerToast(err.message || 'Erreur d’importation');
@@ -1511,7 +1511,7 @@ ${brandName}`
     setUploadingGallery(true);
     try {
       const fileArr = Array.from(files);
-      const uploadedResults = await Promise.all(fileArr.map((f) => uploadMediaFile(f)));
+      const uploadedResults = await Promise.all(fileArr.map((f) => uploadMediaFile(f, { siteId })));
       const uploadedUrls = uploadedResults.map((r) => r.url).filter(Boolean);
       if (uploadedUrls.length > 0) {
         const defaultLabel = isPlumber ? 'Réalisation Plomberie' : 'Réalisation Coiffure';
@@ -1598,7 +1598,7 @@ ${brandName}`
     if (!file) return;
     setUploadingEditGalleryPhoto(true);
     try {
-      const { url } = await uploadMediaFile(file);
+      const { url } = await uploadMediaFile(file, { siteId });
       setEditingGalleryItem(prev => prev ? { ...prev, image_url: url } : null);
       triggerToast('Nouvelle photo chargée !');
     } catch (err: any) {
@@ -4703,7 +4703,7 @@ ${brandName}`
                         if (!file) return;
                         try {
                           setUploadingMemberAvatar(true);
-                          const { url } = await uploadMediaFile(file);
+                          const { url } = await uploadMediaFile(file, { siteId });
                           setNewMemberAvatar(url);
                         } catch (err: any) {
                           triggerToast(err?.message || 'Erreur lors du téléchargement');
@@ -5569,7 +5569,7 @@ ${brandName}`
                             if (!f) return;
                             setUploadingServicePhoto(true);
                             try {
-                              const { url } = await uploadMediaFile(f);
+                              const { url } = await uploadMediaFile(f, { siteId });
                               setNewServiceImage(url);
                             } catch (err: any) {
                               triggerToast(err?.message || 'Erreur lors du téléchargement');
@@ -5602,7 +5602,7 @@ ${brandName}`
                           if (!f) return;
                           setUploadingServicePhoto(true);
                           try {
-                            const { url } = await uploadMediaFile(f);
+                            const { url } = await uploadMediaFile(f, { siteId });
                             setNewServiceImage(url);
                           } catch (err: any) {
                             triggerToast(err?.message || 'Erreur lors du téléchargement');
@@ -5772,7 +5772,7 @@ ${brandName}`
                           if (!f) return;
                           setUploadingEditServicePhoto(true);
                           try {
-                            const { url } = await uploadMediaFile(f);
+                            const { url } = await uploadMediaFile(f, { siteId });
                             setEditingService((prev: any) => ({ ...prev, image_url: url }));
                             triggerToast('Photo mise à jour !');
                           } catch (err: any) {
@@ -5941,7 +5941,7 @@ ${brandName}`
                         if (!f) return;
                         setUploadingEditMemberPhoto(true);
                         try {
-                          const { url } = await uploadMediaFile(f);
+                          const { url } = await uploadMediaFile(f, { siteId });
                           setEditingMember((prev: any) => ({ ...prev, avatar_url: url }));
                           triggerToast('Photo du profil mise à jour !');
                         } catch (err: any) {
@@ -5965,7 +5965,7 @@ ${brandName}`
                       if (!f) return;
                       setUploadingEditMemberPhoto(true);
                       try {
-                        const { url } = await uploadMediaFile(f);
+                        const { url } = await uploadMediaFile(f, { siteId });
                         setEditingMember((prev: any) => ({ ...prev, avatar_url: url }));
                         triggerToast('Photo mise à jour !');
                       } catch (err: any) {

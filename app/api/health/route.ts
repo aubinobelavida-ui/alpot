@@ -1,18 +1,16 @@
 import { NextResponse } from 'next/server';
 import { checkCloudHealth } from '@/lib/cloud-sync';
-import { getMediaStorageStatus } from '@/lib/cloudinary';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const health = await checkCloudHealth();
-  const media = getMediaStorageStatus();
   return NextResponse.json(
     {
-      ok: !health.error && !media.warning,
+      ok: !health.error,
       storage: health.connected ? 'turso' : 'sqlite-local',
+      mediaStorage: health.connected ? 'turso-site-media' : 'sqlite-site-media',
       ...health,
-      media,
     },
     {
       headers: {

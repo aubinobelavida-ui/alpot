@@ -190,8 +190,19 @@ async function ensureCloudSchema() {
           updated_at TEXT NOT NULL,
           PRIMARY KEY (site_id, collection_key)
         )`,
+        `CREATE TABLE IF NOT EXISTS cloud_site_media (
+          id TEXT PRIMARY KEY,
+          site_id TEXT NOT NULL,
+          user_id TEXT,
+          filename TEXT NOT NULL,
+          mime_type TEXT NOT NULL,
+          size_bytes INTEGER NOT NULL DEFAULT 0,
+          data_base64 TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )`,
         `CREATE INDEX IF NOT EXISTS idx_cloud_page_saves_lookup ON cloud_page_saves(site_id, page_id, created_at)`,
-        `CREATE INDEX IF NOT EXISTS idx_cloud_releases_site ON cloud_publication_releases(site_id, version)`
+        `CREATE INDEX IF NOT EXISTS idx_cloud_releases_site ON cloud_publication_releases(site_id, version)`,
+        `CREATE INDEX IF NOT EXISTS idx_cloud_site_media_site ON cloud_site_media(site_id, created_at)`
       ], 'write');
       try { await client.execute('ALTER TABLE cloud_site_meta ADD COLUMN user_id TEXT'); } catch {}
       try { await client.execute('ALTER TABLE cloud_site_meta ADD COLUMN template_id TEXT'); } catch {}
@@ -832,5 +843,219 @@ export async function pushCollectionsToCloud(
     lastCloudError = formatCloudError(err);
     console.warn('[cloud-sync] pushCollectionsToCloud error:', lastCloudError);
     return false;
+  }
+}
+
+export interface SiteMediaRecord {
+  id: string;
+  site_id: string;
+  user_id?: string | null;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  data_base64: string;
+  created_at: string;
+}
+
+export interface SiteMediaMetadata {
+  id: string;
+  site_id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+/**
+ * Push a site-isolated media binary (base64) to Turso `cloud_site_media`.
+ */
+export async function pushMediaToCloud(media: SiteMediaRecord): Promise<boolean> {
+  if (!process.env.TURSO_DATABASE_URL?.trim()) {
+    return true;
+  }
+  const client = await ensureCloudSchema();
+  if (!client) return false;
+
+  try {
+    await client.execute({
+      sql: `INSERT OR REPLACE INTO cloud_site_media (
+              id, site_id, user_id, filename, mime_type, size_bytes, data_base64, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        media.id,
+        media.site_id,
+        media.user_id || null,
+        media.filename,
+        media.mime_type,
+        Number(media.size_bytes || 0),
+        media.data_base64,
+        media.created_at,
+      ],
+    });
+    lastCloudError = null;
+    return true;
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushMediaToCloud error:', lastCloudError);
+    return false;
+  }
+}
+
+/**
+ * Fetch a media binary from Turso `cloud_site_media` by id and cache it into local SQLite `site_media`.
+ */
+export async function fetchMediaFromCloud(db: DatabaseSync, mediaId: string): Promise<SiteMediaRecord | null> {
+  const client = await ensureCloudSchema();
+  if (!client) return null;
+
+  try {
+    const res = await client.execute({
+      sql: 'SELECT * FROM cloud_site_media WHERE id = ? LIMIT 1',
+      args: [mediaId],
+    });
+    const row = res.rows?.[0] as any;
+    if (!row) return null;
+
+    const record: SiteMediaRecord = {
+      id: String(row.id),
+      site_id: String(row.site_id),
+      user_id: row.user_id ? String(row.user_id) : null,
+      filename: String(row.filename || 'image'),
+      mime_type: String(row.mime_type || 'application/octet-stream'),
+      size_bytes: Number(row.size_bytes || 0),
+      data_base64: String(row.data_base64 || ''),
+      created_at: String(row.created_at || new Date().toISOString()),
+    };
+
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO site_media (
+          id, site_id, user_id, filename, mime_type, size_bytes, data_base64, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        record.id,
+        record.site_id,
+        record.user_id ?? null,
+        record.filename,
+        record.mime_type,
+        record.size_bytes,
+        record.data_base64,
+        record.created_at
+      );
+    } catch {}
+
+    lastCloudError = null;
+    return record;
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] fetchMediaFromCloud error:', lastCloudError);
+    return null;
+  }
+}
+
+/**
+ * List metadata-only media records strictly scoped to a single `site_id` (no `data_base64` fetched).
+ */
+export async function listSiteMediaFromCloud(db: DatabaseSync, siteId: string): Promise<SiteMediaMetadata[]> {
+  const byId = new Map<string, SiteMediaMetadata>();
+
+  try {
+    const localRows = db.prepare(`
+      SELECT id, site_id, filename, mime_type, size_bytes, created_at
+      FROM site_media
+      WHERE site_id = ?
+      ORDER BY created_at DESC
+      LIMIT 100
+    `).all(siteId) as any[];
+    for (const r of localRows) {
+      byId.set(String(r.id), {
+        id: String(r.id),
+        site_id: String(r.site_id),
+        filename: String(r.filename || 'image'),
+        mime_type: String(r.mime_type || 'image/webp'),
+        size_bytes: Number(r.size_bytes || 0),
+        created_at: String(r.created_at || ''),
+      });
+    }
+  } catch {}
+
+  const client = await ensureCloudSchema();
+  if (client) {
+    try {
+      const res = await client.execute({
+        sql: `SELECT id, site_id, filename, mime_type, size_bytes, created_at
+              FROM cloud_site_media
+              WHERE site_id = ?
+              ORDER BY created_at DESC
+              LIMIT 100`,
+        args: [siteId],
+      });
+      for (const r of (res.rows || []) as any[]) {
+        byId.set(String(r.id), {
+          id: String(r.id),
+          site_id: String(r.site_id),
+          filename: String(r.filename || 'image'),
+          mime_type: String(r.mime_type || 'image/webp'),
+          size_bytes: Number(r.size_bytes || 0),
+          created_at: String(r.created_at || ''),
+        });
+      }
+      lastCloudError = null;
+    } catch (err) {
+      lastCloudError = formatCloudError(err);
+      console.warn('[cloud-sync] listSiteMediaFromCloud error:', lastCloudError);
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) =>
+    String(b.created_at).localeCompare(String(a.created_at))
+  );
+}
+
+/**
+ * Delete a single media asset from Turso strictly scoped to `site_id`.
+ */
+export async function deleteMediaFromCloud(siteId: string, mediaId: string): Promise<boolean> {
+  if (!process.env.TURSO_DATABASE_URL?.trim()) {
+    return true;
+  }
+  const client = await ensureCloudSchema();
+  if (!client) return false;
+
+  try {
+    await client.execute({
+      sql: 'DELETE FROM cloud_site_media WHERE id = ? AND site_id = ?',
+      args: [mediaId, siteId],
+    });
+    lastCloudError = null;
+    return true;
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] deleteMediaFromCloud error:', lastCloudError);
+    return false;
+  }
+}
+
+/**
+ * Permanently purge all Turso cloud data belonging to a `site_id` (GDPR Art. 17).
+ */
+export async function deleteAllSiteDataFromCloud(siteId: string): Promise<void> {
+  if (!siteId || !process.env.TURSO_DATABASE_URL?.trim()) return;
+  const client = await ensureCloudSchema();
+  if (!client) return;
+
+  try {
+    await client.batch([
+      { sql: 'DELETE FROM cloud_site_media WHERE site_id = ?', args: [siteId] },
+      { sql: 'DELETE FROM cloud_site_collections WHERE site_id = ?', args: [siteId] },
+      { sql: 'DELETE FROM cloud_page_saves WHERE site_id = ?', args: [siteId] },
+      { sql: 'DELETE FROM cloud_publication_releases WHERE site_id = ?', args: [siteId] },
+      { sql: 'DELETE FROM cloud_site_pages WHERE site_id = ?', args: [siteId] },
+      { sql: 'DELETE FROM cloud_site_meta WHERE site_id = ?', args: [siteId] },
+    ], 'write');
+    lastCloudError = null;
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] deleteAllSiteDataFromCloud error:', lastCloudError);
   }
 }

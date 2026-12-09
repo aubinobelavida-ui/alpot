@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useParams } from 'next/navigation';
 import { 
   Pencil, 
   Trash2, 
@@ -33,6 +34,7 @@ interface ImageFrameControlProps {
   aspectRatio?: 'video' | 'portrait' | 'square' | 'auto';
   quickOptions?: QuickImageOption[];
   placeholderText?: string;
+  siteId?: string;
 }
 
 // Visual Salon Gallery Presets with real visual thumbnails
@@ -54,22 +56,67 @@ const DEFAULT_SALON_GALLERY = [
   { label: 'Fauteuils Vintage', url: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80', category: 'ambiance' }
 ];
 
+// Visual Plumber Gallery Presets for AQUA PRO theme
+const PLUMBER_GALLERY = [
+  { label: 'Robinetterie Hero', url: '/images/plombier/hero-faucet.png', category: 'models' },
+  { label: 'Dépannage & Fuites', url: '/images/plombier/service-depannage.png', category: 'models' },
+  { label: 'Installation Sanitaire', url: '/images/plombier/service-sanitaire.png', category: 'models' },
+  { label: 'Chauffe-eau', url: '/images/plombier/service-chauffe-eau.png', category: 'models' },
+  { label: 'Chauffage & Radiateur', url: '/images/plombier/service-chauffage.png', category: 'models' },
+  { label: 'Salle de bain Moderne', url: '/images/plombier/about-bathroom.png', category: 'ambiance' },
+  { label: 'Façade Maison Client', url: '/images/plombier/client-house.png', category: 'ambiance' }
+];
+
+interface PrivateMediaItem {
+  id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  url: string;
+  created_at: string;
+}
+
 export default function ImageFrameControl({
   label,
   value = '',
   onChange,
   aspectRatio = 'video',
-  quickOptions
+  quickOptions,
+  siteId: propSiteId
 }: ImageFrameControlProps) {
+  const params = useParams();
+  const effectiveSiteId = propSiteId || (params?.siteId as string) || (params?.id as string) || '';
+
   const [mounted, setMounted] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'upload' | 'gallery' | 'url'>('gallery');
+  const [activeTab, setActiveTab] = useState<'my-media' | 'gallery' | 'upload' | 'url'>('my-media');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'models' | 'ambiance'>('all');
   const [customUrl, setCustomUrl] = useState(value || '');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [siteTemplateId, setSiteTemplateId] = useState<string | null>(null);
+  const [privateMedia, setPrivateMedia] = useState<PrivateMediaItem[]>([]);
+  const [loadingPrivateMedia, setLoadingPrivateMedia] = useState(false);
+  const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const loadSiteMedia = useCallback(async () => {
+    if (!effectiveSiteId) return;
+    setLoadingPrivateMedia(true);
+    try {
+      const res = await fetch(`/api/sites/${effectiveSiteId}/media`, { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok) {
+        setPrivateMedia(Array.isArray(data.media) ? data.media : []);
+        if (data.templateId) setSiteTemplateId(data.templateId);
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoadingPrivateMedia(false);
+    }
+  }, [effectiveSiteId]);
 
   useEffect(() => {
     setMounted(true);
@@ -78,6 +125,28 @@ export default function ImageFrameControl({
   useEffect(() => {
     setCustomUrl(value || '');
   }, [value]);
+
+  useEffect(() => {
+    if (isModalOpen && effectiveSiteId) {
+      loadSiteMedia();
+    }
+  }, [isModalOpen, effectiveSiteId, loadSiteMedia]);
+
+  const handleDeletePrivateMedia = async (e: React.MouseEvent, mediaId: string) => {
+    e.stopPropagation();
+    if (!effectiveSiteId) return;
+    setDeletingMediaId(mediaId);
+    try {
+      const res = await fetch(`/api/sites/${effectiveSiteId}/media?mediaId=${encodeURIComponent(mediaId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setPrivateMedia((prev) => prev.filter((m) => m.id !== mediaId));
+      }
+    } finally {
+      setDeletingMediaId(null);
+    }
+  };
 
   const hasImage = Boolean(value && value.trim() !== '');
 
@@ -104,7 +173,7 @@ export default function ImageFrameControl({
     setIsModalOpen(false);
   };
 
-  // Upload d'un fichier depuis le PC (compression + Cloudinary si configuré ou /api/upload)
+  // Upload d'un fichier depuis le PC (compression WebP + enregistrement Turso `site_media` cloisonné par siteId)
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -113,7 +182,8 @@ export default function ImageFrameControl({
     setUploadError(null);
 
     try {
-      const { url } = await uploadMediaFile(file);
+      const { url } = await uploadMediaFile(file, { siteId: effectiveSiteId });
+      await loadSiteMedia();
       handleSelectImage(url);
     } catch (err: any) {
       console.error('Upload error:', err);
@@ -130,6 +200,7 @@ export default function ImageFrameControl({
     try {
       if (!url) return '';
       if (url.startsWith('data:')) return 'Image locale (PC)';
+      if (url.startsWith('/api/media/')) return 'Média Turso du site';
       const cleanUrl = url.split('?')[0];
       const segments = cleanUrl.split('/');
       const last = segments[segments.length - 1];
@@ -139,10 +210,12 @@ export default function ImageFrameControl({
     }
   };
 
-  // Fusionner les options passées en props avec la galerie globale
+  const baseGallery = siteTemplateId === 'tpl-aqua-pro-plombier' ? PLUMBER_GALLERY : DEFAULT_SALON_GALLERY;
+
+  // Fusionner les options passées en props avec la galerie du template de ce site
   const galleryItems = quickOptions && quickOptions.length > 0 
-    ? [...quickOptions.map(q => ({ label: q.label, url: q.url, category: q.category || 'models' })), ...DEFAULT_SALON_GALLERY.filter(d => !quickOptions.some(q => q.url === d.url))]
-    : DEFAULT_SALON_GALLERY;
+    ? [...quickOptions.map(q => ({ label: q.label, url: q.url, category: q.category || 'models' })), ...baseGallery.filter(d => !quickOptions.some(q => q.url === d.url))]
+    : baseGallery;
 
   const filteredGallery = galleryItems.filter(item => {
     if (galleryFilter === 'all') return true;
@@ -283,8 +356,21 @@ export default function ImageFrameControl({
               </button>
             </div>
 
-            {/* Onglets de navigation : Galerie | PC | Lien */}
-            <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-stone-100 flex items-center gap-2 bg-white">
+            {/* Onglets de navigation : Mes médias (privé site) | Modèles | PC | Lien */}
+            <div className="px-4 sm:px-5 pt-3 pb-2.5 border-b border-stone-100 flex flex-wrap items-center gap-2 bg-white">
+              <button
+                type="button"
+                onClick={() => setActiveTab('my-media')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'my-media'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Mes médias ({privateMedia.length})</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('gallery')}
@@ -295,7 +381,7 @@ export default function ImageFrameControl({
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Galerie du salon</span>
+                <span>{siteTemplateId === 'tpl-aqua-pro-plombier' ? 'Visuels métier' : 'Galerie du salon'}</span>
               </button>
 
               <button
@@ -327,6 +413,94 @@ export default function ImageFrameControl({
 
             {/* Contenu de la modale */}
             <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+
+              {/* ONGLET 0 : MES MÉDIAS PRIVÉS (COMPARTIMENTÉS PAR SITE) */}
+              {activeTab === 'my-media' && (
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between bg-stone-50 border border-stone-200 rounded-2xl px-3.5 py-2.5">
+                    <span className="text-[11px] font-medium text-stone-600">
+                      Bibliothèque privée de ce site ({privateMedia.length} fichier{privateMedia.length > 1 ? 's' : ''})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('upload')}
+                      className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <UploadCloud className="w-3.5 h-3.5" />
+                      <span>Importer</span>
+                    </button>
+                  </div>
+
+                  {loadingPrivateMedia ? (
+                    <div className="py-10 flex items-center justify-center gap-2 text-xs text-stone-500">
+                      <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+                      <span>Chargement de vos médias...</span>
+                    </div>
+                  ) : privateMedia.length === 0 ? (
+                    <div className="py-10 border-2 border-dashed border-stone-200 rounded-3xl text-center space-y-2.5 px-4">
+                      <FolderOpen className="w-8 h-8 mx-auto text-stone-400" />
+                      <p className="text-xs font-bold text-stone-700">Aucun média importé pour ce site</p>
+                      <p className="text-[11px] text-stone-500 max-w-sm mx-auto">
+                        Vos images importées depuis votre PC sont enregistrées de manière isolée pour cet espace uniquement.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('upload')}
+                        className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-amber-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Importer une image
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
+                      {privateMedia.map((item) => {
+                        const isSelected = value === item.url;
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => handleSelectImage(item.url)}
+                            className={`group relative rounded-2xl overflow-hidden border-2 cursor-pointer transition-all hover:scale-[1.02] hover:shadow-md bg-stone-100 flex flex-col ${
+                              isSelected ? 'border-amber-500 ring-2 ring-amber-400/30' : 'border-stone-200 hover:border-amber-400'
+                            }`}
+                          >
+                            <div className="aspect-[4/3] w-full overflow-hidden bg-stone-900 relative">
+                              <img
+                                src={item.url}
+                                alt={item.filename}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                loading="lazy"
+                              />
+                              {isSelected && (
+                                <div className="absolute top-2 left-2 w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md">
+                                  <Check className="w-3.5 h-3.5" />
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeletePrivateMedia(e, item.id)}
+                                disabled={deletingMediaId === item.id}
+                                title="Supprimer ce média"
+                                className="absolute top-2 right-2 w-6 h-6 rounded-full bg-red-600/90 hover:bg-red-700 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+                              >
+                                {deletingMediaId === item.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3 h-3" />
+                                )}
+                              </button>
+                            </div>
+                            <div className="p-2 bg-white text-center">
+                              <span className="text-[11px] font-bold text-stone-800 line-clamp-1 block">
+                                {item.filename}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
               
               {/* ONGLET 1 : GALERIE VISUELLE */}
               {activeTab === 'gallery' && (
@@ -353,7 +527,7 @@ export default function ImageFrameControl({
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                       }`}
                     >
-                      Mannequins & Coiffures
+                      {siteTemplateId === 'tpl-aqua-pro-plombier' ? 'Interventions & Équipements' : 'Mannequins & Coiffures'}
                     </button>
                     <button
                       type="button"
@@ -364,7 +538,7 @@ export default function ImageFrameControl({
                           : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                       }`}
                     >
-                      Ambiances Salon (BG)
+                      {siteTemplateId === 'tpl-aqua-pro-plombier' ? 'Réalisations & Clients' : 'Ambiances Salon (BG)'}
                     </button>
                   </div>
 

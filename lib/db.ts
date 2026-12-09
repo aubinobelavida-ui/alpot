@@ -332,6 +332,19 @@ function initSchema(db: DatabaseSync) {
       FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
     );
 
+    -- Site Media Assets (Images uploadées compartimentées par site_id)
+    CREATE TABLE IF NOT EXISTS site_media (
+      id TEXT PRIMARY KEY,
+      site_id TEXT NOT NULL,
+      user_id TEXT,
+      filename TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      data_base64 TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_site_media_site ON site_media(site_id, created_at DESC);
+
     -- Publication Releases (Immutable snapshots of published sites)
     CREATE TABLE IF NOT EXISTS publication_releases (
       id TEXT PRIMARY KEY,
