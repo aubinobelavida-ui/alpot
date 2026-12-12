@@ -1,3 +1,4 @@
+
 import React from 'react';
 import type { Metadata } from 'next';
 import { getDb, syncBojejeaSalonSite, syncBojejeaPlumberSite, syncBojejeaFahrradSite, buildHairSalonPages, buildPlumberArtisanPages } from '@/lib/db';
@@ -5,6 +6,7 @@ import { buildFahrradEcommercePages } from '@/lib/fahrrad-catalog';
 import { hydrateSiteFromCloud } from '@/lib/cloud-sync';
 import SectionRenderer from '@/components/editor/SectionRenderer';
 import StorefrontCartShell from '@/components/ecommerce/StorefrontCartShell';
+import { readEcommerceSuite } from '@/lib/ecommerce-suite';
 import Link from 'next/link';
 import { Sparkles, Globe, Phone, Mail, MapPin, AlertCircle, Home, LayoutDashboard } from 'lucide-react';
 
@@ -59,19 +61,48 @@ export async function generateMetadata({
       }
     } catch { }
 
+    let suiteSeo: any = {};
+    if (site.type === 'ECOMMERCE' || site.template_id === 'tpl-fahrrad-franke') {
+      try {
+        const suite = readEcommerceSuite(db, site.id, companyInfo);
+        suiteSeo = suite?.storeSettings?.seo || {};
+      } catch {}
+    }
+
     const title = (pageMeta?.seo_title && pageMeta.seo_title.trim())
       ? pageMeta.seo_title
-      : (pageSlug && pageMeta?.title ? `${pageMeta.title} — ${brand}` : (seoMeta.title || `${brand}${companyInfo.subtitle ? ` — ${companyInfo.subtitle}` : ''}`));
+      : (pageSlug && pageMeta?.title
+        ? `${pageMeta.title} — ${brand}`
+        : (suiteSeo.metaTitle || seoMeta.title || `${brand}${companyInfo.subtitle ? ` — ${companyInfo.subtitle}` : ''}`));
     const description = (pageMeta?.seo_description && pageMeta.seo_description.trim())
       ? pageMeta.seo_description
-      : (seoMeta.description || `Prenez rendez-vous en ligne chez ${brand}.`);
+      : (suiteSeo.metaDescription || seoMeta.description || `Boutique en ligne ${brand}.`);
     const favicon = (companyInfo.faviconUrl && companyInfo.faviconUrl.trim())
       ? companyInfo.faviconUrl
       : ((companyInfo.logoUrl && companyInfo.logoUrl.trim()) ? companyInfo.logoUrl : '/favicon-salon.svg');
 
+    const ogTitle = suiteSeo.ogTitle || title;
+    const ogDescription = suiteSeo.ogDescription || description;
+    const ogImage = suiteSeo.ogImage || '/images/fahrrad/slide-1.png';
+
     return {
       title,
       description,
+      keywords: suiteSeo.keywords ? String(suiteSeo.keywords).split(',').map((s: string) => s.trim()).filter(Boolean) : undefined,
+      alternates: suiteSeo.canonicalUrl ? { canonical: suiteSeo.canonicalUrl } : undefined,
+      robots: suiteSeo.robotsIndex === false ? { index: false, follow: false } : { index: true, follow: true },
+      openGraph: {
+        title: ogTitle,
+        description: ogDescription,
+        type: 'website',
+        images: ogImage ? [{ url: ogImage }] : undefined
+      },
+      twitter: {
+        card: suiteSeo.twitterCard === 'summary' ? 'summary' : 'summary_large_image',
+        title: ogTitle,
+        description: ogDescription,
+        images: ogImage ? [ogImage] : undefined
+      },
       icons: {
         icon: favicon,
         shortcut: favicon,
@@ -426,9 +457,32 @@ export default async function PublicPublishedSitePage({
     pages = [{ id: 'home', title: 'Accueil', slug: '', is_home: 1 }];
   }
 
+  const isEcommerceSite = site.template_id === 'tpl-fahrrad-franke' || site.type === 'ECOMMERCE';
+  let ecommerceSuite: any = null;
+  if (isEcommerceSite && db) {
+    try {
+      ecommerceSuite = readEcommerceSuite(db, site.id, companyInfo);
+    } catch {}
+  }
+
   // Convert all objects to 100% plain objects (strips [Object: null prototype] from SQLite to ensure React 19 RSC compatibility)
   const plainSections = toPlain(formattedSections);
   const plainTheme = toPlain(globalTheme);
+  const plainStoreConfig = toPlain(
+    ecommerceSuite
+      ? {
+          freeShippingThreshold: ecommerceSuite.storeSettings?.freeShippingThreshold ?? 150,
+          minOrderAmount: ecommerceSuite.storeSettings?.minOrderAmount ?? 0,
+          shippingMethods: ecommerceSuite.shippingMethods || [],
+          chatEnabled: ecommerceSuite.storeSettings?.chatEnabled !== false,
+          chatWelcomeMessage: ecommerceSuite.storeSettings?.chatWelcomeMessage,
+          chatAgentName: ecommerceSuite.storeSettings?.chatAgentName,
+          brandName: companyInfo?.brandName || 'CYCLE STORE',
+          language: ecommerceSuite.storeSettings?.language || 'fr',
+          currencyPosition: ecommerceSuite.storeSettings?.currencyPosition || 'after'
+        }
+      : undefined
+  );
   const plainSiteData = toPlain({
     siteId: site.id,
     templateId: site.template_id,
@@ -447,7 +501,10 @@ export default async function PublicPublishedSitePage({
     openingHours,
     galleryItems,
     reviews,
-    bookings
+    bookings,
+    blogPosts: (ecommerceSuite?.blogPosts || []).filter((b: any) => b.status === 'PUBLISHED'),
+    brands: ecommerceSuite?.brands || [],
+    tags: ecommerceSuite?.tags || []
   });
 
   return (
@@ -478,8 +535,13 @@ export default async function PublicPublishedSitePage({
 
       {/* Published Site Content */}
       <main className="flex-1">
-        {(site.template_id === 'tpl-fahrrad-franke' || site.type === 'ECOMMERCE') ? (
-          <StorefrontCartShell siteId={site.id} currency={plainTheme?.currency || 'EUR'} isEditor={false}>
+        {isEcommerceSite ? (
+          <StorefrontCartShell
+            siteId={site.id}
+            currency={ecommerceSuite?.storeSettings?.currency || plainTheme?.currency || 'EUR'}
+            storeConfig={plainStoreConfig}
+            isEditor={false}
+          >
             {plainSections.map((section: any) => (
               <SectionRenderer
                 key={section.id}

@@ -29,7 +29,10 @@ import {
   Instagram,
   Youtube,
   ArrowLeft,
-  SlidersHorizontal
+  SlidersHorizontal,
+  BookOpen,
+  Calendar,
+  FileText
 } from 'lucide-react';
 import { useStoreCart } from './StoreCartContext';
 import {
@@ -37,6 +40,7 @@ import {
   FAHRRAD_DEFAULT_CATEGORIES,
   FAHRRAD_DEFAULT_HERO_SLIDES
 } from '@/lib/fahrrad-catalog';
+import { getDefaultEcommerceSuite } from '@/lib/ecommerce-suite';
 
 export interface FahrradSectionRendererProps {
   section: {
@@ -60,6 +64,9 @@ export interface FahrradSectionRendererProps {
     products?: any[];
     reviews?: any[];
     activeProductSlug?: string;
+    blogPosts?: any[];
+    brands?: any[];
+    tags?: any[];
   };
   isEditor?: boolean;
   previewViewport?: 'desktop' | 'tablet' | 'mobile';
@@ -131,6 +138,8 @@ export default function FahrradSectionRenderer({
   const [detailQty, setDetailQty] = useState<number>(1);
   const [activeDetailTab, setActiveDetailTab] = useState<'description' | 'specs' | 'shipping'>('specs');
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState<number>(0);
+  const [blogCategoryFilter, setBlogCategoryFilter] = useState<string>('ALL');
+  const [selectedBlogId, setSelectedBlogId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -301,6 +310,14 @@ export default function FahrradSectionRenderer({
               { label: 'Préparation', value: 'Montage & réglage 24 points atelier' },
               { label: 'Garantie', value: '2 ans constructeur cadre & composants' }
             ];
+      let tagsArr: string[] = [];
+      if (Array.isArray(p.tags)) tagsArr = p.tags;
+      else if (typeof p.tags_json === 'string' && p.tags_json.trim()) {
+        try {
+          const parsedTags = JSON.parse(p.tags_json);
+          if (Array.isArray(parsedTags)) tagsArr = parsedTags;
+        } catch {}
+      }
       return {
         id: p.id,
         title: p.title || p.name || 'Vélo Électrique',
@@ -312,6 +329,8 @@ export default function FahrradSectionRenderer({
         stock: Number(p.stock ?? 5),
         category_name: p.category_name || p.categoryName || 'E-Bikes',
         category_slug: p.category_slug || p.categorySlug || 'ebike',
+        brand_name: p.brand_name || '',
+        tags: tagsArr,
         badge: p.badge || (Number(p.is_featured) ? 'SÉLECTION 2026' : ''),
         image: firstImage,
         gallery,
@@ -985,7 +1004,10 @@ export default function FahrradSectionRenderer({
                     <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                          <span>{product.category_name}</span>
+                          <span className="truncate">
+                            {product.category_name}
+                            {product.brand_name ? ` · ${product.brand_name}` : ''}
+                          </span>
                           <span className={product.stock > 0 ? 'text-emerald-600' : 'text-rose-600'}>
                             {product.stock > 0 ? `En stock (${product.stock})` : 'Rupture'}
                           </span>
@@ -1865,6 +1887,229 @@ export default function FahrradSectionRenderer({
           </section>
         );
       })()}
+
+      {/* 11. BLOG_LIST (MAGAZINE & GUIDES E-COMMERCE) */}
+      {section.type === 'blog_list' && (() => {
+        const posts: any[] =
+          Array.isArray(siteData?.blogPosts) && siteData.blogPosts.length > 0
+            ? siteData.blogPosts
+            : getDefaultEcommerceSuite().blogPosts;
+        const publishedPosts = posts.filter((p) => !p.status || p.status === 'PUBLISHED');
+        const blogCats = ['ALL', ...Array.from(new Set(publishedPosts.map((p) => p.category).filter(Boolean)))];
+        const filteredPosts =
+          blogCategoryFilter === 'ALL'
+            ? publishedPosts
+            : publishedPosts.filter((p) => p.category === blogCategoryFilter);
+        const activePost = selectedBlogId ? publishedPosts.find((p) => p.id === selectedBlogId) : null;
+
+        return (
+          <section
+            className="py-14 bg-stone-50"
+            style={{ backgroundColor: styles?.bgColor || '#fafaf9', ...sectionPaddingStyle }}
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+              {activePost ? (
+                <article className="bg-white rounded-3xl border border-stone-200 overflow-hidden shadow-sm">
+                  <div className="relative h-64 sm:h-80 bg-stone-900">
+                    <img
+                      src={activePost.coverImage || '/images/fahrrad/slide-1.png'}
+                      alt={activePost.title}
+                      className="w-full h-full object-cover opacity-85"
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedBlogId(null);
+                      }}
+                      className="absolute top-5 left-5 px-4 py-2 rounded-full bg-white text-stone-900 text-xs font-extrabold flex items-center gap-1.5 shadow-md cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Tous les articles</span>
+                    </button>
+                  </div>
+                  <div className="p-6 sm:p-10 max-w-4xl space-y-5">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500 font-semibold">
+                      <span className="px-3 py-1 rounded-full bg-orange-50 text-[#F28611] font-extrabold">
+                        {activePost.category}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {activePost.publishedAt ? new Date(activePost.publishedAt).toLocaleDateString('fr-FR') : '2026'}
+                      </span>
+                      {activePost.author && <span>Par {activePost.author}</span>}
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-black text-stone-950" style={headingFontStyle}>
+                      {activePost.title}
+                    </h2>
+                    <p className="text-sm sm:text-base font-medium text-stone-600 leading-relaxed">
+                      {activePost.excerpt}
+                    </p>
+                    <div className="pt-4 border-t border-stone-200 space-y-3 text-sm text-stone-700 leading-relaxed">
+                      {String(activePost.content || '')
+                        .split('\n')
+                        .filter((l) => l.trim() !== '')
+                        .map((line, i) =>
+                          line.startsWith('### ') || line.startsWith('## ') ? (
+                            <h3 key={i} className="text-lg font-black text-stone-900 pt-3">
+                              {line.replace(/^#{2,3}\s+/, '')}
+                            </h3>
+                          ) : (
+                            <p key={i}>{line}</p>
+                          )
+                        )}
+                    </div>
+                  </div>
+                </article>
+              ) : (
+                <>
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div className="space-y-1.5">
+                      {settings.tagline && (
+                        <span className="text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: brandColor }}>
+                          {settings.tagline}
+                        </span>
+                      )}
+                      <h2 className="text-2xl sm:text-3xl font-black text-stone-900" style={headingFontStyle}>
+                        {settings.heading || 'Actualités & guides vélo'}
+                      </h2>
+                      {settings.description && (
+                        <p className="text-sm text-stone-500 max-w-2xl">{settings.description}</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {blogCats.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBlogCategoryFilter(cat);
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold cursor-pointer ${
+                            blogCategoryFilter === cat
+                              ? 'bg-[#0B131E] text-white'
+                              : 'bg-white border border-stone-200 text-stone-600'
+                          }`}
+                        >
+                          {cat === 'ALL' ? 'Tous' : cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={vp('grid grid-cols-1 gap-5', 'grid grid-cols-2 gap-5', 'grid grid-cols-1 md:grid-cols-3 gap-6')}>
+                    {filteredPosts.map((post) => (
+                      <article
+                        key={post.id}
+                        onClick={(e) => {
+                          if (!isEditor) {
+                            e.stopPropagation();
+                            setSelectedBlogId(post.id);
+                          }
+                        }}
+                        className="bg-white rounded-3xl border border-stone-200 overflow-hidden hover:shadow-xl transition-all flex flex-col cursor-pointer group/blog"
+                      >
+                        <div className="aspect-[16/10] bg-stone-100 overflow-hidden relative">
+                          <img
+                            src={post.coverImage || '/images/fahrrad/slide-1.png'}
+                            alt={post.title}
+                            className="w-full h-full object-cover group-hover/blog:scale-105 transition-transform duration-500"
+                          />
+                          <span
+                            className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-black uppercase text-white"
+                            style={{ backgroundColor: darkSurface }}
+                          >
+                            {post.category || 'Article'}
+                          </span>
+                        </div>
+                        <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                          <div className="space-y-2">
+                            <h3 className="text-base font-black text-stone-900 line-clamp-2">{post.title}</h3>
+                            <p className="text-xs text-stone-500 line-clamp-3 leading-relaxed">{post.excerpt}</p>
+                          </div>
+                          <div className="flex items-center justify-between pt-3 border-t border-stone-100 text-[11px] font-bold text-[#F28611]">
+                            <span className="flex items-center gap-1">
+                              <BookOpen className="w-3.5 h-3.5" />
+                              Lire l’article
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* 12. LEGAL_CONTENT (PAGES LÉGALES & INFORMATIONS BOUTIQUE) */}
+      {section.type === 'legal_content' && (
+        <section
+          className="py-14 bg-white"
+          style={{ backgroundColor: styles?.bgColor || '#ffffff', ...sectionPaddingStyle }}
+        >
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-stone-50 border border-stone-200 rounded-3xl p-6 sm:p-10 space-y-6">
+              <div className="space-y-2 border-b border-stone-200 pb-6">
+                {settings.eyebrow && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em]" style={{ color: brandColor }}>
+                    <FileText className="w-3.5 h-3.5" />
+                    {settings.eyebrow}
+                  </span>
+                )}
+                <h1 className="text-2xl sm:text-4xl font-black text-stone-950" style={headingFontStyle}>
+                  {settings.title || 'Informations Boutique'}
+                </h1>
+                {settings.updatedLabel && (
+                  <p className="text-xs text-stone-500 font-medium">{settings.updatedLabel}</p>
+                )}
+              </div>
+
+              <div className="space-y-3 text-sm text-stone-700 leading-relaxed">
+                {String(settings.content || '')
+                  .split('\n')
+                  .filter((l) => l.trim() !== '')
+                  .map((line, idx) => {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('## ') || trimmed.startsWith('### ')) {
+                      return (
+                        <h2 key={idx} className="text-lg font-black text-stone-900 pt-3">
+                          {trimmed.replace(/^#{2,3}\s+/, '')}
+                        </h2>
+                      );
+                    }
+                    if (trimmed.startsWith('- ')) {
+                      return (
+                        <div key={idx} className="flex items-start gap-2 pl-2">
+                          <span className="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style={{ backgroundColor: brandColor }} />
+                          <span>{trimmed.slice(2).replace(/\*\*/g, '')}</span>
+                        </div>
+                      );
+                    }
+                    return <p key={idx}>{trimmed.replace(/\*\*/g, '')}</p>;
+                  })}
+              </div>
+
+              <div className="pt-4 border-t border-stone-200">
+                <a
+                  href="/boutique"
+                  onClick={(e) => handleLinkAction('/boutique', e)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-extrabold text-white"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Retour à la boutique</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   getCloudSyncStatus,
   withSiteWriteLock,
 } from '@/lib/cloud-sync';
+import { readEcommerceSuite } from '@/lib/ecommerce-suite';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,13 +112,21 @@ export async function GET(
       `).all(id) as any[];
     } catch {}
 
+    const parsedCompanyInfo = site.company_info_json ? JSON.parse(site.company_info_json) : {};
+    let ecommerceSuite: any = null;
+    if (site.type === 'ECOMMERCE' || site.template_id === 'tpl-fahrrad-franke') {
+      try {
+        ecommerceSuite = readEcommerceSuite(db, id, parsedCompanyInfo);
+      } catch {}
+    }
+
     return NextResponse.json(
       {
         site: {
           ...site,
           globalTheme: site.global_theme_json ? JSON.parse(site.global_theme_json) : {},
           seoMeta: site.seo_meta_json ? JSON.parse(site.seo_meta_json) : {},
-          companyInfo: site.company_info_json ? JSON.parse(site.company_info_json) : {},
+          companyInfo: parsedCompanyInfo,
           products,
           services,
           teamMembers,
@@ -127,6 +136,7 @@ export async function GET(
           bookings,
           storeOrders,
           submissions,
+          ecommerceSuite,
         },
         pages,
         cloudSync: getCloudSyncStatus(),

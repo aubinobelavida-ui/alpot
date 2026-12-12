@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, verifySiteAccess } from '@/lib/auth';
-import { pushCollectionsToCloud, hydrateSiteFromCloud, withSiteWriteLock } from '@/lib/cloud-sync';
+import { pushCollectionsToCloud, pushEcommerceCollectionsToCloud, hydrateSiteFromCloud, withSiteWriteLock } from '@/lib/cloud-sync';
+import { readEcommerceSuite, writeEcommerceCollections } from '@/lib/ecommerce-suite';
 
 // GET: Fetch products, services, store orders and form submissions for a site
 export async function GET(
@@ -60,17 +61,19 @@ export async function POST(
         0
       );
       const shippingCost = payload.shippingCost !== undefined ? Number(payload.shippingCost) : (subtotal >= 150 ? 0 : 29);
-      const totalAmount = Math.round((subtotal + shippingCost) * 100) / 100;
+      const couponCode = payload.couponCode ? String(payload.couponCode).trim().toUpperCase() : null;
+      const discountAmount = Math.max(0, Number(payload.discountAmount || 0));
+      const totalAmount = Math.max(0, Math.round((subtotal - discountAmount + shippingCost) * 100) / 100);
       const orderId = `sord-${id}-${Date.now()}`;
-      const orderNumber = `FF-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 8999))}`;
+      const orderNumber = `CS-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 8999))}`;
 
       await withSiteWriteLock(id, async () => {
         await hydrateSiteFromCloud(db, id);
         db.prepare(`
           INSERT INTO site_store_orders (
             id, site_id, order_number, customer_name, customer_email, customer_phone, shipping_address,
-            items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, notes
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?)
+            items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, notes, coupon_code, discount_amount
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PAID', ?, ?, ?)
         `).run(
           orderId,
           id,
@@ -85,7 +88,9 @@ export async function POST(
           totalAmount,
           payload.currency || 'EUR',
           payload.paymentMethod || 'card',
-          payload.notes || null
+          payload.notes || null,
+          couponCode,
+          discountAmount
         );
 
         // Safely decrement stock when product matches inside this isolated site
@@ -100,7 +105,34 @@ export async function POST(
           }
         }
 
+        // Update coupon usage & abandoned cart recovery status when applicable
+        const touchedEcomKeys: string[] = [];
+        try {
+          const suite = readEcommerceSuite(db, id);
+          if (couponCode) {
+            const nextCoupons = suite.coupons.map((c) =>
+              c.code.toUpperCase() === couponCode ? { ...c, usedCount: Number(c.usedCount || 0) + 1 } : c
+            );
+            writeEcommerceCollections(db, id, { coupons: nextCoupons });
+            touchedEcomKeys.push('coupons');
+          }
+          if (payload.sessionId) {
+            const sid = String(payload.sessionId);
+            const hasCart = suite.abandonedCarts.some((a) => a.sessionId === sid);
+            if (hasCart) {
+              const nextCarts = suite.abandonedCarts.map((a) =>
+                a.sessionId === sid ? { ...a, status: 'RECOVERED' as const, lastActivityAt: new Date().toISOString() } : a
+              );
+              writeEcommerceCollections(db, id, { abandonedCarts: nextCarts });
+              touchedEcomKeys.push('abandonedCarts');
+            }
+          }
+        } catch {}
+
         await pushCollectionsToCloud(db, id, ['storeOrders', 'products']);
+        if (touchedEcomKeys.length > 0) {
+          await pushEcommerceCollectionsToCloud(db, id, touchedEcomKeys);
+        }
       });
 
       return NextResponse.json({

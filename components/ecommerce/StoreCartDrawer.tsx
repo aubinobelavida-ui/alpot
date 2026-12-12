@@ -13,7 +13,8 @@ import {
   ArrowRight,
   Heart,
   CreditCard,
-  Loader2
+  Loader2,
+  Tag
 } from 'lucide-react';
 import { useStoreCart } from './StoreCartContext';
 
@@ -25,6 +26,7 @@ export default function StoreCartDrawer({
   isEditor?: boolean;
 }) {
   const {
+    currency,
     currencySymbol,
     items,
     wishlistIds,
@@ -40,6 +42,12 @@ export default function StoreCartDrawer({
     subtotal,
     shippingCost,
     freeShippingThreshold,
+    minOrderAmount,
+    shippingMethods,
+    selectedShippingId,
+    setSelectedShippingId,
+    appliedCoupon,
+    setAppliedCoupon,
     total
   } = useStoreCart();
 
@@ -47,6 +55,9 @@ export default function StoreCartDrawer({
   const [qvQty, setQvQty] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponMsg, setCouponMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderNumber: string;
     totalAmount: number;
@@ -83,13 +94,19 @@ export default function StoreCartDrawer({
     // Demo / Editor mode local simulation when no persistent live siteId or inside preview
     if (isEditor || !siteId || siteId.startsWith('tpl-')) {
       setConfirmedOrder({
-        orderNumber: `FF-DEMO-${Math.floor(1000 + Math.random() * 8999)}`,
+        orderNumber: `CS-DEMO-${Math.floor(1000 + Math.random() * 8999)}`,
         totalAmount: total
       });
+      setAppliedCoupon(null);
       clearCart();
       setStep('success');
       return;
     }
+
+    const sessionId =
+      typeof window !== 'undefined'
+        ? localStorage.getItem(`helpot_cart_sess_${siteId}`) || `sess-${Date.now()}`
+        : `sess-${Date.now()}`;
 
     setSubmitting(true);
     try {
@@ -106,6 +123,10 @@ export default function StoreCartDrawer({
             paymentMethod: checkoutForm.paymentMethod,
             notes: checkoutForm.notes,
             shippingCost,
+            currency,
+            couponCode: appliedCoupon?.code || null,
+            discountAmount: appliedCoupon?.discountAmount || 0,
+            sessionId,
             items
           }
         })
@@ -115,9 +136,10 @@ export default function StoreCartDrawer({
         throw new Error(json.error || 'Erreur lors de la validation de votre commande.');
       }
       setConfirmedOrder({
-        orderNumber: json.orderNumber || `FF-${Date.now()}`,
+        orderNumber: json.orderNumber || `CS-${Date.now()}`,
         totalAmount: json.totalAmount ?? total
       });
+      setAppliedCoupon(null);
       clearCart();
       setStep('success');
     } catch (err: any) {
@@ -125,6 +147,63 @@ export default function StoreCartDrawer({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    if (isEditor || !siteId || siteId.startsWith('tpl-')) {
+      if (code === 'CYCLE5') {
+        const disc = Math.round(subtotal * 0.05 * 100) / 100;
+        setAppliedCoupon({ code: 'CYCLE5', discountAmount: disc, description: 'Remise 5 % démo' });
+        setCouponMsg({ ok: true, text: `Code CYCLE5 appliqué (-${disc.toFixed(2)} ${currencySymbol})` });
+      } else {
+        setCouponMsg({ ok: false, text: 'Code promo de test valide en mode démo : CYCLE5' });
+      }
+      return;
+    }
+    setApplyingCoupon(true);
+    setCouponMsg(null);
+    try {
+      const res = await fetch(`/api/sites/${siteId}/ecommerce`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'validate_coupon', code, subtotal })
+      });
+      const data = await res.json();
+      if (data.valid) {
+        setAppliedCoupon({ code: data.coupon.code, discountAmount: data.discountAmount, description: data.coupon.description });
+        setCouponMsg({ ok: true, text: `Code ${data.coupon.code} appliqué (-${Number(data.discountAmount).toFixed(2)} ${currencySymbol})` });
+      } else {
+        setCouponMsg({ ok: false, text: data.error || 'Code promo invalide.' });
+      }
+    } catch {
+      setCouponMsg({ ok: false, text: 'Impossible de vérifier ce code.' });
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const trackAbandonedProgress = () => {
+    if (isEditor || !siteId || siteId.startsWith('tpl-') || items.length === 0) return;
+    let sessionId = `sess-${Date.now()}`;
+    try {
+      const existing = localStorage.getItem(`helpot_cart_sess_${siteId}`);
+      if (existing) sessionId = existing;
+      else localStorage.setItem(`helpot_cart_sess_${siteId}`, sessionId);
+    } catch {}
+    fetch(`/api/sites/${siteId}/ecommerce`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'track_abandoned_cart',
+        sessionId,
+        customerName: checkoutForm.customerName,
+        customerEmail: checkoutForm.customerEmail,
+        customerPhone: checkoutForm.customerPhone,
+        items
+      })
+    }).catch(() => {});
   };
 
   const progressPct = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
@@ -520,6 +599,37 @@ export default function StoreCartDrawer({
                       ))}
                     </div>
                   </div>
+                  {shippingMethods.length > 0 && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-700 mb-1">Mode de livraison</label>
+                      <div className="space-y-1.5">
+                        {shippingMethods.map((sm) => (
+                          <label
+                            key={sm.id}
+                            className={`flex items-center justify-between p-2.5 rounded-xl border text-xs cursor-pointer ${
+                              (selectedShippingId || shippingMethods[0]?.id) === sm.id
+                                ? 'border-[#F28611] bg-orange-50/60'
+                                : 'border-stone-200 bg-white'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <input
+                                type="radio"
+                                name="shippingMethod"
+                                checked={(selectedShippingId || shippingMethods[0]?.id) === sm.id}
+                                onChange={() => setSelectedShippingId(sm.id)}
+                                className="accent-[#F28611]"
+                              />
+                              <span className="truncate font-semibold text-stone-800">{sm.name}</span>
+                            </span>
+                            <span className="font-bold text-stone-900 shrink-0 pl-2">
+                              {sm.price === 0 ? 'Gratuit' : `${sm.price} ${currencySymbol}`}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <label className="block text-[11px] font-bold text-stone-700 mb-1">Instructions livraison / taille cadre</label>
                     <input
@@ -537,6 +647,55 @@ export default function StoreCartDrawer({
             {/* Footer Summary */}
             {items.length > 0 && step !== 'success' && (
               <div className="p-5 bg-stone-50 border-t border-stone-200 space-y-3 shrink-0">
+                {/* Coupon input */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1">
+                      <Tag className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value)}
+                        placeholder="Code promo (ex: CYCLE5)"
+                        className="w-full pl-8 pr-2.5 py-2 rounded-xl border border-stone-200 bg-white text-xs uppercase font-bold outline-none focus:border-[#F28611]"
+                      />
+                    </div>
+                    {appliedCoupon ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput('');
+                          setCouponMsg(null);
+                        }}
+                        className="px-3 py-2 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer"
+                      >
+                        Retirer
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={applyingCoupon}
+                        onClick={handleApplyCoupon}
+                        className="px-3.5 py-2 rounded-xl bg-[#0B131E] text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        {applyingCoupon ? '...' : 'Appliquer'}
+                      </button>
+                    )}
+                  </div>
+                  {couponMsg && (
+                    <p className={`text-[11px] font-semibold ${couponMsg.ok ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      {couponMsg.text}
+                    </p>
+                  )}
+                </div>
+
+                {minOrderAmount > 0 && subtotal < minOrderAmount && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                    Montant minimum de commande : {minOrderAmount.toFixed(2)} {currencySymbol}
+                  </div>
+                )}
+
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between text-stone-600">
                     <span>Sous-total</span>
@@ -544,6 +703,12 @@ export default function StoreCartDrawer({
                       {subtotal.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} {currencySymbol}
                     </span>
                   </div>
+                  {appliedCoupon && (
+                    <div className="flex justify-between text-emerald-700 font-bold">
+                      <span>Code {appliedCoupon.code}</span>
+                      <span>-{Number(appliedCoupon.discountAmount).toFixed(2)} {currencySymbol}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-stone-600">
                     <span>Livraison atelier</span>
                     <span className="font-semibold text-emerald-700">
@@ -561,8 +726,12 @@ export default function StoreCartDrawer({
                 {step === 'cart' ? (
                   <button
                     type="button"
-                    onClick={() => setStep('checkout')}
-                    className="w-full py-3.5 rounded-xl bg-[#F28611] hover:bg-[#d97706] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all"
+                    disabled={minOrderAmount > 0 && subtotal < minOrderAmount}
+                    onClick={() => {
+                      trackAbandonedProgress();
+                      setStep('checkout');
+                    }}
+                    className="w-full py-3.5 rounded-xl bg-[#F28611] hover:bg-[#d97706] disabled:opacity-45 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all"
                   >
                     <span>Passer commande</span>
                     <ArrowRight className="w-4 h-4" />

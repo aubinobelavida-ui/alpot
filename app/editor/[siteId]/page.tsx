@@ -6356,6 +6356,70 @@ function VisualEditorContent() {
                                     className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold outline-none"
                                   />
                                 </div>
+                              ) : selectedSection.type === 'legal_content' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                  <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">
+                                    Page Légale / Informations
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.eyebrow || ''}
+                                    onChange={(e) => updateSelectedSetting('eyebrow', e.target.value)}
+                                    placeholder="Sur-titre..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.title || ''}
+                                    onChange={(e) => updateSelectedSetting('title', e.target.value)}
+                                    placeholder="Titre de la page..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold outline-none"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.updatedLabel || ''}
+                                    onChange={(e) => updateSelectedSetting('updatedLabel', e.target.value)}
+                                    placeholder="Mention date mise à jour..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-[11px] outline-none"
+                                  />
+                                  <textarea
+                                    rows={8}
+                                    value={selectedSection.settings?.content || ''}
+                                    onChange={(e) => updateSelectedSetting('content', e.target.value)}
+                                    placeholder="Contenu structuré (## Titre, - puce)..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs outline-none resize-y font-mono"
+                                  />
+                                </div>
+                              ) : selectedSection.type === 'blog_list' ? (
+                                <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
+                                  <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">
+                                    Liste Articles Blog
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.tagline || ''}
+                                    onChange={(e) => updateSelectedSetting('tagline', e.target.value)}
+                                    placeholder="Sur-titre..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={selectedSection.settings?.heading || ''}
+                                    onChange={(e) => updateSelectedSetting('heading', e.target.value)}
+                                    placeholder="Titre..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold outline-none"
+                                  />
+                                  <textarea
+                                    rows={2}
+                                    value={selectedSection.settings?.description || ''}
+                                    onChange={(e) => updateSelectedSetting('description', e.target.value)}
+                                    placeholder="Description..."
+                                    className="w-full bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs outline-none resize-y"
+                                  />
+                                  <div className="p-2.5 bg-orange-50/80 border border-orange-200 rounded-xl text-[11px] text-orange-900">
+                                    Gérez vos articles complets dans l’onglet <strong>Blog</strong> de l’Espace Propriétaire.
+                                  </div>
+                                </div>
                               ) : selectedSection.type === 'contact_form' ? (
                                 <div className="p-3 bg-stone-50 border border-stone-200 rounded-2xl space-y-2.5">
                                   <span className="text-xs font-bold text-stone-900 block border-b border-stone-200 pb-2">Formulaire de Contact</span>

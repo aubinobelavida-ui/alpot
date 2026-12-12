@@ -70,6 +70,9 @@ interface SectionRendererProps {
     reviews?: any[];
     bookings?: any[];
     activeProductSlug?: string;
+    blogPosts?: any[];
+    brands?: any[];
+    tags?: any[];
   };
   isEditor?: boolean;
   previewViewport?: 'desktop' | 'tablet' | 'mobile';
@@ -159,6 +162,8 @@ export default function SectionRenderer({
     'promo_banners',
     'testimonials',
     'newsletter',
+    'blog_list',
+    'legal_content',
     'salon_footer'
   ];
   const primaryColor = siteTheme?.primaryColor || '#c5a880';

@@ -470,17 +470,18 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
         { label: 'Accueil', url: '/' },
         { label: 'Catalogue Vélos', url: '/boutique' },
         { label: 'Exemple Fiche Produit', url: '/produit' },
+        { label: 'Blog & Guides', url: '/blog' },
         { label: 'Livraison & Montage', url: '/livraison' },
         { label: 'Notre Atelier', url: '/a-propos' },
         { label: 'Contact & SAV', url: '/contact' }
       ],
       copyright: `© 2026 ${brandName}. Tous droits réservés.`,
       legalLabel: 'Mentions légales',
-      legalUrl: '/a-propos',
+      legalUrl: '/mentions-legales',
       privacyLabel: 'Confidentialité',
-      privacyUrl: '/a-propos',
+      privacyUrl: '/confidentialite',
       sitemapLabel: 'CGV & Retours',
-      sitemapUrl: '/livraison'
+      sitemapUrl: '/cgv'
     },
     styles: {
       bgColor: '#0B131E',
@@ -836,6 +837,41 @@ export function buildFahrradEcommercePages(cfg: any = {}) {
             showContactInfo: true
           },
           styles: { bgColor: '#fafaf9', buttonColor: '#F28611', buttonTextColor: '#ffffff', paddingTop: '56px', paddingBottom: '64px' }
+        },
+        footerSection
+      ]
+    },
+
+    // PAGE 7: BLOG & GUIDES CYCLE
+    {
+      slug: 'blog',
+      title: 'Blog',
+      is_home: 0,
+      sort_order: 6,
+      sections: [
+        headerSection,
+        {
+          type: 'hero_simple',
+          name: 'Bannière Blog Cycle',
+          settings: {
+            tagline: 'MAGAZINE & GUIDES 2026',
+            title: `Le Blog ${brandName}`,
+            subtitle: 'Conseils d’atelier, comparatifs d’autonomie E-Bike et actualités cyclisme.',
+            bgImageUrl: '/images/fahrrad/slide-3.jpg',
+            overlayOpacity: 65
+          },
+          styles: { bgColor: '#0B131E', textColor: '#ffffff', buttonColor: '#F28611', buttonTextColor: '#ffffff' }
+        },
+        {
+          type: 'blog_list',
+          name: 'Blog & Conseils Cycle',
+          settings: {
+            layoutVariant: 'fahrrad',
+            tagline: 'ARTICLES & COMPARATIFS',
+            heading: 'Actualités, essais & guides vélo',
+            description: 'Retrouvez nos derniers articles rédigés par les mécaniciens de l’atelier.'
+          },
+          styles: { bgColor: '#fafaf9', buttonColor: '#F28611', buttonTextColor: '#ffffff', paddingTop: '48px', paddingBottom: '72px' }
         },
         footerSection
       ]

@@ -443,6 +443,14 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
       // 5. Apply business collections
       for (const col of collectionRows as any[]) {
         const key = String(col.collection_key);
+        if (key.startsWith('ecom:')) {
+          const ecomKey = key.slice(5);
+          db.prepare(`
+            INSERT OR REPLACE INTO site_ecommerce_collections (site_id, collection_key, data_json, updated_at)
+            VALUES (?, ?, ?, ?)
+          `).run(siteId, ecomKey, String(col.data_json || 'null'), String(col.updated_at || new Date().toISOString()));
+          continue;
+        }
         const items = safeParse<any[]>(col.data_json, []);
         if (!Array.isArray(items)) continue;
 
@@ -516,27 +524,32 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
         } else if (key === 'reviews') {
           db.prepare('DELETE FROM site_reviews WHERE site_id = ?').run(siteId);
           const stmt = db.prepare(`
-            INSERT INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO site_reviews (id, site_id, author_name, rating, comment, date, service_name, is_published, owner_reply)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           `);
           for (const r of items) {
-            stmt.run(r.id, siteId, r.author_name || '', Number(r.rating ?? 5), r.comment || '', r.date || 'Récemment', r.service_name || null, r.is_published ?? 1);
+            stmt.run(r.id, siteId, r.author_name || '', Number(r.rating ?? 5), r.comment || '', r.date || 'Récemment', r.service_name || null, r.is_published ?? 1, r.owner_reply || null);
           }
         } else if (key === 'products') {
           db.prepare('DELETE FROM site_products WHERE site_id = ?').run(siteId);
           const stmt = db.prepare(`
-            INSERT INTO site_products (id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO site_products (id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured, brand_name, tags_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `);
           for (const p of items) {
             const imgsJson =
               typeof p.images_json === 'string'
                 ? p.images_json
                 : JSON.stringify(Array.isArray(p.images) ? p.images : (p.image ? [p.image] : []));
+            const tagsJson =
+              typeof p.tags_json === 'string'
+                ? p.tags_json
+                : JSON.stringify(Array.isArray(p.tags) ? p.tags : []);
             stmt.run(
               p.id, siteId, p.title || '', p.slug || '', p.description || '',
               Number(p.price ?? 0), p.compare_price != null ? Number(p.compare_price) : null,
-              p.sku || '', Number(p.stock ?? 10), imgsJson, p.category_name || 'Boutique', p.is_featured ? 1 : 0
+              p.sku || '', Number(p.stock ?? 10), imgsJson, p.category_name || 'Boutique', p.is_featured ? 1 : 0,
+              p.brand_name || '', tagsJson
             );
           }
         } else if (key === 'storeOrders') {
@@ -544,8 +557,8 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
           const stmt = db.prepare(`
             INSERT INTO site_store_orders (
               id, site_id, order_number, customer_name, customer_email, customer_phone, shipping_address,
-              items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, notes, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, notes, created_at, coupon_code, discount_amount
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `);
           for (const o of items) {
             stmt.run(
@@ -554,7 +567,8 @@ export async function hydrateSiteFromCloud(db: DatabaseSync, siteId: string): Pr
               typeof o.items_json === 'string' ? o.items_json : JSON.stringify(o.items || []),
               Number(o.subtotal ?? 0), Number(o.shipping_cost ?? 0), Number(o.total_amount ?? 0),
               o.currency || 'EUR', o.payment_method || 'card', o.status || 'PENDING',
-              o.notes || null, o.created_at || new Date().toISOString()
+              o.notes || null, o.created_at || new Date().toISOString(),
+              o.coupon_code || null, Number(o.discount_amount ?? 0)
             );
           }
         }
@@ -881,6 +895,48 @@ export async function pushCollectionsToCloud(
   } catch (err) {
     lastCloudError = formatCloudError(err);
     console.warn('[cloud-sync] pushCollectionsToCloud error:', lastCloudError);
+    return false;
+  }
+}
+
+/**
+ * Push isolated modular E-Commerce collections (`site_ecommerce_collections`) to Turso `cloud_site_collections` under `ecom:<key>`.
+ */
+export async function pushEcommerceCollectionsToCloud(
+  db: DatabaseSync,
+  siteId: string,
+  keys: string[]
+): Promise<boolean> {
+  const client = await ensureCloudSchema();
+  if (!client || keys.length === 0) return false;
+
+  try {
+    const now = new Date().toISOString();
+    const statements: Array<{ sql: string; args: any[] }> = [];
+
+    for (const key of keys) {
+      const row = db
+        .prepare('SELECT data_json FROM site_ecommerce_collections WHERE site_id = ? AND collection_key = ?')
+        .get(siteId, key) as { data_json?: string } | undefined;
+      if (!row?.data_json) continue;
+      statements.push({
+        sql: `INSERT INTO cloud_site_collections (site_id, collection_key, data_json, updated_at)
+              VALUES (?, ?, ?, ?)
+              ON CONFLICT(site_id, collection_key) DO UPDATE SET
+                data_json = excluded.data_json,
+                updated_at = excluded.updated_at`,
+        args: [siteId, `ecom:${key}`, row.data_json, now]
+      });
+    }
+
+    if (statements.length > 0) {
+      await client.batch(statements, 'write');
+    }
+    lastCloudError = null;
+    return true;
+  } catch (err) {
+    lastCloudError = formatCloudError(err);
+    console.warn('[cloud-sync] pushEcommerceCollectionsToCloud error:', lastCloudError);
     return false;
   }
 }

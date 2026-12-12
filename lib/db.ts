@@ -401,6 +401,17 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_site_team_site ON site_team_members(site_id);
     CREATE INDEX IF NOT EXISTS idx_site_bookings_site ON site_bookings(site_id);
     CREATE INDEX IF NOT EXISTS idx_site_hours_site ON site_opening_hours(site_id);
+
+    -- Modular E-Commerce Suite Collections (strictly compartmentalized per site_id)
+    CREATE TABLE IF NOT EXISTS site_ecommerce_collections (
+      site_id TEXT NOT NULL,
+      collection_key TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (site_id, collection_key),
+      FOREIGN KEY (site_id) REFERENCES site_instances(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_site_ecom_col_site ON site_ecommerce_collections(site_id);
   `);
 
   // Non-destructive migrations for existing SQLite databases
@@ -408,6 +419,11 @@ function initSchema(db: DatabaseSync) {
   try { db.exec('ALTER TABLE site_services ADD COLUMN duration_minutes INTEGER DEFAULT 45;'); } catch { }
   try { db.exec('ALTER TABLE site_services ADD COLUMN is_featured INTEGER DEFAULT 0;'); } catch { }
   try { db.exec('ALTER TABLE site_services ADD COLUMN image_url TEXT;'); } catch { }
+  try { db.exec('ALTER TABLE site_products ADD COLUMN brand_name TEXT DEFAULT "";'); } catch { }
+  try { db.exec('ALTER TABLE site_products ADD COLUMN tags_json TEXT DEFAULT "[]";'); } catch { }
+  try { db.exec('ALTER TABLE site_reviews ADD COLUMN owner_reply TEXT;'); } catch { }
+  try { db.exec('ALTER TABLE site_store_orders ADD COLUMN coupon_code TEXT;'); } catch { }
+  try { db.exec('ALTER TABLE site_store_orders ADD COLUMN discount_amount REAL DEFAULT 0;'); } catch { }
 }
 
 function seedInitialData(db: DatabaseSync) {
@@ -1672,31 +1688,33 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
         }
       }
     } else {
-      // Ensure Single Product Page exists even on already-migrated DBs
-      const produitBp = pages.find((p) => p.slug === 'produit');
-      const produitPageId = `page-${fahrradSiteId}-produit`;
-      const existingProduitPage = db.prepare('SELECT id FROM site_pages WHERE id = ?').get(produitPageId);
-      if (!existingProduitPage && produitBp) {
-        db.prepare(`
-          INSERT OR IGNORE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
-          VALUES (?, ?, ?, ?, 0, ?, 1)
-        `).run(produitPageId, fahrradSiteId, produitBp.slug, produitBp.title, produitBp.sort_order);
-        let secOrder = 0;
-        for (const s of produitBp.sections) {
+      // Ensure Single Product Page and Blog Page exist even on already-migrated DBs
+      for (const ensureSlug of ['produit', 'blog']) {
+        const targetBp = pages.find((p) => p.slug === ensureSlug);
+        const targetPageId = `page-${fahrradSiteId}-${ensureSlug}`;
+        const existingTargetPage = db.prepare('SELECT id FROM site_pages WHERE id = ?').get(targetPageId);
+        if (!existingTargetPage && targetBp) {
           db.prepare(`
-            INSERT OR IGNORE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
-            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
-          `).run(
-            `sec-${produitPageId}-${secOrder}`,
-            produitPageId,
-            fahrradSiteId,
-            s.type,
-            s.name,
-            secOrder,
-            JSON.stringify(s.settings),
-            JSON.stringify(s.styles)
-          );
-          secOrder++;
+            INSERT OR IGNORE INTO site_pages (id, site_id, slug, title, is_home, sort_order, is_published)
+            VALUES (?, ?, ?, ?, 0, ?, 1)
+          `).run(targetPageId, fahrradSiteId, targetBp.slug, targetBp.title, targetBp.sort_order);
+          let secOrder = 0;
+          for (const s of targetBp.sections) {
+            db.prepare(`
+              INSERT OR IGNORE INTO site_sections (id, page_id, site_id, type, name, sort_order, is_hidden, settings_json, styles_json)
+              VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+            `).run(
+              `sec-${targetPageId}-${secOrder}`,
+              targetPageId,
+              fahrradSiteId,
+              s.type,
+              s.name,
+              secOrder,
+              JSON.stringify(s.settings),
+              JSON.stringify(s.styles)
+            );
+            secOrder++;
+          }
         }
       }
     }

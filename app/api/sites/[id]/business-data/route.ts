@@ -167,8 +167,8 @@ export async function PUT(
           db.prepare('DELETE FROM site_products WHERE site_id = ?').run(siteId);
           const insProd = db.prepare(`
             INSERT INTO site_products (
-              id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              id, site_id, title, slug, description, price, compare_price, sku, stock, images_json, category_name, is_featured, brand_name, tags_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `);
           let pOrd = 0;
           for (const p of products) {
@@ -192,6 +192,17 @@ export async function PUT(
                 : p.image || p.image_url
                   ? [p.image || p.image_url]
                   : [];
+            const tagsArr = Array.isArray(p.tags)
+              ? p.tags
+              : typeof p.tags_json === 'string'
+                ? (() => {
+                    try {
+                      return JSON.parse(p.tags_json);
+                    } catch {
+                      return [];
+                    }
+                  })()
+                : [];
             insProd.run(
               p.id || `prod-${siteId}-${Date.now()}-${pOrd++}`,
               siteId,
@@ -204,7 +215,9 @@ export async function PUT(
               Number(p.stock ?? 10),
               JSON.stringify(imagesArr),
               p.category_name || 'E-Bikes',
-              p.is_featured ? 1 : 0
+              p.is_featured ? 1 : 0,
+              p.brand_name || '',
+              JSON.stringify(tagsArr)
             );
           }
           updatedCollections.push('products');
