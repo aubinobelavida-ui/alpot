@@ -37,7 +37,7 @@ import {
 } from '@/lib/ecommerce-suite';
 import OverviewTab from './ecommerce/OverviewTab';
 import { ProductsView, CategoriesView, BrandsView, TagsView } from './ecommerce/CatalogTabs';
-import { OrdersView, InvoicesQuotesView, ReviewsView, AbandonedCartsView, CouponsView } from './ecommerce/SalesTabs';
+import { OrdersView, InvoicesQuotesView, ReviewsView, AbandonedCartsView, CouponsView, CustomersView } from './ecommerce/SalesTabs';
 import { ChatInboxView, BlogManagerView, StorePagesView } from './ecommerce/ContentChatTabs';
 import { ShippingView, SettingsView, TrashView } from './ecommerce/LogisticsSettingsTrashTabs';
 
@@ -434,34 +434,39 @@ export default function EcommerceOwnerDashboard({
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-5">
           {activeGroup && activeGroup.items.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-              {activeGroup.items.map((item) => {
-                const isSubActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
-                      isSubActive
-                        ? 'bg-[#0B131E] text-white border-[#0B131E] shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-[#F28611] hover:text-slate-900'
-                    }`}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                    {item.badge !== undefined && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                          isSubActive ? 'bg-[#F28611] text-white' : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            <div className="bg-white rounded-2xl border border-slate-200 px-3.5 py-2.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1 shrink-0">
+                {activeGroup.group}
+              </span>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {activeGroup.items.map((item) => {
+                  const isSubActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                        isSubActive
+                          ? 'bg-[#0B131E] text-white shadow-xs'
+                          : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      }`}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                            isSubActive ? 'bg-white/20 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -657,37 +662,16 @@ export default function EcommerceOwnerDashboard({
           )}
 
           {activeTab === 'customers' && (
-            <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-left text-slate-500">
-                    <tr>
-                      <th className="py-3.5 px-4 font-extrabold">Client</th>
-                      <th className="py-3.5 px-4 font-extrabold">Coordonnées</th>
-                      <th className="py-3.5 px-4 font-extrabold">Adresse</th>
-                      <th className="py-3.5 px-4 font-extrabold text-center">Commandes</th>
-                      <th className="py-3.5 px-4 font-extrabold text-right">Total dépensé</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {customers.map((c, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/70">
-                        <td className="py-3.5 px-4 font-bold text-slate-900">{c.name}</td>
-                        <td className="py-3.5 px-4">
-                          <div className="text-slate-700">{c.email}</div>
-                          <div className="text-[11px] text-slate-400">{c.phone}</div>
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">{c.address}</td>
-                        <td className="py-3.5 px-4 text-center font-bold">{c.ordersCount}</td>
-                        <td className="py-3.5 px-4 text-right font-black text-slate-950">
-                          {formatStoreCurrency(c.totalSpent, currency, currencyPosition)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CustomersView
+              storeOrders={storeOrders}
+              invoices={suite.invoices}
+              abandonedCarts={suite.abandonedCarts}
+              reviews={reviews}
+              chatThreads={suite.chatThreads}
+              currency={currency}
+              currencyPosition={currencyPosition}
+              onNavigateTab={(t) => setActiveTab(t)}
+            />
           )}
 
           {activeTab === 'chat' && (
