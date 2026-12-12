@@ -11,7 +11,12 @@ import {
   Tag,
   Award,
   FolderTree,
-  Star
+  Star,
+  Zap,
+  Copy,
+  ExternalLink,
+  Check,
+  Link2
 } from 'lucide-react';
 import { uploadMediaFile } from '@/lib/client-upload';
 import {
@@ -45,11 +50,39 @@ export function parseProductTags(p: any): string[] {
   return [];
 }
 
+export function slugifyProduct(input: string): string {
+  return String(input || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '') || 'produit';
+}
+
+export function ensureUniqueSlug(
+  candidate: string,
+  existingProducts: any[],
+  ignoreId?: string | null
+): string {
+  const base = slugifyProduct(candidate);
+  const taken = new Set(
+    existingProducts
+      .filter((p) => !ignoreId || p.id !== ignoreId)
+      .map((p) => slugifyProduct(p.slug || p.title || ''))
+  );
+  if (!taken.has(base)) return base;
+  let idx = 2;
+  while (taken.has(`${base}-${idx}`)) idx++;
+  return `${base}-${idx}`;
+}
+
 // ============================================================================
-// 1. PRODUCTS VIEW
+// 1. PRODUCTS VIEW (Compact List + Inline Quick Edit + Slug + Duplicate + View)
 // ============================================================================
 export function ProductsView({
   siteId,
+  subdomain,
   products,
   categories,
   brands,
@@ -61,6 +94,7 @@ export function ProductsView({
   onToast
 }: {
   siteId: string;
+  subdomain: string;
   products: any[];
   categories: EcomCategory[];
   brands: EcomBrand[];
@@ -76,11 +110,30 @@ export function ProductsView({
   const [brandFilter, setBrandFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [slugTouched, setSlugTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  // Inline Quick Edit state
+  const [quickEditId, setQuickEditId] = useState<string | null>(null);
+  const [quickSaving, setQuickSaving] = useState(false);
+  const [customQuickTag, setCustomQuickTag] = useState('');
+  const [quickForm, setQuickForm] = useState({
+    title: '',
+    slug: '',
+    price: '',
+    compare_price: '',
+    stock: '0',
+    sku: '',
+    category_name: 'E-Bikes',
+    brand_name: '',
+    tags: [] as string[],
+    is_featured: false
+  });
+
   const [form, setForm] = useState({
     title: '',
+    slug: '',
     category_name: categories[0]?.name || 'E-Bikes',
     brand_name: brands[0]?.name || '',
     tags: [] as string[],
@@ -113,6 +166,7 @@ export function ProductsView({
       const mSearch =
         !q ||
         (p.title || '').toLowerCase().includes(q) ||
+        (p.slug || '').toLowerCase().includes(q) ||
         (p.sku || '').toLowerCase().includes(q) ||
         (p.brand_name || '').toLowerCase().includes(q);
       return mCat && mBrand && mSearch;
@@ -121,8 +175,10 @@ export function ProductsView({
 
   const openAdd = () => {
     setEditingId(null);
+    setSlugTouched(false);
     setForm({
       title: '',
+      slug: '',
       category_name: catOptions[0] || 'E-Bikes',
       brand_name: brands[0]?.name || '',
       tags: [],
@@ -139,8 +195,10 @@ export function ProductsView({
 
   const openEdit = (p: any) => {
     setEditingId(p.id);
+    setSlugTouched(true);
     setForm({
       title: p.title || '',
+      slug: p.slug || slugifyProduct(p.title || ''),
       category_name: p.category_name || 'E-Bikes',
       brand_name: p.brand_name || '',
       tags: parseProductTags(p),
@@ -153,6 +211,72 @@ export function ProductsView({
       is_featured: Boolean(p.is_featured)
     });
     setModalOpen(true);
+  };
+
+  const openQuickEdit = (p: any) => {
+    if (quickEditId === p.id) {
+      setQuickEditId(null);
+      return;
+    }
+    setQuickEditId(p.id);
+    setCustomQuickTag('');
+    setQuickForm({
+      title: p.title || '',
+      slug: p.slug || slugifyProduct(p.title || ''),
+      price: String(p.price ?? 0),
+      compare_price: p.compare_price != null ? String(p.compare_price) : '',
+      stock: String(p.stock ?? 0),
+      sku: p.sku || '',
+      category_name: p.category_name || catOptions[0] || 'E-Bikes',
+      brand_name: p.brand_name || '',
+      tags: parseProductTags(p),
+      is_featured: Boolean(p.is_featured)
+    });
+  };
+
+  const handleSaveQuickEdit = async (e: React.FormEvent, prod: any) => {
+    e.preventDefault();
+    if (!quickForm.title.trim()) return;
+    setQuickSaving(true);
+    const cleanSlug = ensureUniqueSlug(quickForm.slug || quickForm.title, products, prod.id);
+    const nextList = products.map((p) =>
+      p.id === prod.id
+        ? {
+            ...p,
+            title: quickForm.title.trim(),
+            slug: cleanSlug,
+            price: Number(quickForm.price || 0),
+            compare_price: quickForm.compare_price ? Number(quickForm.compare_price) : null,
+            stock: Number(quickForm.stock || 0),
+            sku: quickForm.sku.trim(),
+            category_name: quickForm.category_name,
+            brand_name: quickForm.brand_name,
+            tags: quickForm.tags,
+            is_featured: quickForm.is_featured ? 1 : 0
+          }
+        : p
+    );
+    await onSaveProducts(nextList, 'Édition rapide enregistrée');
+    setQuickSaving(false);
+    setQuickEditId(null);
+  };
+
+  const handleDuplicate = async (prod: any) => {
+    const newTitle = `${prod.title} (Copie)`;
+    const baseSlug = `${prod.slug || slugifyProduct(prod.title || 'produit')}-copie`;
+    const uniqueSlug = ensureUniqueSlug(baseSlug, products, null);
+    const baseSku = prod.sku ? `${prod.sku}-COP` : `CS-${Math.floor(100 + Math.random() * 899)}`;
+    const copyEntry = {
+      ...prod,
+      id: `prod-${siteId}-${Date.now()}-${Math.floor(100 + Math.random() * 899)}`,
+      title: newTitle,
+      slug: uniqueSlug,
+      sku: baseSku,
+      images: [parseProductImage(prod)],
+      tags: parseProductTags(prod),
+      is_featured: 0
+    };
+    await onSaveProducts([copyEntry, ...products], `« ${prod.title} » dupliqué`);
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -174,9 +298,11 @@ export function ProductsView({
     e.preventDefault();
     if (!form.title.trim()) return;
     setSaving(true);
+    const cleanSlug = ensureUniqueSlug(form.slug || form.title, products, editingId);
     const entry = {
       id: editingId || `prod-${siteId}-${Date.now()}`,
       title: form.title.trim(),
+      slug: cleanSlug,
       category_name: form.category_name,
       brand_name: form.brand_name,
       tags: form.tags,
@@ -195,7 +321,8 @@ export function ProductsView({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* Filter & Actions Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -204,7 +331,7 @@ export function ProductsView({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher nom, SKU, marque..."
+              placeholder="Rechercher nom, slug, SKU, marque..."
               className="w-full pl-10 pr-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#F28611]"
             />
           </div>
@@ -228,6 +355,9 @@ export function ProductsView({
               <option key={b.id} value={b.name}>{b.name}</option>
             ))}
           </select>
+          <span className="text-[11px] font-bold text-slate-400 px-1">
+            {filtered.length} produit(s)
+          </span>
         </div>
 
         <button
@@ -240,71 +370,355 @@ export function ProductsView({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map((prod) => {
-          const pTags = parseProductTags(prod);
-          return (
-            <div key={prod.id} className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs flex flex-col justify-between">
-              <div className="relative aspect-[16/10] bg-slate-100">
-                <img src={parseProductImage(prod)} alt={prod.title} className="w-full h-full object-cover" />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#0B131E]/90 text-white">
-                  {prod.category_name}
-                </span>
-                <span
-                  className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
-                    Number(prod.stock ?? 0) > 0 ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
-                  }`}
-                >
-                  Stock : {prod.stock ?? 0}
-                </span>
-              </div>
-              <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                    <span className="font-mono">{prod.sku || 'SANS SKU'}</span>
-                    {prod.brand_name && <span className="text-[#F28611] uppercase">{prod.brand_name}</span>}
-                  </div>
-                  <h4 className="text-sm font-black text-slate-900 line-clamp-2">{prod.title}</h4>
-                  {pTags.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {pTags.map((t) => (
-                        <span key={t} className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600">
-                          #{t}
-                        </span>
-                      ))}
+      {/* Compact List View */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="hidden lg:grid lg:grid-cols-12 gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-500">
+          <div className="col-span-6">Produit & Actions rapides</div>
+          <div className="col-span-2">Catégorie / Marque</div>
+          <div className="col-span-2">SKU & Stock</div>
+          <div className="col-span-2 text-right">Prix</div>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {filtered.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">
+              Aucun produit ne correspond à votre recherche.
+            </div>
+          ) : (
+            filtered.map((prod) => {
+              const pTags = parseProductTags(prod);
+              const prodSlug = prod.slug || slugifyProduct(prod.title || '');
+              const viewHref = `/sites/${subdomain}?p=produit&product=${encodeURIComponent(prodSlug)}`;
+              const isQuickOpen = quickEditId === prod.id;
+              const stockVal = Number(prod.stock ?? 0);
+
+              return (
+                <div key={prod.id} className="transition-colors hover:bg-slate-50/70">
+                  <div className="p-3 sm:px-4 sm:py-3 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                    {/* Thumbnail + Title + Slug + Direct Row Actions */}
+                    <div className="lg:col-span-6 flex items-start sm:items-center gap-3 min-w-0">
+                      <div className="relative w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
+                        <img src={parseProductImage(prod)} alt={prod.title} className="w-full h-full object-cover" />
+                        {Boolean(prod.is_featured) && (
+                          <span
+                            title="Produit en vedette"
+                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#F28611] text-white flex items-center justify-center shadow-xs"
+                          >
+                            <Star className="w-2.5 h-2.5 fill-current" />
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-xs sm:text-sm font-black text-slate-900 truncate">{prod.title}</h4>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-mono text-slate-500 max-w-[200px] truncate">
+                            <Link2 className="w-2.5 h-2.5 shrink-0 text-slate-400" />
+                            <span>/{prodSlug}</span>
+                          </span>
+                        </div>
+
+                        {pTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {pTags.map((t) => (
+                              <span key={t} className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-orange-50 text-[#F28611]">
+                                #{t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[11px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(prod)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Modifier</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openQuickEdit(prod)}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                              isQuickOpen
+                                ? 'bg-[#0B131E] text-white'
+                                : 'bg-amber-50 hover:bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            <Zap className="w-3 h-3" />
+                            <span>Édition rapide</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicate(prod)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>Dupliquer</span>
+                          </button>
+                          <a
+                            href={viewHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>Voir le produit</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => onTrashProduct(prod)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Supprimer</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
+
+                    {/* Category & Brand */}
+                    <div className="lg:col-span-2 flex flex-wrap lg:flex-col items-start gap-1 text-[11px]">
+                      <span className="px-2 py-0.5 rounded-full bg-[#0B131E] text-white font-bold text-[10px]">
+                        {prod.category_name || 'Catalogue'}
+                      </span>
+                      {prod.brand_name && (
+                        <span className="text-[11px] font-extrabold text-[#F28611] uppercase">
+                          {prod.brand_name}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* SKU & Stock */}
+                    <div className="lg:col-span-2 flex lg:flex-col items-center lg:items-start gap-2 lg:gap-1 text-xs">
+                      <span className="font-mono text-[11px] text-slate-500">{prod.sku || 'SANS SKU'}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          stockVal <= 0
+                            ? 'bg-rose-100 text-rose-700'
+                            : stockVal <= 4
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-700'
+                        }`}
+                      >
+                        Stock : {stockVal}
+                      </span>
+                    </div>
+
+                    {/* Price */}
+                    <div className="lg:col-span-2 flex lg:flex-col items-baseline lg:items-end gap-2 lg:gap-0.5">
+                      <span className="text-sm font-black text-slate-950">{fmt(Number(prod.price || 0))}</span>
+                      {Number(prod.compare_price || 0) > Number(prod.price || 0) && (
+                        <span className="text-[11px] text-slate-400 line-through">{fmt(Number(prod.compare_price))}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Inline Quick Edit Drawer */}
+                  {isQuickOpen && (
+                    <form
+                      onSubmit={(e) => handleSaveQuickEdit(e, prod)}
+                      className="mx-3 mb-3 p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-slate-900 flex items-center gap-1.5">
+                          <Zap className="w-3.5 h-3.5 text-[#F28611]" />
+                          <span>Édition rapide — {prod.title}</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-500 truncate max-w-xs">
+                          /sites/{subdomain}?p=produit&product={slugifyProduct(quickForm.slug || quickForm.title)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Titre *</label>
+                          <input
+                            type="text"
+                            required
+                            value={quickForm.title}
+                            onChange={(e) => setQuickForm({ ...quickForm, title: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none focus:border-[#F28611]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Slug URL *</label>
+                          <input
+                            type="text"
+                            required
+                            value={quickForm.slug}
+                            onChange={(e) => setQuickForm({ ...quickForm, slug: e.target.value })}
+                            onBlur={() => setQuickForm((f) => ({ ...f, slug: slugifyProduct(f.slug || f.title) }))}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono outline-none focus:border-[#F28611]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Prix *</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            required
+                            value={quickForm.price}
+                            onChange={(e) => setQuickForm({ ...quickForm, price: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none focus:border-[#F28611]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Prix barré</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={quickForm.compare_price}
+                            onChange={(e) => setQuickForm({ ...quickForm, compare_price: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none focus:border-[#F28611]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Stock</label>
+                          <input
+                            type="number"
+                            value={quickForm.stock}
+                            onChange={(e) => setQuickForm({ ...quickForm, stock: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none focus:border-[#F28611]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">SKU</label>
+                          <input
+                            type="text"
+                            value={quickForm.sku}
+                            onChange={(e) => setQuickForm({ ...quickForm, sku: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono outline-none focus:border-[#F28611]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Catégorie</label>
+                          <select
+                            value={quickForm.category_name}
+                            onChange={(e) => setQuickForm({ ...quickForm, category_name: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none"
+                          >
+                            {catOptions.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-600 mb-1">Marque</label>
+                          <select
+                            value={quickForm.brand_name}
+                            onChange={(e) => setQuickForm({ ...quickForm, brand_name: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white outline-none"
+                          >
+                            <option value="">Aucune</option>
+                            {brands.map((b) => (
+                              <option key={b.id} value={b.name}>{b.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Quick Tags & Featured */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-slate-600 mr-1">Étiquettes :</span>
+                          {Array.from(new Set([...tags.map((t) => t.name), ...quickForm.tags])).map((tagName) => {
+                            const active = quickForm.tags.includes(tagName);
+                            const tagMeta = tags.find((t) => t.name === tagName);
+                            return (
+                              <button
+                                key={tagName}
+                                type="button"
+                                onClick={() =>
+                                  setQuickForm((f) => ({
+                                    ...f,
+                                    tags: active ? f.tags.filter((x) => x !== tagName) : [...f.tags, tagName]
+                                  }))
+                                }
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                  active ? 'text-white border-transparent' : 'bg-white text-slate-600 border-slate-200'
+                                }`}
+                                style={active ? { backgroundColor: tagMeta?.color || '#F28611' } : undefined}
+                              >
+                                #{tagName}
+                              </button>
+                            );
+                          })}
+                          <div className="inline-flex items-center gap-1">
+                            <input
+                              type="text"
+                              value={customQuickTag}
+                              onChange={(e) => setCustomQuickTag(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  const cleaned = customQuickTag.trim();
+                                  if (cleaned && !quickForm.tags.includes(cleaned)) {
+                                    setQuickForm((f) => ({ ...f, tags: [...f.tags, cleaned] }));
+                                    setCustomQuickTag('');
+                                  }
+                                }
+                              }}
+                              placeholder="+ tag..."
+                              className="w-24 px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-[10px] outline-none"
+                            />
+                            {customQuickTag.trim() && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const cleaned = customQuickTag.trim();
+                                  if (cleaned && !quickForm.tags.includes(cleaned)) {
+                                    setQuickForm((f) => ({ ...f, tags: [...f.tags, cleaned] }));
+                                  }
+                                  setCustomQuickTag('');
+                                }}
+                                className="px-2 py-0.5 rounded-lg bg-slate-800 text-white text-[10px] font-bold cursor-pointer"
+                              >
+                                OK
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={quickForm.is_featured}
+                            onChange={(e) => setQuickForm({ ...quickForm, is_featured: e.target.checked })}
+                            className="w-3.5 h-3.5 accent-[#F28611]"
+                          />
+                          <span>En vedette</span>
+                        </label>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-amber-200/80">
+                        <button
+                          type="button"
+                          onClick={() => setQuickEditId(null)}
+                          className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold cursor-pointer"
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={quickSaving}
+                          className="px-4 py-1.5 rounded-lg bg-[#F28611] hover:bg-orange-600 text-white font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{quickSaving ? 'Enregistrement...' : 'Mettre à jour'}</span>
+                        </button>
+                      </div>
+                    </form>
                   )}
                 </div>
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <div>
-                    <span className="text-base font-black text-slate-950">{fmt(Number(prod.price || 0))}</span>
-                    {Number(prod.compare_price || 0) > Number(prod.price || 0) && (
-                      <span className="text-xs text-slate-400 line-through ml-1.5">{fmt(Number(prod.compare_price))}</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(prod)}
-                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
-                      title="Modifier"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onTrashProduct(prod)}
-                      className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
-                      title="Mettre à la corbeille"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })
+          )}
+        </div>
       </div>
 
       {modalOpen && (
@@ -340,8 +754,32 @@ export function ProductsView({
                   type="text"
                   required
                   value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((f) => ({
+                      ...f,
+                      title: val,
+                      slug: !slugTouched ? slugifyProduct(val) : f.slug
+                    }));
+                  }}
                   className="w-full p-2.5 rounded-xl border border-slate-200 outline-none focus:border-[#F28611]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Slug URL * <span className="font-normal text-slate-400">(/sites/{subdomain}?p=produit&product={slugifyProduct(form.slug || form.title)})</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={form.slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setForm({ ...form, slug: e.target.value });
+                  }}
+                  onBlur={() => setForm((f) => ({ ...f, slug: slugifyProduct(f.slug || f.title) }))}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 font-mono outline-none focus:border-[#F28611]"
                 />
               </div>
 

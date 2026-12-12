@@ -10,7 +10,19 @@ import {
   MessageCircle,
   Star,
   ArrowUpRight,
-  Sliders
+  Sliders,
+  Package,
+  FolderTree,
+  Award,
+  Tag,
+  FileText,
+  ShoppingBag,
+  Percent,
+  BookOpen,
+  FileCode,
+  Truck,
+  Settings,
+  Trash2
 } from 'lucide-react';
 import { formatStoreCurrency, type EcommerceSuiteData } from '@/lib/ecommerce-suite';
 
@@ -115,18 +127,34 @@ export default function OverviewTab({
     return m;
   }, [chartDays, chartMetric]);
 
-  const polylinePoints = useMemo(() => {
+  const polylineCoords = useMemo(() => {
     const w = 720;
     const h = 160;
-    return chartDays
-      .map((d, idx) => {
-        const val = chartMetric === 'revenue' ? d.revenue : d.orders;
-        const x = (idx / Math.max(1, chartDays.length - 1)) * w;
-        const y = h - (val / maxChartValue) * (h - 20) - 8;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
+    return chartDays.map((d, idx) => {
+      const val = chartMetric === 'revenue' ? d.revenue : d.orders;
+      const x = (idx / Math.max(1, chartDays.length - 1)) * w;
+      const y = h - (val / maxChartValue) * (h - 24) - 10;
+      return { x, y, val, label: d.label };
+    });
   }, [chartDays, chartMetric, maxChartValue]);
+
+  const polylinePoints = useMemo(
+    () => polylineCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    [polylineCoords]
+  );
+
+  const areaPoints = useMemo(
+    () => `0,160 ${polylinePoints} 720,160`,
+    [polylinePoints]
+  );
+
+  const chartStats30d = useMemo(() => {
+    const revenue30d = chartDays.reduce((s, d) => s + d.revenue, 0);
+    const orders30d = chartDays.reduce((s, d) => s + d.orders, 0);
+    const peakRevenue = Math.max(...chartDays.map((d) => d.revenue), 0);
+    const peakOrders = Math.max(...chartDays.map((d) => d.orders), 0);
+    return { revenue30d, orders30d, peakRevenue, peakOrders };
+  }, [chartDays]);
 
   const unreadChats = useMemo(
     () => (suite.chatThreads || []).reduce((acc, t) => acc + Number(t.unreadOwner || 0), 0),
@@ -229,20 +257,31 @@ export default function OverviewTab({
       </div>
 
       {/* 2. 30-Day Interactive Evolution Chart */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
             <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[#F28611]" />
               <span>Évolution de la boutique (30 derniers jours)</span>
             </h3>
-            {activePoint && (
-              <p className="text-xs text-slate-500 mt-0.5">
-                Jour du <strong>{activePoint.label}</strong> :{' '}
-                <strong className="text-slate-900">{fmt(activePoint.revenue)}</strong> •{' '}
-                <strong>{activePoint.orders}</strong> commande(s)
-              </p>
-            )}
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-[#F28611] font-extrabold border border-orange-200">
+                CA 30j : {fmt(chartStats30d.revenue30d)}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 font-extrabold border border-sky-200">
+                {chartStats30d.orders30d} commande(s) sur 30j
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">
+                Pic : {chartMetric === 'revenue' ? fmt(chartStats30d.peakRevenue) : `${chartStats30d.peakOrders} cmd`}
+              </span>
+              {activePoint && (
+                <span className="text-slate-600 font-medium pl-1">
+                  Sélection (<strong>{activePoint.label}</strong>) :{' '}
+                  <strong className="text-slate-950">{fmt(activePoint.revenue)}</strong> •{' '}
+                  <strong>{activePoint.orders}</strong> cmd
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs self-start">
@@ -267,50 +306,129 @@ export default function OverviewTab({
           </div>
         </div>
 
-        <div className="relative pt-2">
-          <div className="h-48 w-full flex items-end gap-1 sm:gap-1.5 px-1">
-            {chartDays.map((day, idx) => {
-              const val = chartMetric === 'revenue' ? day.revenue : day.orders;
-              const pct = Math.max(4, Math.round((val / maxChartValue) * 100));
-              const isHot = val > 0;
-              const isHov = hoveredIdx === idx;
-              return (
-                <div
-                  key={day.dateKey}
-                  onMouseEnter={() => setHoveredIdx(idx)}
-                  onMouseLeave={() => setHoveredIdx(null)}
-                  className="flex-1 h-full flex flex-col justify-end items-center group cursor-pointer"
-                >
+        <div className="flex gap-3 items-stretch">
+          {/* Y-Axis Labels */}
+          <div className="hidden sm:flex flex-col justify-between text-[10px] font-bold text-slate-400 py-1 text-right min-w-[64px]">
+            <span>{chartMetric === 'revenue' ? fmt(maxChartValue) : `${maxChartValue} cmd`}</span>
+            <span>{chartMetric === 'revenue' ? fmt(maxChartValue / 2) : `${Math.round(maxChartValue / 2)} cmd`}</span>
+            <span>0</span>
+          </div>
+
+          <div className="relative flex-1 pt-2">
+            {/* Horizontal Gridlines */}
+            <div className="pointer-events-none absolute inset-x-1 top-2 h-56 flex flex-col justify-between">
+              <div className="border-t border-dashed border-slate-200 w-full" />
+              <div className="border-t border-dashed border-slate-200 w-full" />
+              <div className="border-t border-slate-200 w-full" />
+            </div>
+
+            {/* Interactive 30-Day Bars */}
+            <div className="relative z-10 h-56 w-full flex items-end gap-1 sm:gap-1.5 px-1">
+              {chartDays.map((day, idx) => {
+                const val = chartMetric === 'revenue' ? day.revenue : day.orders;
+                const pct = Math.max(4, Math.round((val / maxChartValue) * 100));
+                const isHot = val > 0;
+                const isHov = hoveredIdx === idx;
+                return (
                   <div
-                    className={`w-full rounded-t-md transition-all ${
-                      isHov
-                        ? 'bg-[#0B131E]'
-                        : isHot
-                          ? 'bg-[#F28611] hover:bg-orange-600'
-                          : 'bg-slate-200/80 hover:bg-slate-300'
-                    }`}
-                    style={{ height: `${val === 0 ? 5 : pct}%` }}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                    key={day.dateKey}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    className="relative flex-1 h-full flex flex-col justify-end items-center group cursor-pointer"
+                  >
+                    {isHov && (
+                      <div className="absolute -top-8 z-20 whitespace-nowrap px-2 py-1 rounded-lg bg-[#0B131E] text-white text-[10px] font-bold shadow-lg pointer-events-none">
+                        {day.label} • {chartMetric === 'revenue' ? fmt(day.revenue) : `${day.orders} cmd`}
+                      </div>
+                    )}
+                    <div
+                      className={`w-full rounded-t-md transition-all ${
+                        isHov
+                          ? 'bg-[#0B131E]'
+                          : isHot
+                            ? 'bg-[#F28611]/90 hover:bg-[#F28611]'
+                            : 'bg-slate-200/60 hover:bg-slate-300'
+                      }`}
+                      style={{ height: `${val === 0 ? 4 : pct}%` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
 
-          {/* Crisp Trend Overlay SVG */}
-          <svg
-            viewBox="0 0 720 160"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-x-1 top-2 h-48 w-[calc(100%-8px)] opacity-25"
-          >
-            <polyline fill="none" stroke="#0B131E" strokeWidth="2.5" points={polylinePoints} />
-          </svg>
+            {/* Crisp Area + Trend Line + Active Day Dots */}
+            <svg
+              viewBox="0 0 720 160"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-x-1 top-2 h-56 w-[calc(100%-8px)] z-10"
+            >
+              <defs>
+                <linearGradient id="ecomChartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#F28611" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#F28611" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              <polygon points={areaPoints} fill="url(#ecomChartAreaGrad)" />
+              <polyline fill="none" stroke="#0B131E" strokeWidth="2.5" strokeLinejoin="round" points={polylinePoints} />
+              {polylineCoords.map((pt, i) =>
+                pt.val > 0 ? (
+                  <circle key={i} cx={pt.x} cy={pt.y} r="3.5" fill="#F28611" stroke="#0B131E" strokeWidth="1.5" />
+                ) : null
+              )}
+            </svg>
 
-          <div className="flex justify-between text-[10px] font-bold text-slate-400 pt-2 px-1 border-t border-slate-100 mt-1">
-            <span>{chartDays[0]?.label}</span>
-            <span>{chartDays[9]?.label}</span>
-            <span>{chartDays[19]?.label}</span>
-            <span>{chartDays[29]?.label} (Aujourd’hui)</span>
+            <div className="flex justify-between text-[10px] font-bold text-slate-400 pt-2 px-1 mt-1">
+              <span>{chartDays[0]?.label}</span>
+              <span>{chartDays[7]?.label}</span>
+              <span>{chartDays[14]?.label}</span>
+              <span>{chartDays[22]?.label}</span>
+              <span>{chartDays[29]?.label} (Aujourd’hui)</span>
+            </div>
           </div>
+        </div>
+      </div>
+
+      {/* 2B. Quick Modules Directory Hub */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-black text-slate-900">Modules de votre boutique (Accès direct)</h3>
+          <span className="text-[11px] font-semibold text-slate-400">Cliquez pour ouvrir un module</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs">
+          {[
+            { id: 'products', label: 'Produits', count: products.length, icon: <Package className="w-4 h-4 text-[#F28611]" /> },
+            { id: 'categories', label: 'Catégories', count: suite.categories.length, icon: <FolderTree className="w-4 h-4 text-sky-600" /> },
+            { id: 'brands', label: 'Marques', count: suite.brands.length, icon: <Award className="w-4 h-4 text-amber-600" /> },
+            { id: 'tags', label: 'Étiquettes', count: suite.tags.length, icon: <Tag className="w-4 h-4 text-violet-600" /> },
+            { id: 'orders', label: 'Commandes', count: storeOrders.length, icon: <ShoppingCart className="w-4 h-4 text-emerald-600" /> },
+            { id: 'invoices', label: 'Factures & Devis', count: suite.invoices.length, icon: <FileText className="w-4 h-4 text-indigo-600" /> },
+            { id: 'reviews', label: 'Avis clients', count: reviews.length, icon: <Star className="w-4 h-4 text-amber-500" /> },
+            { id: 'abandoned', label: 'Paniers abandonnés', count: openAbandonedCount, icon: <ShoppingBag className="w-4 h-4 text-rose-500" /> },
+            { id: 'coupons', label: 'Coupons promo', count: suite.coupons.length, icon: <Percent className="w-4 h-4 text-emerald-600" /> },
+            { id: 'chat', label: 'Chat en direct', count: unreadChats, icon: <MessageCircle className="w-4 h-4 text-[#F28611]" /> },
+            { id: 'blog', label: 'Blog & Articles', count: suite.blogPosts.length, icon: <BookOpen className="w-4 h-4 text-sky-700" /> },
+            { id: 'pages', label: 'Pages & Légales', count: 5, icon: <FileCode className="w-4 h-4 text-slate-700" /> },
+            { id: 'shipping', label: 'Livraison', count: suite.shippingMethods.length, icon: <Truck className="w-4 h-4 text-teal-600" /> },
+            { id: 'settings', label: 'Paramètres & SEO', count: suite.storeSettings?.currency, icon: <Settings className="w-4 h-4 text-slate-700" /> },
+            { id: 'trash', label: 'Corbeille', count: suite.trash.length, icon: <Trash2 className="w-4 h-4 text-rose-600" /> }
+          ].map((mod) => (
+            <button
+              key={mod.id}
+              type="button"
+              onClick={() => onNavigateTab(mod.id)}
+              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50 hover:bg-orange-50/70 border border-slate-200 hover:border-[#F28611] transition-all text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                {mod.icon}
+                <span className="font-bold text-slate-800 truncate">{mod.label}</span>
+              </span>
+              {mod.count !== undefined && (
+                <span className="px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-black text-slate-700 shrink-0">
+                  {mod.count}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       </div>
 

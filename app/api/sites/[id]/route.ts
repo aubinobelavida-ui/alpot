@@ -114,7 +114,7 @@ export async function GET(
 
     const parsedCompanyInfo = site.company_info_json ? JSON.parse(site.company_info_json) : {};
     let ecommerceSuite: any = null;
-    if (site.type === 'ECOMMERCE' || site.template_id === 'tpl-fahrrad-franke') {
+    if (site.type === 'ECOMMERCE' || site.template_type === 'ECOMMERCE' || site.template_id === 'tpl-fahrrad-franke') {
       try {
         ecommerceSuite = readEcommerceSuite(db, id, parsedCompanyInfo);
       } catch {}

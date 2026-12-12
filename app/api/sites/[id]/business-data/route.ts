@@ -171,14 +171,21 @@ export async function PUT(
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `);
           let pOrd = 0;
+          const usedSlugs = new Set<string>();
           for (const p of products) {
             const titleVal = (p.title || 'Produit').trim();
-            const slugVal =
-              (p.slug && p.slug.trim()) ||
-              titleVal
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/(^-|-$)+/g, '');
+            const rawSlugBase = ((p.slug && p.slug.trim()) || titleVal)
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/(^-|-$)+/g, '') || `produit-${pOrd + 1}`;
+            let slugVal = rawSlugBase;
+            let sIdx = 2;
+            while (usedSlugs.has(slugVal)) {
+              slugVal = `${rawSlugBase}-${sIdx++}`;
+            }
+            usedSlugs.add(slugVal);
             const imagesArr = Array.isArray(p.images)
               ? p.images
               : typeof p.images_json === 'string'

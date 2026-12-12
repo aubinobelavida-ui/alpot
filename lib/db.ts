@@ -1763,13 +1763,22 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
     };
 
     db.prepare(`
-      INSERT OR REPLACE INTO site_store_orders (
+      INSERT OR IGNORE INTO site_store_orders (
         id, site_id, order_number, customer_name, customer_email, customer_phone, shipping_address,
         items_json, subtotal, shipping_cost, total_amount, currency, payment_method, status, created_at
       ) VALUES
       ('sord-ff-1', ?, 'CS-2026-1041', 'Marc-Antoine Lefèvre', 'ma.lefevre@gmail.com', '06 42 19 88 10', '18 Rue des Lilas, 69003 Lyon', ?, 2890.00, 0, 2890.00, 'EUR', 'card', 'DELIVERED', ?),
       ('sord-ff-2', ?, 'CS-2026-1042', 'Claire Vermeulen', 'claire.vermeulen@orange.fr', '06 71 05 33 49', '9 Avenue Jean Jaurès, 33000 Bordeaux', ?, 3490.00, 0, 3490.00, 'EUR', 'paypal', 'SHIPPED', ?),
-      ('sord-ff-3', ?, 'CS-2026-1043', 'Julien Roche', 'j.roche@outlook.fr', '06 89 44 21 02', '42 Boulevard Voltaire, 75011 Paris', ?, 2190.00, 0, 2190.00, 'EUR', 'card', 'PAID', ?)
+      ('sord-ff-3', ?, 'CS-2026-1043', 'Julien Roche', 'j.roche@outlook.fr', '06 89 44 21 02', '42 Boulevard Voltaire, 75011 Paris', ?, 2190.00, 0, 2190.00, 'EUR', 'card', 'PAID', ?),
+      ('sord-ff-4', ?, 'CS-2026-1032', 'Sophie Delacroix', 'sophie.delacroix@gmail.com', '06 14 28 90 11', '12 Rue Nationale, 59800 Lille', ?, 1790.00, 0, 1790.00, 'EUR', 'card', 'DELIVERED', ?),
+      ('sord-ff-5', ?, 'CS-2026-1033', 'Lucas Garnier', 'lucas.garnier@free.fr', '06 51 87 40 23', '24 Allées Jean Jaurès, 31000 Toulouse', ?, 2490.00, 0, 2490.00, 'EUR', 'card', 'DELIVERED', ?),
+      ('sord-ff-6', ?, 'CS-2026-1034', 'Émilie Fontaine', 'emilie.fontaine@wanadoo.fr', '06 33 19 72 84', '7 Place Kléber, 67000 Strasbourg', ?, 1190.00, 0, 1190.00, 'EUR', 'paypal', 'DELIVERED', ?),
+      ('sord-ff-7', ?, 'CS-2026-1035', 'Alexandre Morel', 'a.morel@sfr.fr', '06 60 55 12 39', '31 Cours Julien, 13006 Marseille', ?, 3990.00, 0, 3990.00, 'EUR', 'installments', 'DELIVERED', ?),
+      ('sord-ff-8', ?, 'CS-2026-1036', 'Chloé Mercier', 'chloe.mercier@icloud.com', '06 78 90 14 66', '5 Rue Crébillon, 44000 Nantes', ?, 1450.00, 0, 1450.00, 'EUR', 'card', 'DELIVERED', ?),
+      ('sord-ff-9', ?, 'CS-2026-1037', 'Bastien Laurent', 'bastien.laurent@gmail.com', '06 25 47 81 03', '19 Avenue de France, 74000 Annecy', ?, 3250.00, 0, 3250.00, 'EUR', 'bank', 'SHIPPED', ?),
+      ('sord-ff-10', ?, 'CS-2026-1038', 'Camille Perrin', 'camille.perrin@laposte.net', '06 95 11 63 27', '88 Rue Garibaldi, 69006 Lyon', ?, 2790.00, 0, 2790.00, 'EUR', 'card', 'PAID', ?),
+      ('sord-ff-11', ?, 'CS-2026-1039', 'Nicolas Blanchard', 'n.blanchard@gmail.com', '06 49 32 74 58', '14 Rue Saint-Rome, 31000 Toulouse', ?, 2990.00, 0, 2990.00, 'EUR', 'card', 'SHIPPED', ?),
+      ('sord-ff-12', ?, 'CS-2026-1040', 'Manon Chevalier', 'manon.chevalier@outlook.fr', '06 81 20 95 14', '3 Boulevard Haussmann, 75009 Paris', ?, 1890.00, 0, 1890.00, 'EUR', 'paypal', 'PENDING', ?)
     `).run(
       fahrradSiteId,
       JSON.stringify([{ productId: 'ff-prod-ebike-2', title: 'AeroGlide Touring 800', price: 2890.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[1].image }]),
@@ -1779,7 +1788,34 @@ export function syncBojejeaFahrradSite(db: DatabaseSync, targetUserId?: string) 
       fmtIso(2),
       fahrradSiteId,
       JSON.stringify([{ productId: 'ff-prod-ebike-1', title: 'VeloNova City Pulse 625', price: 2190.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[0].image }]),
-      fmtIso(0)
+      fmtIso(0),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-ebike-3', title: 'UrbanVolt Compact Fold', price: 1790.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[2].image }]),
+      fmtIso(27),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-gravel-1', title: 'StradaX Carbon Gravel', price: 2490.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[6].image }]),
+      fmtIso(24),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-city-1', title: 'NordicPath Comfort 28"', price: 1190.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[8].image }]),
+      fmtIso(21),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-mtb-1', title: 'TrailPeak Summit Carbon 29"', price: 3990.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[3].image }]),
+      fmtIso(18),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-city-2', title: 'MetroLine Classic Belt', price: 1450.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[9].image }]),
+      fmtIso(15),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-mtb-2', title: 'RidgeLine Enduro Pro 750', price: 3250.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[4].image }]),
+      fmtIso(12),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-road-1', title: 'Veloce Aero SL', price: 2790.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[7].image }]),
+      fmtIso(10),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-cargo-2', title: 'CarryMax Longtail Duo', price: 2990.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[11].image }]),
+      fmtIso(8),
+      fahrradSiteId,
+      JSON.stringify([{ productId: 'ff-prod-mtb-3', title: 'TerraForce Hardtail 27.5"', price: 1890.00, quantity: 1, image: FAHRRAD_CURATED_PRODUCTS[5].image }]),
+      fmtIso(4)
     );
 
     return true;

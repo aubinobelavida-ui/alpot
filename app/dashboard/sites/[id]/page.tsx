@@ -1672,7 +1672,7 @@ ${brandName}`
     );
   }
 
-  if (site && (site.template_id === 'tpl-fahrrad-franke' || site.type === 'ECOMMERCE')) {
+  if (site && (site.template_id === 'tpl-fahrrad-franke' || site.type === 'ECOMMERCE' || site.template_type === 'ECOMMERCE')) {
     return (
       <EcommerceOwnerDashboard
         site={site}

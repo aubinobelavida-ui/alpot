@@ -269,10 +269,11 @@ export default function EcommerceOwnerDashboard({
       ]
     },
     {
-      group: 'Ventes & Conversion',
+      group: 'Ventes & Facturation',
       items: [
         { id: 'orders', label: 'Commandes', icon: <ShoppingCart className="w-4 h-4" />, badge: storeOrders.length },
         { id: 'invoices', label: 'Factures, Reçus & Devis', icon: <FileText className="w-4 h-4" />, badge: suite.invoices.length },
+        { id: 'reviews', label: 'Avis clients', icon: <Star className="w-4 h-4" />, badge: reviews.length },
         { id: 'abandoned', label: 'Paniers abandonnés', icon: <ShoppingBag className="w-4 h-4" />, badge: suite.abandonedCarts.filter((c) => c.status !== 'RECOVERED').length },
         { id: 'coupons', label: 'Coupons promo', icon: <Percent className="w-4 h-4" />, badge: suite.coupons.length },
         { id: 'customers', label: 'Clients', icon: <Users className="w-4 h-4" />, badge: customers.length }
@@ -282,7 +283,6 @@ export default function EcommerceOwnerDashboard({
       group: 'Relation & Contenu',
       items: [
         { id: 'chat', label: 'Chat en direct', icon: <MessageCircle className="w-4 h-4" />, badge: unreadChats || undefined },
-        { id: 'reviews', label: 'Avis clients', icon: <Star className="w-4 h-4" />, badge: reviews.length },
         { id: 'blog', label: 'Blog & Articles', icon: <BookOpen className="w-4 h-4" />, badge: suite.blogPosts.length },
         { id: 'pages', label: 'Pages & Légales', icon: <FileCode className="w-4 h-4" />, badge: pages.length || undefined },
         { id: 'leads', label: 'Newsletter & Contacts', icon: <Mail className="w-4 h-4" />, badge: submissions.length || undefined }
@@ -298,6 +298,7 @@ export default function EcommerceOwnerDashboard({
     }
   ];
 
+  const activeGroup = navGroups.find((g) => g.items.some((i) => i.id === activeTab));
   const activeLabel = navGroups.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Dashboard';
 
   return (
@@ -311,7 +312,7 @@ export default function EcommerceOwnerDashboard({
 
       {/* SIDEBAR */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#0B131E] text-slate-200 flex flex-col border-r border-slate-800 transition-transform duration-200 ${
+        className={`fixed lg:sticky lg:top-0 lg:h-screen shrink-0 inset-y-0 left-0 z-40 w-64 bg-[#0B131E] text-slate-200 flex flex-col border-r border-slate-800 transition-transform duration-200 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -431,7 +432,39 @@ export default function EcommerceOwnerDashboard({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-5">
+          {activeGroup && activeGroup.items.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {activeGroup.items.map((item) => {
+                const isSubActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                      isSubActive
+                        ? 'bg-[#0B131E] text-white border-[#0B131E] shadow-xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-[#F28611] hover:text-slate-900'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                    {item.badge !== undefined && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                          isSubActive ? 'bg-[#F28611] text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {activeTab === 'overview' && (
             <OverviewTab
               products={products}
@@ -447,6 +480,7 @@ export default function EcommerceOwnerDashboard({
           {activeTab === 'products' && (
             <ProductsView
               siteId={siteId}
+              subdomain={subdomain}
               products={products}
               categories={suite.categories}
               brands={suite.brands}
